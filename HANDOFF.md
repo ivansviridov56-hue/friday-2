@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 1710 passed).
+2. Ask the user to run `pytest` and paste the result (expect 1712 passed).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -208,5 +208,5 @@ Stage 37 done (checked live): soft fade and hidden scrollbar in the chat and the
 - Minimize (34, user): the native Windows animation was rejected (opaque window while animating);
   own animation chosen (variant B), 40 px and 0.35 s. The empty thumbnail is left for later.
 - Island music edge (36, user): keep all 4 equalizer looks (`smooth`, `contour`, `bars`, `pulse`) plus default `wave` ("Выкл") in the settings panel ("Музыка на острове"), no `.env` variable; capture only the Yandex Music process tree (`proctap`, root PID) and stop capture when `wave` ("Выкл") is active; yield back to the calm state wave on pause/silence, in `LISTENING` / `THINKING` / `SPEAKING` / `ERROR`, and while answer text is shown on the island.
-- Scrolling (37, user): the chat and the settings panel have no visible scrollbar and fade softly at the edges; the new message scrolls the chat in 400 ms (own animation, so the speed can be set); the settings panel is at most 333 px high. All of these are single numbers in styles.css / app.js.
+- Scrolling (37, user): the chat and the settings panel have no visible scrollbar and fade softly at the edges; the new message scrolls the chat in 400 ms (own animation, so the speed can be set); the settings panel is at most 333 px high. All of these are single numbers in styles.css / app.js. the chat is narrower (--chat-width) and centered on the input field through --column-width
 - Black tint (user): #0E0E0E on purpose, a fully black tint would hide the transparency.

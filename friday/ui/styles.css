@@ -430,6 +430,9 @@ body { transition: opacity 0.5s ease; }
 #chat {
   --chat-inset: 48px;
   --chat-fade: 32px;
+  --chat-width: 520px;
+  width: min(var(--chat-width), 100%);
+  margin-left: calc((min(var(--column-width), 100%) - min(var(--chat-width), 100%)) / 2);
   margin-top: var(--chat-inset);
   margin-bottom: var(--chat-inset);
   padding: var(--chat-fade) 36px var(--chat-fade);
@@ -455,3 +458,7 @@ body { transition: opacity 0.5s ease; }
   mask-image: linear-gradient(to bottom, transparent 0, #000 var(--settings-fade), #000 calc(100% - var(--settings-fade)), transparent 100%);
 }
 #settings-body::-webkit-scrollbar { display: none; }
+
+/* One column width for the chat and the dock, so the chat is centered on the input field */
+:root { --column-width: 640px; }
+#dock { width: min(var(--column-width), 100%); }

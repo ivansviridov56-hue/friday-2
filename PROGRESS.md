@@ -1133,6 +1133,8 @@
   `min(--settings-max-h, 100vh - 80px)`, `--settings-max-h` is 333px (the user's choice). The width stays 270px.
 - Tests: tests/test_ui_scroll_fade.py, test_ui_smooth_scroll.py, test_ui_settings_scroll.py (CSS / JS checked as text).
 - Note: PowerShell shows the Russian text of index.html as garbage (it reads UTF-8 as ANSI); the file is fine.
+- Chat width is one variable (`--chat-width` 520px); the chat is centered on the input field: `--column-width` 640px in `:root` is shared by `#dock` and the chat, and `margin-left` of `#chat` is half the difference of the two widths.
+- Test count after the width and centering changes: 1712 (check with pytest).
 
 
 ## Next
