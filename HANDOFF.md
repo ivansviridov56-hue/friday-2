@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 1702 passed).
+2. Ask the user to run `pytest` and paste the result (expect 1710 passed).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -70,6 +70,7 @@ wave / smooth / contour / bars / pulse, default `wave`, shown as Выкл / Сп
 driven only by Yandex Music process audio via `proctap` (`music_spectrum.py`, `ym_audio.py`,
 `island_edges.py`, `island_shape.py`, `island_model.py`); returns to the calm state wave on pause
 and during listening / thinking / speaking / error / expanded text.
+Stage 37 done (checked live): soft fade and hidden scrollbar in the chat and the settings panel, own smooth scroll of the chat after a new message (CHAT_SCROLL_MS in app.js), settings panel height limited (--settings-max-h in styles.css).
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
@@ -207,3 +208,5 @@ and during listening / thinking / speaking / error / expanded text.
 - Minimize (34, user): the native Windows animation was rejected (opaque window while animating);
   own animation chosen (variant B), 40 px and 0.35 s. The empty thumbnail is left for later.
 - Island music edge (36, user): keep all 4 equalizer looks (`smooth`, `contour`, `bars`, `pulse`) plus default `wave` ("Выкл") in the settings panel ("Музыка на острове"), no `.env` variable; capture only the Yandex Music process tree (`proctap`, root PID) and stop capture when `wave` ("Выкл") is active; yield back to the calm state wave on pause/silence, in `LISTENING` / `THINKING` / `SPEAKING` / `ERROR`, and while answer text is shown on the island.
+- Scrolling (37, user): the chat and the settings panel have no visible scrollbar and fade softly at the edges; the new message scrolls the chat in 400 ms (own animation, so the speed can be set); the settings panel is at most 333 px high. All of these are single numbers in styles.css / app.js.
+- Black tint (user): #0E0E0E on purpose, a fully black tint would hide the transparency.

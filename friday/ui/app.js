@@ -142,6 +142,24 @@ function releaseVeilSoon() {
   veilTimer = setTimeout(releaseVeil, VEIL_RELEASE_DELAY_MS);
 }
 
+// Smooth scroll of the chat to the bottom. Change CHAT_SCROLL_MS to make it faster or slower.
+const CHAT_SCROLL_MS = 400;
+let chatScrollFrame = 0;
+
+function scrollChatToBottom(duration = CHAT_SCROLL_MS) {
+  cancelAnimationFrame(chatScrollFrame);
+  const from = chat.scrollTop;
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const to = chat.scrollHeight - chat.clientHeight;
+    chat.scrollTop = from + (to - from) * eased;
+    if (t < 1) chatScrollFrame = requestAnimationFrame(step);
+  };
+  chatScrollFrame = requestAnimationFrame(step);
+}
+
 window.fridayUi = {
   setState(state) {
     document.body.className = "state-" + state;
@@ -152,7 +170,7 @@ window.fridayUi = {
     el.className = "msg " + role;
     el.textContent = text;
     chat.appendChild(el);
-    chat.scrollTop = chat.scrollHeight;
+    scrollChatToBottom();
   },
     setLevel(value) {
     levelTarget = Math.min(1, Math.max(0, Number(value) || 0));

@@ -1089,8 +1089,7 @@
   and changing the opacity needs that thread. Never wait for an animation there.
 - pywebview 6.2.1: hidden=True does not work with transparent=True (on_navigation_start calls
   form.Show()), hence the cloak. The taskbar icon appears before the window (left so by the user).
-- Open: the black tint is #0E0E0E in backdrop_logic.py, while the older notes say #010101; ask the
-  user whether this was on purpose.
+- Black tint #0E0E0E is on purpose (user): with a fully black tint the transparency would not be visible.
 
 ## Stage 34: own minimize animation (done, checked live)
 - The minimize button and a click on the taskbar icon fade the window out while it slides 40 px down
@@ -1122,6 +1121,18 @@
   `friday/voice.py`, `requirements-local.txt` (`proc-tap`).
 - Checked live: all 5 choices in settings, choice survives restart, browser sound ignored, pause and
   `LISTENING` / `THINKING` / `SPEAKING` / expanded text smoothly return to the calm state wave.
+
+## Stage 37: soft chat and settings scrolling (done, checked live, 1710 tests)
+- Chat (`#chat` in styles.css, last rule): shorter visible area (`--chat-inset` 48px margin), soft fade at the top
+  and bottom edge through `mask-image` (`--chat-fade` 32px), no visible scrollbar (wheel still scrolls).
+- New message scrolls the chat with its own animation (`scrollChatToBottom`, `CHAT_SCROLL_MS = 400` in
+  app.js, cubic ease-out, the target is recalculated every frame, a new message cancels the old animation).
+  The built-in `behavior: "smooth"` was dropped because its speed cannot be set.
+- Settings: the content of the panel is wrapped in `#settings-body` (scrolls, no scrollbar, fade
+  `--settings-fade` 16px), the head with the close button stays fixed. The panel height is
+  `min(--settings-max-h, 100vh - 80px)`, `--settings-max-h` is 333px (the user's choice). The width stays 270px.
+- Tests: tests/test_ui_scroll_fade.py, test_ui_smooth_scroll.py, test_ui_settings_scroll.py (CSS / JS checked as text).
+- Note: PowerShell shows the Russian text of index.html as garbage (it reads UTF-8 as ANSI); the file is fine.
 
 
 ## Next

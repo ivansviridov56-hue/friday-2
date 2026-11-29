@@ -425,3 +425,33 @@ body { transition: opacity 0.5s ease; }
 
 :root[data-theme="classic"] { --veil: #0c0f1d; }
 :root[data-theme="black"] { --veil: #010101; }
+
+/* Chat: shorter visible area, soft fade at the edges, no visible scrollbar (wheel still scrolls) */
+#chat {
+  --chat-inset: 48px;
+  --chat-fade: 32px;
+  margin-top: var(--chat-inset);
+  margin-bottom: var(--chat-inset);
+  padding: var(--chat-fade) 36px var(--chat-fade);
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--chat-fade), #000 calc(100% - var(--chat-fade)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--chat-fade), #000 calc(100% - var(--chat-fade)), transparent 100%);
+}
+#chat::-webkit-scrollbar { display: none; }
+
+/* Settings: panel never taller than the window, its content scrolls with a soft fade and no scrollbar */
+#settings {
+  display: flex; flex-direction: column;
+  --settings-max-h: 333px;
+  max-height: min(var(--settings-max-h), calc(100vh - 80px));
+}
+#settings-body {
+  --settings-fade: 16px;
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: var(--settings-fade) 0;
+  margin: calc(var(--settings-fade) * -1) 0;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--settings-fade), #000 calc(100% - var(--settings-fade)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--settings-fade), #000 calc(100% - var(--settings-fade)), transparent 100%);
+}
+#settings-body::-webkit-scrollbar { display: none; }
