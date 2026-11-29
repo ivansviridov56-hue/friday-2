@@ -43,6 +43,7 @@ GAZE_UP = 2.0
 GAZE_SWAY = 2.0
 GAZE_SECONDS = 2.4
 EYE_SPEAK_GROW = 0.12
+ICON_BLEND_SECONDS = 0.25  # eyes: smooth transition between states
 CURSOR_GAZE_X = 10.0
 CURSOR_GAZE_UP = 3.5
 CURSOR_GAZE_DOWN = 4.0
@@ -189,6 +190,24 @@ _LOOK_FUNCTIONS: dict[str, Callable[[str, float, float], list[Shape]]] = {
     "equalizer": _equalizer,
     "blobs": _blobs,
 }
+
+
+def blend_shapes(a: list[Shape], b: list[Shape], k: float) -> list[Shape]:
+    """Linearly interpolate shapes from `a` (k = 0) to `b` (k = 1)."""
+    if len(a) != len(b) or k >= 1.0:
+        return b
+    if k <= 0.0:
+        return a
+    return [
+        (
+            sa[0] + (sb[0] - sa[0]) * k,
+            sa[1] + (sb[1] - sa[1]) * k,
+            sa[2] + (sb[2] - sa[2]) * k,
+            sa[3] + (sb[3] - sa[3]) * k,
+            sa[4] + (sb[4] - sa[4]) * k,
+        )
+        for sa, sb in zip(a, b)
+    ]
 
 
 def look_shapes(

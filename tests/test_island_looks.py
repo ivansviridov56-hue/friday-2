@@ -9,6 +9,7 @@ from friday.island_looks import (
     BLINK_SECONDS,
     DEFAULT_LOOK,
     LOOKS,
+    blend_shapes,
     look_or_default,
     look_shapes,
 )
@@ -139,6 +140,20 @@ def test_other_looks_ignore_gaze(look):
     assert look_shapes(look, "idle", 1.0, 0.5, gaze=(0.8, -0.5)) == look_shapes(
         look, "idle", 1.0, 0.5
     )
+
+
+def test_blend_shapes_endpoints_midpoint_and_mismatch():
+    a = [(-5.0, 0.0, 5.0, 9.0, 2.5), (5.0, 0.0, 5.0, 9.0, 2.5)]
+    b = [(-5.0, -2.0, 5.0, 3.0, 1.5), (5.0, -2.0, 5.0, 3.0, 1.5)]
+    assert blend_shapes(a, b, 0.0) == a
+    assert blend_shapes(a, b, -0.5) == a
+    assert blend_shapes(a, b, 1.0) == b
+    assert blend_shapes(a, b, 1.5) == b
+    assert blend_shapes(a, b, 0.5) == [
+        (-5.0, -1.0, 5.0, 6.0, 2.0),
+        (5.0, -1.0, 5.0, 6.0, 2.0),
+    ]
+    assert blend_shapes(a[:1], b, 0.5) == b
 
 
 # ---- equalizer ----

@@ -1,4 +1,6 @@
-from friday.island_looks import look_shapes
+import pytest
+
+from friday.island_looks import ICON_BLEND_SECONDS, look_shapes
 from friday.island_model import IslandModel
 
 
@@ -60,3 +62,54 @@ def test_the_look_survives_a_state_change():
     m.set_look("eyes")
     m.set_state("thinking")
     assert m.look == "eyes"
+
+
+def _step(model: IslandModel, count: int, dt: float = 0.1) -> float:
+    now = 0.0
+    for _ in range(count):
+        now += dt
+        model.tick(dt, now)
+    return now
+
+
+def test_eyes_blend_smoothly_between_states():
+    m = make()
+    m.set_look("eyes")
+    now = _step(m, 5)  # 0.5 s, open idle eyes
+
+    m.set_state("thinking")
+    assert m.icon_shapes[0][3] == pytest.approx(9.0)
+    assert m.icon_shapes[0][1] == pytest.approx(0.0)
+
+    now += 0.1
+    m.tick(0.1, now)
+    assert 8.0 < m.icon_shapes[0][3] < 9.0
+    assert -2.0 < m.icon_shapes[0][1] < 0.0
+
+    for _ in range(3):
+        now += 0.1
+        m.tick(0.1, now)
+    assert now > ICON_BLEND_SECONDS
+    for a, b in zip(m.icon_shapes, look_shapes("eyes", "thinking", now, 0.0)):
+        assert a == pytest.approx(b)
+
+
+def test_rapid_state_switch_continues_from_current_pose():
+    m = make()
+    m.set_look("eyes")
+    now = _step(m, 5)
+
+    m.set_state("error")
+    now += 0.1
+    m.tick(0.1, now)
+    mid = m.icon_shapes
+    assert 3.0 < mid[0][3] < 9.0
+
+    m.set_state("listening")
+    for a, b in zip(m.icon_shapes, mid):
+        assert a == pytest.approx(b)
+
+    for _ in range(3):
+        now += 0.1
+        m.tick(0.1, now)
+    assert m.icon_shapes[0][3] == pytest.approx(11.5)

@@ -1137,11 +1137,11 @@
 - Test count after the width and centering changes: 1712 (check with pytest).
 
 
-## Stage 38: cursor-following eyes on the island (done, checked live, 1741 tests)
+## Stage 38: cursor-following eyes on the island (done, checked live, 1744 tests)
 - `friday/eye_gaze.py` (pure logic: `cursor_to_gaze` maps screen coordinates with smooth `tanh` scaling across the whole monitor; `EyeGaze` filters 1-px jitter via `MOVE_THRESHOLD_PX`, returns to centre after `IDLE_RETURN_SECONDS` = 5 s without movement, and eases back when inactive).
-- `friday/island_looks.py`: `look_shapes(..., gaze=(0.0, 0.0))`; `_eyes` shifts both eyes toward the cursor (`CURSOR_GAZE_X` 10 px, up 3.5 px, down 4.0 px), narrows the gap slightly (`CURSOR_GAP_SQUEEZE`), and adds subtle height perspective (`CURSOR_PERSPECTIVE`) while keeping blinking intact.
-- `friday/island_model.py` (`set_cursor`, active only when `look == "eyes"`, `state == "idle"`, and collapsed with `_expand == 0` and `_expand_target == 0`; switching look resets gaze), `friday/island_quick.py` (`set_origin` at the collapsed eye centre, reads `QCursor.pos()` in `frame` only when `look == "eyes"`).
-- Tests: `tests/test_eye_gaze.py` (14), `tests/test_island_looks.py` (+6), `tests/test_island_gaze_model.py` (9).
+- `friday/island_looks.py`: `look_shapes(..., gaze=(0.0, 0.0))` and `blend_shapes` (`ICON_BLEND_SECONDS` 0.25 s); `_eyes` shifts both eyes toward the cursor (`CURSOR_GAZE_X` 10 px, up 3.5 px, down 4.0 px), narrows the gap slightly (`CURSOR_GAP_SQUEEZE`), and adds subtle height perspective (`CURSOR_PERSPECTIVE`) while keeping blinking intact.
+- `friday/island_model.py` (`set_cursor`, active only when `look == "eyes"`, `state == "idle"`, and collapsed with `_expand == 0` and `_expand_target == 0`; blends `eyes` smoothly over `ICON_BLEND_SECONDS` on `set_state`; switching look resets gaze and blend), `friday/island_quick.py` (`set_origin` at the collapsed eye centre, reads `QCursor.pos()` in `frame` only when `look == "eyes"`).
+- Tests: `tests/test_eye_gaze.py` (14), `tests/test_island_looks.py` (+7), `tests/test_island_gaze_model.py` (9), `tests/test_island_look_model.py` (+2).
 - Checked live in `python -m friday.island_quick` and `python -m friday.voice` (voice states, answer text, 5-second stillness return).
 
 

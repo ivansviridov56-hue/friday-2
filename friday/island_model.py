@@ -26,7 +26,14 @@ from friday.island_logic import (
     wave_params,
 )
 from friday.eye_gaze import EyeGaze
-from friday.island_looks import DEFAULT_LOOK, Shape, look_or_default, look_shapes
+from friday.island_looks import (
+    DEFAULT_LOOK,
+    ICON_BLEND_SECONDS,
+    Shape,
+    blend_shapes,
+    look_or_default,
+    look_shapes,
+)
 from friday.island_edges import (
     DEFAULT_EDGE,
     EQ_PHASE_BASE,
@@ -113,6 +120,8 @@ class IslandModel:
         self._now = 0.0
         self._look = DEFAULT_LOOK
         self._icon_t = 0.0
+        self._icon_from: list[Shape] | None = None
+        self._icon_k = 1.0
         self._gaze = EyeGaze()
         self._edge = DEFAULT_EDGE
         self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
@@ -195,9 +204,12 @@ class IslandModel:
 
     @property
     def icon_shapes(self) -> list[Shape]:
-        return look_shapes(
+        shapes = look_shapes(
             self._look, self._state, self._icon_t, self.pulse, self._gaze.offset
         )
+        if self._icon_from is not None and self._icon_k < 1.0:
+            return blend_shapes(self._icon_from, shapes, smoothstep(self._icon_k))
+        return shapes
 
     @property
     def edge(self) -> str:
@@ -217,6 +229,9 @@ class IslandModel:
 
     # ---- commands ----
     def set_state(self, state: str) -> None:
+        if state != self._state and self._look == "eyes":
+            self._icon_from = self.icon_shapes
+            self._icon_k = 0.0
         was_pulsing = self._state in PULSING
         self._color_from = self.dot_color
         self._color_to = color_for(state, self._theme, self._accent)
@@ -241,6 +256,8 @@ class IslandModel:
         if new_look != self._look:
             self._look = new_look
             self._gaze.reset()
+            self._icon_from = None
+            self._icon_k = 1.0
 
     def set_cursor(
         self,
@@ -331,6 +348,8 @@ class IslandModel:
         self._eq_phase += dt * (EQ_PHASE_BASE + EQ_PHASE_ENERGY * self._spectrum.energy)
         self._pulse_t += dt
         self._icon_t += dt
+        if self._icon_k < 1.0:
+            self._icon_k = min(1.0, self._icon_k + dt / ICON_BLEND_SECONDS)
         self._color_t = min(1.0, self._color_t + dt / COLOR_SECONDS)
         self._step_expand(dt)
         self._update_reveal(now)

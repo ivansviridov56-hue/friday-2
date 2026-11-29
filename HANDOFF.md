@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 1741 passed).
+2. Ask the user to run `pytest` and paste the result (expect 1744 passed).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -71,7 +71,7 @@ driven only by Yandex Music process audio via `proctap` (`music_spectrum.py`, `y
 `island_edges.py`, `island_shape.py`, `island_model.py`); returns to the calm state wave on pause
 and during listening / thinking / speaking / error / expanded text.
 Stage 37 done (checked live): soft fade and hidden scrollbar in the chat and the settings panel, own smooth scroll of the chat after a new message (CHAT_SCROLL_MS in app.js), settings panel height limited (--settings-max-h in styles.css).
-Stage 38 done (checked live): when the island icon is "eyes", the eyes follow the cursor across the whole monitor in `idle` while collapsed (no answer text), add subtle perspective and narrower gap, and return to centre after 5 s without cursor movement (`eye_gaze.py`, `island_looks.py`, `island_model.py`, `island_quick.py`).
+Stage 38 done (checked live): when the island icon is "eyes", the eyes follow the cursor across the whole monitor in `idle` while collapsed (no answer text), add subtle perspective and narrower gap, return to centre after 5 s without cursor movement, and blend smoothly over 0.25 s on state changes (`eye_gaze.py`, `island_looks.py`, `island_model.py`, `island_quick.py`).
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
