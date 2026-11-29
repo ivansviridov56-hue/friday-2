@@ -43,6 +43,11 @@ GAZE_UP = 2.0
 GAZE_SWAY = 2.0
 GAZE_SECONDS = 2.4
 EYE_SPEAK_GROW = 0.12
+CURSOR_GAZE_X = 10.0
+CURSOR_GAZE_UP = 3.5
+CURSOR_GAZE_DOWN = 4.0
+CURSOR_GAP_SQUEEZE = 0.12
+CURSOR_PERSPECTIVE = 0.08
 
 # equalizer
 BARS = 4
@@ -119,7 +124,12 @@ def _blink(state: str, t: float) -> float:
     return 1.0 - BLINK_DEPTH * math.sin(math.pi * phase / BLINK_SECONDS)
 
 
-def _eyes(state: str, t: float, pulse: float) -> list[Shape]:
+def _eyes(
+    state: str,
+    t: float,
+    pulse: float,
+    gaze: tuple[float, float] = (0.0, 0.0),
+) -> list[Shape]:
     h = EYE_HEIGHT.get(state, EYE_HEIGHT_DEFAULT) * _blink(state, t)
     if state == "speaking":
         h *= 1.0 + EYE_SPEAK_GROW * min(max(pulse, 0.0), 1.0)
@@ -127,10 +137,16 @@ def _eyes(state: str, t: float, pulse: float) -> list[Shape]:
     if state in GAZE_STATES:
         dx = GAZE_SWAY * math.sin(2 * math.pi * t / GAZE_SECONDS)
         dy = -GAZE_UP
-    r = min(EYE_W, h) / 2
+    nx = min(max(gaze[0], -1.0), 1.0)
+    ny = min(max(gaze[1], -1.0), 1.0)
+    dx += CURSOR_GAZE_X * nx
+    dy += (CURSOR_GAZE_DOWN if ny >= 0.0 else CURSOR_GAZE_UP) * ny
+    gap = EYE_GAP * (1.0 - CURSOR_GAP_SQUEEZE * abs(nx))
+    h_left = h * (1.0 - CURSOR_PERSPECTIVE * nx)
+    h_right = h * (1.0 + CURSOR_PERSPECTIVE * nx)
     return [
-        (-EYE_GAP + dx, dy, EYE_W, h, r),
-        (EYE_GAP + dx, dy, EYE_W, h, r),
+        (-gap + dx, dy, EYE_W, h_left, min(EYE_W, h_left) / 2),
+        (gap + dx, dy, EYE_W, h_right, min(EYE_W, h_right) / 2),
     ]
 
 
@@ -175,8 +191,16 @@ _LOOK_FUNCTIONS: dict[str, Callable[[str, float, float], list[Shape]]] = {
 }
 
 
-def look_shapes(look: str, state: str, t: float, pulse: float = 0.0) -> list[Shape]:
+def look_shapes(
+    look: str,
+    state: str,
+    t: float,
+    pulse: float = 0.0,
+    gaze: tuple[float, float] = (0.0, 0.0),
+) -> list[Shape]:
     """The shapes of `look` for `state` at time `t` (seconds); pulse is 0..1."""
+    if look == "eyes":
+        return _eyes(state, t, pulse, gaze)
     function = _LOOK_FUNCTIONS.get(look)
     if function is None:
         raise ValueError(f"unknown look: {look!r}")

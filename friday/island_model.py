@@ -25,6 +25,7 @@ from friday.island_logic import (
     visible_lines_height,
     wave_params,
 )
+from friday.eye_gaze import EyeGaze
 from friday.island_looks import DEFAULT_LOOK, Shape, look_or_default, look_shapes
 from friday.island_edges import (
     DEFAULT_EDGE,
@@ -112,6 +113,7 @@ class IslandModel:
         self._now = 0.0
         self._look = DEFAULT_LOOK
         self._icon_t = 0.0
+        self._gaze = EyeGaze()
         self._edge = DEFAULT_EDGE
         self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
         self._spectrum = self._target_spectrum
@@ -193,7 +195,9 @@ class IslandModel:
 
     @property
     def icon_shapes(self) -> list[Shape]:
-        return look_shapes(self._look, self._state, self._icon_t, self.pulse)
+        return look_shapes(
+            self._look, self._state, self._icon_t, self.pulse, self._gaze.offset
+        )
 
     @property
     def edge(self) -> str:
@@ -233,7 +237,19 @@ class IslandModel:
         self.set_state(self._state)
 
     def set_look(self, name: str) -> None:
-        self._look = look_or_default(name)
+        new_look = look_or_default(name)
+        if new_look != self._look:
+            self._look = new_look
+            self._gaze.reset()
+
+    def set_cursor(
+        self,
+        cursor_x: float,
+        cursor_y: float,
+        origin_x: float,
+        origin_y: float,
+    ) -> None:
+        self._gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
 
     def set_edge(self, name: str) -> None:
         self._edge = edge_or_default(name)
@@ -327,8 +343,17 @@ class IslandModel:
         self._scroll = ease_width(
             self._scroll, self._target_scroll, dt, SCROLL_EASE_RATE
         )
+        self._gaze.tick(dt, now, active=self._gaze_active())
 
     # ---- inside ----
+    def _gaze_active(self) -> bool:
+        return (
+            self._look == "eyes"
+            and self._state == "idle"
+            and self._expand == 0.0
+            and self._expand_target == 0.0
+        )
+
     def _step_expand(self, dt: float) -> None:
         if self._expand_p == self._expand_target:
             return

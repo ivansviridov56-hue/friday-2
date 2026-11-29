@@ -98,6 +98,49 @@ def test_speaking_eyes_grow_with_the_pulse():
     assert big > small
 
 
+def test_eyes_shift_toward_cursor_gaze():
+    t = BLINK_PERIOD / 2
+    neutral = look_shapes("eyes", "idle", t)
+    right = look_shapes("eyes", "idle", t, gaze=(0.8, 0.0))
+    left = look_shapes("eyes", "idle", t, gaze=(-0.8, 0.0))
+    down = look_shapes("eyes", "idle", t, gaze=(0.0, 0.8))
+    up = look_shapes("eyes", "idle", t, gaze=(0.0, -0.8))
+
+    assert right[0][0] > neutral[0][0] and right[1][0] > neutral[1][0]
+    assert left[0][0] < neutral[0][0] and left[1][0] < neutral[1][0]
+    assert down[0][1] > 0.0 and down[1][1] > 0.0
+    assert up[0][1] < 0.0 and up[1][1] < 0.0
+
+
+def test_eyes_gaze_adds_perspective_and_narrows_gap():
+    t = BLINK_PERIOD / 2
+    neutral_l, neutral_r = look_shapes("eyes", "idle", t)
+    right_l, right_r = look_shapes("eyes", "idle", t, gaze=(1.0, 0.0))
+    left_l, left_r = look_shapes("eyes", "idle", t, gaze=(-1.0, 0.0))
+
+    assert right_r[3] > right_l[3]
+    assert left_l[3] > left_r[3]
+    assert (right_r[0] - right_l[0]) < (neutral_r[0] - neutral_l[0])
+
+
+def test_eyes_gaze_is_clamped_and_stays_drawable():
+    t = BLINK_PERIOD / 2
+    assert look_shapes("eyes", "idle", t, gaze=(5.0, -5.0)) == look_shapes(
+        "eyes", "idle", t, gaze=(1.0, -1.0)
+    )
+    for gx, gy in [(-1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (1.0, -1.0)]:
+        for _, _, w, h, r in look_shapes("eyes", "idle", t, gaze=(gx, gy)):
+            assert w > 0 and h > 0
+            assert 0 <= r <= min(w, h) / 2 + 1e-9
+
+
+@pytest.mark.parametrize("look", ["dot", "equalizer", "blobs"])
+def test_other_looks_ignore_gaze(look):
+    assert look_shapes(look, "idle", 1.0, 0.5, gaze=(0.8, -0.5)) == look_shapes(
+        look, "idle", 1.0, 0.5
+    )
+
+
 # ---- equalizer ----
 def test_equalizer_has_evenly_spaced_centred_bars():
     bars = look_shapes("equalizer", "speaking", 1.0)

@@ -33,6 +33,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QColor,
+    QCursor,
     QFont,
     QFontDatabase,
     QFontMetricsF,
@@ -101,7 +102,11 @@ class IslandBackend(QObject):
         self._line: list[QPointF] = []
         self._icon: list[float] = []
         self._icon_n = 0
+        self._origin: tuple[float, float] | None = None
         self._publish()
+
+    def set_origin(self, x: float, y: float) -> None:
+        self._origin = (x, y)
 
     def window_height(self) -> int:
         return self._height
@@ -131,6 +136,11 @@ class IslandBackend(QObject):
     # ---- called by the page ----
     @Slot(float)
     def frame(self, dt: float) -> None:
+        if self._origin is not None and self._model.look == "eyes":
+            pos = QCursor.pos()
+            self._model.set_cursor(
+                float(pos.x()), float(pos.y()), self._origin[0], self._origin[1]
+            )
         self._model.tick(dt, time.monotonic())
         self._publish()
 
@@ -384,6 +394,7 @@ def main() -> None:
     screen = app.primaryScreen().geometry()
     x = screen.x() + (screen.width() - WINDOW_W) // 2
     view.setGeometry(x, screen.y(), WINDOW_W, backend.window_height())
+    backend.set_origin(x + WINDOW_W / 2, screen.y() + CAP_H / 2)
     view.show()
     fps_timer = _count_frames(view)
 
