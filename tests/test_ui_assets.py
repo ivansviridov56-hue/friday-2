@@ -35,3 +35,11 @@ def test_script_exposes_set_level():
 def test_circles_use_the_level_variable():
     css = (UI_DIR / "styles.css").read_text(encoding="utf-8")
     assert "var(--lvl)" in css
+
+
+def test_settings_panel_has_island_edge_controls():
+    html = (UI_DIR / "index.html").read_text(encoding="utf-8")
+    js = (UI_DIR / "app.js").read_text(encoding="utf-8")
+    assert 'id="opt-island-edge"' in html
+    assert "ISLAND_EDGE_LABELS" in js
+    assert "set_island_edge" in js

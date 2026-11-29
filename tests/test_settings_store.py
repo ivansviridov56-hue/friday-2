@@ -86,3 +86,11 @@ def test_old_file_without_transparency_still_loads(tmp_path):
     path = tmp_path / "settings.json"
     path.write_text(json.dumps({"theme": "win11"}), encoding="utf-8")
     assert SettingsStore(path).load() == {"theme": "win11"}
+
+
+def test_island_edge_round_trip_and_invalid_dropped(tmp_path):
+    store = SettingsStore(tmp_path / "settings.json")
+    store.save({"island_edge": "bars"})
+    assert store.load() == {"island_edge": "bars"}
+    store.save({"island_edge": "zigzag"})
+    assert store.load() == {}

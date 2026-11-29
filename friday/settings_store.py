@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from friday.island_looks import LOOKS
+from friday.island_edges import EDGES
 from friday.transparency import clean_percents
 from friday.circles_style import CIRCLE_STYLES
 from friday.theme import THEMES
@@ -23,6 +24,7 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "theme": THEMES,
     "circles": CIRCLE_STYLES,
     "island_look": LOOKS,
+    "island_edge": EDGES,
 }
 
 

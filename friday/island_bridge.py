@@ -12,6 +12,7 @@ from friday.text_reveal import locate_chunk
 from friday.ui_events import (
     AccentChanged,
     IslandLookChanged,
+    IslandEdgeChanged,
     MessageAdded,
     SpeechChunkStarted,
     State,
@@ -39,6 +40,7 @@ class StateShower(Protocol):
     def set_theme(self, theme: str) -> None: ...
     def set_accent(self, accent: str) -> None: ...
     def set_look(self, look: str) -> None: ...
+    def set_edge(self, edge: str) -> None: ...
     def show_text(self, text: str) -> None: ...
     def clear_text(self) -> None: ...
     def start_reveal(self, text: str) -> None: ...
@@ -102,6 +104,8 @@ class IslandBridge:
             self._island.set_accent(event.accent)
         elif isinstance(event, IslandLookChanged):
             self._island.set_look(event.name)
+        elif isinstance(event, IslandEdgeChanged):
+            self._island.set_edge(event.name)
         elif isinstance(event, MessageAdded) and event.role == "assistant":
             text = _squash(event.text)
             if not text:

@@ -53,6 +53,7 @@ def test_non_string_values_are_rejected():
         "theme": "classic",
         "circles": "classic",
         "island_look": "dot",
+        "island_edge": "wave",
     }
 
 

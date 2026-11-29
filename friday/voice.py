@@ -15,6 +15,8 @@ from pathlib import Path
 from friday.tray import Tray
 from friday.island_process import IslandProcess
 from friday.island_bridge import IslandBridge
+from friday.island_edges import is_music_edge
+from friday.ym_audio import YandexAudioWatcher
 from friday.window_lifecycle import WindowLifecycle
 from friday.wallpaper_source import FileWallpaperSource
 from friday.wallpaper_watcher import WallpaperWatcher
@@ -59,7 +61,14 @@ from friday.tts import speak_text
 from friday.speech_events import make_chunk_publisher
 from friday.tts_choice import choose_tts
 from friday.turn_runner import TurnRunner
-from friday.ui_events import State, StateChanged, UiEventBus, WallpaperChanging
+from friday.ui_events import (
+    IslandEdgeChanged,
+    State,
+    StateChanged,
+    UiEvent,
+    UiEventBus,
+    WallpaperChanging,
+)
 from friday.window import run_window
 from friday.music_search import TrackSearch
 from friday.command_chain import build_command_chain
@@ -252,9 +261,21 @@ def main() -> None:
     tray.start()
     island = IslandProcess()
     island_bridge = None
+    ym_audio = None
+    on_edge = None
     if island.start():
         island_bridge = IslandBridge(bus, island)
         island_bridge.start()
+        watcher = YandexAudioWatcher(island.set_spectrum)
+        watcher.start()
+        ym_audio = watcher
+
+        def _sync_audio(event: UiEvent) -> None:
+            if isinstance(event, IslandEdgeChanged):
+                watcher.set_enabled(is_music_edge(event.name))
+
+        on_edge = _sync_audio
+        bus.subscribe(on_edge)
     else:
         log.warning("island is not available, continuing without it")
     worker = threading.Thread(
@@ -269,6 +290,10 @@ def main() -> None:
             bus, WindowApi(text_input, controls, settings), controls, lifecycle
         )  # blocks until the tray "Выйти"
     finally:
+        if on_edge is not None:
+            bus.unsubscribe(on_edge)
+        if ym_audio is not None:
+            ym_audio.close()
         if island_bridge is not None:
             island_bridge.close()
         island.stop()

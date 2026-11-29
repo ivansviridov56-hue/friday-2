@@ -53,7 +53,9 @@ from friday.island_model import (
     WRAP_W,
     IslandModel,
 )
-from friday.island_shape import FLARE, body_outline, light_line
+from friday.island_edges import parse_spectrum_line
+from friday.island_shape import FLARE, edge_geometry
+from friday.music_spectrum import SpectrumFrame
 
 ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
@@ -92,7 +94,9 @@ class IslandBackend(QObject):
 
         line_h = metrics.lineSpacing()
         self._model = IslandModel(measure, line_h)
-        self._height = math.ceil(max(CAP_H, line_h * MAX_LINES + 2 * PAD_V)) + WAVE_PAD
+        self._height = max(
+            CAP_H + 14, math.ceil(max(CAP_H, line_h * MAX_LINES + 2 * PAD_V)) + WAVE_PAD
+        )
         self._outline: list[QPointF] = []
         self._line: list[QPointF] = []
         self._icon: list[float] = []
@@ -104,9 +108,19 @@ class IslandBackend(QObject):
 
     def _publish(self) -> None:
         m = self._model
-        args = (WINDOW_W, m.body_w, m.body_h, m.wave_amplitude, m.wave_spatial, m.phase)
-        self._outline = [QPointF(x, y) for x, y in body_outline(*args)]
-        self._line = [QPointF(x, y) for x, y in light_line(*args)]
+        calm = (m.wave_amplitude, m.wave_spatial, m.phase)
+        out, line = edge_geometry(
+            WINDOW_W,
+            m.body_w,
+            m.body_h,
+            m.edge,
+            calm,
+            m.spectrum,
+            m.eq_phase,
+            m.eq_blend,
+        )
+        self._outline = [QPointF(x, y) for x, y in out]
+        self._line = [QPointF(x, y) for x, y in line]
         shapes = m.icon_shapes
         self._icon = [v for shape in shapes for v in shape]
         if len(shapes) != self._icon_n:
@@ -132,6 +146,12 @@ class IslandBackend(QObject):
 
     def set_look(self, look: str) -> None:
         self._model.set_look(look)
+
+    def set_edge(self, edge: str) -> None:
+        self._model.set_edge(edge)
+
+    def set_spectrum(self, frame: SpectrumFrame) -> None:
+        self._model.set_spectrum(frame)
 
     def show_text(self, text: str) -> None:
         self._model.show_text(text)
@@ -255,6 +275,8 @@ class _Commands(QObject):
     theme = Signal(str)
     accent = Signal(str)
     look = Signal(str)
+    edge = Signal(str)
+    spectrum = Signal(object)
     text = Signal(str)
     clear = Signal()
     reveal = Signal(str)
@@ -286,6 +308,12 @@ def _read_stdin(commands: _Commands) -> None:
             commands.accent.emit(arg)
         elif name == "look" and arg:
             commands.look.emit(arg)
+        elif name == "edge" and arg:
+            commands.edge.emit(arg)
+        elif name == "eq" and arg:
+            frame = parse_spectrum_line(arg)
+            if frame is not None:
+                commands.spectrum.emit(frame)
         elif name in ("text", "reveal") and arg:
             text = _decode(arg)
             if text is not None:
@@ -364,6 +392,8 @@ def main() -> None:
     commands.theme.connect(backend.set_theme)
     commands.accent.connect(backend.set_accent)
     commands.look.connect(backend.set_look)
+    commands.edge.connect(backend.set_edge)
+    commands.spectrum.connect(backend.set_spectrum)
     commands.text.connect(backend.show_text)
     commands.clear.connect(backend.clear_text)
     commands.reveal.connect(backend.start_reveal)

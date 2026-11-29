@@ -4,6 +4,7 @@ from friday.ui_events import (
     ThemeChanged,
     UiEventBus,
     TransparencyChanged,
+    IslandEdgeChanged,
 )
 
 
@@ -36,6 +37,7 @@ def test_env_is_used_when_nothing_saved():
         "theme": "black",
         "circles": "dots",
         "island_look": "dot",
+        "island_edge": "wave",
     }
 
 
@@ -47,6 +49,7 @@ def test_saved_choice_wins_over_env():
         "theme": "windows",
         "circles": "dots",
         "island_look": "dot",
+        "island_edge": "wave",
     }
 
 
@@ -56,6 +59,7 @@ def test_unknown_env_gives_defaults():
         "theme": "classic",
         "circles": "classic",
         "island_look": "dot",
+        "island_edge": "wave",
     }
 
 
@@ -65,7 +69,8 @@ def test_publish_initial_sends_all_four():
     assert CirclesStyleChanged("blobs") in got
     assert ThemeChanged("black") in got
     assert TransparencyChanged(0) in got
-    assert len(got) == 4
+    assert IslandEdgeChanged("wave") in got
+    assert len(got) == 5
 
 
 def test_set_theme_applies_and_saves():
@@ -93,6 +98,7 @@ def test_unknown_value_is_rejected():
         "theme": "classic",
         "circles": "classic",
         "island_look": "dot",
+        "island_edge": "wave",
     }
 
 
@@ -166,3 +172,12 @@ def test_theme_save_keeps_percents():
     service.set_transparency(15)
     service.set_theme("black")
     assert store.saved[-1]["transparency"] == {"classic": 15}
+
+
+def test_set_island_edge_applies_saves_and_rejects_unknown():
+    service, store, got = make()
+    assert service.snapshot()["island_edges"] == ["wave", "smooth", "bars", "pulse"]
+    assert service.set_island_edge("bars") is True
+    assert got == [IslandEdgeChanged("bars")]
+    assert store.saved[-1]["island_edge"] == "bars"
+    assert service.set_island_edge("zigzag") is False

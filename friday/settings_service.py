@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from typing import Any, Callable, Protocol
 
 from friday.island_looks import DEFAULT_LOOK, LOOKS
+from friday.island_edges import DEFAULT_EDGE, EDGES
 from friday.circles_style import CIRCLE_STYLES, parse_circles_style
 from friday.settings_store import CHOICES
 from friday.theme import THEMES, parse_theme
@@ -18,6 +19,7 @@ from friday.ui_events import (
     UiEventBus,
     TransparencyChanged,
     IslandLookChanged,
+    IslandEdgeChanged,
 )
 from friday.transparency import clean_percents, parse_percent, percent_for
 
@@ -42,6 +44,7 @@ class SettingsService:
             "theme": saved.get("theme") or parse_theme(env.get("THEME")),
             "circles": saved.get("circles") or parse_circles_style(env.get("CIRCLES")),
             "island_look": saved.get("island_look") or DEFAULT_LOOK,
+            "island_edge": saved.get("island_edge") or DEFAULT_EDGE,
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
 
@@ -54,6 +57,7 @@ class SettingsService:
         self._bus.publish(ThemeChanged(values["theme"]))
         self._bus.publish(TransparencyChanged(percent))
         self._bus.publish(IslandLookChanged(values["island_look"]))
+        self._bus.publish(IslandEdgeChanged(values["island_edge"]))
 
     def set_theme(self, name: str) -> bool:
         if not self._set("theme", name, ThemeChanged):
@@ -81,6 +85,9 @@ class SettingsService:
     def set_island_look(self, name: str) -> bool:
         return self._set("island_look", name, IslandLookChanged)
 
+    def set_island_edge(self, name: str) -> bool:
+        return self._set("island_edge", name, IslandEdgeChanged)
+
     def snapshot(self) -> dict:
         """Current choices and the lists of allowed values, for the settings panel."""
         with self._lock:
@@ -91,6 +98,7 @@ class SettingsService:
             "themes": list(THEMES),
             "circles": list(CIRCLE_STYLES),
             "island_looks": list(LOOKS),
+            "island_edges": list(EDGES),
             "percents": percents,
         }
 

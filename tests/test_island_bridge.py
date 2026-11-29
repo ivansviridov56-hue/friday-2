@@ -6,6 +6,7 @@ from friday.ui_events import (
     StateChanged,
     UiEventBus,
     ThemeChanged,
+    IslandEdgeChanged,
 )
 
 
@@ -19,6 +20,10 @@ class FakeIsland:
         self.reveals: list[str] = []
         self.chunks: list[tuple[int, int, float]] = []
         self.finishes = 0
+        self.edges: list[str] = []
+
+    def set_edge(self, edge: str) -> None:
+        self.edges.append(edge)
 
     def set_state(self, state: str) -> None:
         self.states.append(state)
@@ -42,6 +47,12 @@ class FakeIsland:
 
     def finish_reveal(self) -> None:
         self.finishes += 1
+
+    def set_accent(self, accent: str) -> None:
+        pass
+
+    def set_look(self, look: str) -> None:
+        pass
 
 
 class FakeTimer:
@@ -210,3 +221,12 @@ def test_late_start_gets_the_theme_before_the_state():
     bus.publish(ThemeChanged("black"))
     bridge.start()
     assert island.calls == ["theme:black", "state:idle"]
+
+
+def test_edge_is_forwarded_and_replayed_on_late_start():
+    bus, island, bridge = make()
+    bus.publish(IslandEdgeChanged("smooth"))
+    bridge.start()
+    assert island.edges == ["smooth"]
+    bus.publish(IslandEdgeChanged("bars"))
+    assert island.edges == ["smooth", "bars"]

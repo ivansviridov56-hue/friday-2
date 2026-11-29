@@ -26,6 +26,17 @@ from friday.island_logic import (
     wave_params,
 )
 from friday.island_looks import DEFAULT_LOOK, Shape, look_or_default, look_shapes
+from friday.island_edges import (
+    DEFAULT_EDGE,
+    EQ_PHASE_BASE,
+    EQ_PHASE_ENERGY,
+    ease_blend,
+    ease_spectrum,
+    edge_or_default,
+    pulse_wave,
+    should_show_music,
+)
+from friday.music_spectrum import SpectrumFrame
 from friday.text_reveal import progress_at, reveal_end
 from friday.word_fade import Span, add_span, build_markup, live_spans
 
@@ -101,6 +112,11 @@ class IslandModel:
         self._now = 0.0
         self._look = DEFAULT_LOOK
         self._icon_t = 0.0
+        self._edge = DEFAULT_EDGE
+        self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
+        self._spectrum = self._target_spectrum
+        self._eq_blend = 0.0
+        self._eq_phase = 0.0
 
     # ---- what the window draws ----
     @property
@@ -179,6 +195,22 @@ class IslandModel:
     def icon_shapes(self) -> list[Shape]:
         return look_shapes(self._look, self._state, self._icon_t, self.pulse)
 
+    @property
+    def edge(self) -> str:
+        return self._edge
+
+    @property
+    def spectrum(self) -> SpectrumFrame:
+        return self._spectrum
+
+    @property
+    def eq_blend(self) -> float:
+        return self._eq_blend
+
+    @property
+    def eq_phase(self) -> float:
+        return self._eq_phase
+
     # ---- commands ----
     def set_state(self, state: str) -> None:
         was_pulsing = self._state in PULSING
@@ -202,6 +234,12 @@ class IslandModel:
 
     def set_look(self, name: str) -> None:
         self._look = look_or_default(name)
+
+    def set_edge(self, name: str) -> None:
+        self._edge = edge_or_default(name)
+
+    def set_spectrum(self, frame: SpectrumFrame) -> None:
+        self._target_spectrum = frame
 
     def show_text(self, text: str) -> None:
         self._spans = []
@@ -257,7 +295,24 @@ class IslandModel:
         self._wave = ease_params(
             self._wave, wave_params(self._state), blend_factor(dt, WAVE_EASE_RATE)
         )
-        self._phase += dt * self._wave.speed
+        self._spectrum = ease_spectrum(self._spectrum, self._target_spectrum, dt)
+        want_eq = should_show_music(
+            self._edge, self._state, self._expand, self._target_spectrum.active
+        )
+        self._eq_blend = ease_blend(self._eq_blend, want_eq, dt)
+        phase_speed = self._wave.speed
+        if self._edge == "pulse" and self._eq_blend > 0.0:
+            _, _, beat_speed = pulse_wave(
+                self._wave.amplitude,
+                self._wave.spatial,
+                self._spectrum.bass,
+                self._spectrum.energy,
+                self._spectrum.treble,
+                self._eq_blend,
+            )
+            phase_speed += (beat_speed - phase_speed) * self._eq_blend
+        self._phase += dt * phase_speed
+        self._eq_phase += dt * (EQ_PHASE_BASE + EQ_PHASE_ENERGY * self._spectrum.energy)
         self._pulse_t += dt
         self._icon_t += dt
         self._color_t = min(1.0, self._color_t + dt / COLOR_SECONDS)

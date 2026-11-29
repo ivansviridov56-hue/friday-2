@@ -363,6 +363,12 @@ const CIRCLES_LABELS = {
 };
 
 const ISLAND_LABELS = { dot: "Точка", eyes: "Глаза", equalizer: "Эквалайзер", blobs: "Пятно" };
+const ISLAND_EDGE_LABELS = {
+  wave: "Волна",
+  smooth: "Спектр",
+  bars: "Столбики",
+  pulse: "Под бит",
+};
 
 const settingsPanel = document.getElementById("settings");
 const settingsButton = document.getElementById("btn-settings");
@@ -404,6 +410,8 @@ function renderSettings() {
                 settingsData.current.circles, "set_circles_style", "circles");
   renderOptions("opt-island", settingsData.island_looks || [], ISLAND_LABELS,
                 settingsData.current.island_look, "set_island_look", "island_look");
+  renderOptions("opt-island-edge", settingsData.island_edges || [], ISLAND_EDGE_LABELS,
+                settingsData.current.island_edge, "set_island_edge", "island_edge");
 }
 
 async function openSettings() {

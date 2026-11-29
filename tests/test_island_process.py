@@ -3,6 +3,7 @@ import subprocess
 import base64
 
 from friday.island_process import IslandProcess
+from friday.music_spectrum import SpectrumFrame
 
 
 class FakeStdin:
@@ -203,3 +204,16 @@ def test_clear_text_writes_a_line():
     island.start()
     island.clear_text()
     assert proc.stdin.lines == ["clear\n"]
+
+
+def test_set_edge_and_spectrum_write_lines():
+    proc = FakeProc()
+    island = make(proc)
+    island.start()
+    island.set_edge("bars")
+    island.set_edge("bars\nquit")
+    island.set_spectrum(SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False))
+    island.set_spectrum(SpectrumFrame((0.5,) * 10, 0.7, 0.4, 0.2, True))
+    assert proc.stdin.lines[0] == "edge bars\n"
+    assert proc.stdin.lines[1] == "eq 0\n"
+    assert proc.stdin.lines[2].startswith("eq 1 0.700 0.400 0.200 ")

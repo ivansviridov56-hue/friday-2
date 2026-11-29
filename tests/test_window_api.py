@@ -56,6 +56,7 @@ def test_public_methods_are_the_whole_page_api():
         "set_transparency",
         "set_circles_style",
         "set_island_look",
+        "set_island_edge",
     }
 
 
@@ -93,3 +94,21 @@ def test_set_transparency_is_forwarded():
 def test_set_transparency_rejects_bad_values(value):
     api, _, _ = make_api()
     assert api.set_transparency(value) is False
+
+
+def test_set_island_edge_is_forwarded_and_rejects_non_strings():
+    from friday.settings_service import SettingsService
+    from friday.ui_events import UiEventBus
+
+    class Store:
+        def load(self):
+            return {}
+
+        def save(self, values):
+            pass
+
+    service = SettingsService(UiEventBus(), Store(), {})
+    api = WindowApi(TextInput(), WindowControls(), service)
+    assert api.set_island_edge("pulse") is True
+    assert service.snapshot()["current"]["island_edge"] == "pulse"
+    assert api.set_island_edge(123) is False

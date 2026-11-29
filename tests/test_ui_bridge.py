@@ -2,7 +2,13 @@ import json
 import logging
 
 from friday.ui_bridge import UiBridge
-from friday.ui_events import IslandLookChanged, MessageAdded, State, StateChanged
+from friday.ui_events import (
+    IslandLookChanged,
+    MessageAdded,
+    State,
+    StateChanged,
+    IslandEdgeChanged,
+)
 
 
 def state_js(name):
@@ -65,5 +71,16 @@ def test_island_look_event_is_ignored_without_a_warning(caplog):
         bridge.on_event(IslandLookChanged("eyes"))
         bridge.mark_ready()
         bridge.on_event(IslandLookChanged("equalizer"))
+    assert scripts == []
+    assert caplog.records == []
+
+
+def test_island_edge_event_is_ignored_without_a_warning(caplog):
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(IslandEdgeChanged("bars"))
+        bridge.mark_ready()
+        bridge.on_event(IslandEdgeChanged("smooth"))
     assert scripts == []
     assert caplog.records == []

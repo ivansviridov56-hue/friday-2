@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import math
 
+from friday.island_edges import BAR_MIN_DROP, bar_specs, pulse_wave, smooth_shift
 from friday.island_logic import edge_gap, wave_offset
+from friday.music_spectrum import SpectrumFrame
 
 FLARE = 10  # the concave curve that joins the island to the top edge of the screen
 RADIUS = 14  # rounding of the bottom corners
@@ -98,3 +100,139 @@ def light_line(
         shift = wave_offset(u, edge_w, phase - WAVE_LAG, amplitude, spatial)
         points.append((edge_x0 + u, body_h + shift - edge_gap(u, edge_w)))
     return points
+
+
+def _caps(
+    window_w: float, body_w: float, body_h: float
+) -> tuple[list[Point], list[Point], float, float]:
+    x0 = (window_w - (body_w + 2 * FLARE)) / 2
+    left = x0 + FLARE
+    right = left + body_w
+    corner_y = body_h - RADIUS
+    edge_x0, edge_w = left + RADIUS, body_w - 2 * RADIUS
+    head = _bezier((x0, 0.0), (left, 0.0), (left, float(FLARE)), FLARE_STEPS)
+    for k in range(ARC_STEPS + 1):
+        a = math.pi - (math.pi / 2) * k / ARC_STEPS
+        head.append((edge_x0 + RADIUS * math.cos(a), corner_y + RADIUS * math.sin(a)))
+    tail: list[Point] = []
+    for m in range(ARC_STEPS + 1):
+        b = (math.pi / 2) - (math.pi / 2) * m / ARC_STEPS
+        tail.append(
+            (right - RADIUS + RADIUS * math.cos(b), corner_y + RADIUS * math.sin(b))
+        )
+    tail += _bezier(
+        (right, float(FLARE)), (right, 0.0), (right + FLARE, 0.0), FLARE_STEPS
+    )
+    return head, tail, edge_x0, edge_w
+
+
+def _smooth_geometry(
+    window_w: float,
+    body_w: float,
+    body_h: float,
+    calm: tuple[float, float, float],
+    bands: tuple[float, ...],
+    eq_phase: float,
+    blend: float,
+) -> tuple[list[Point], list[Point]]:
+    amp, spatial, calm_phase = calm
+    head, tail, edge_x0, edge_w = _caps(window_w, body_w, body_h)
+    n = _edge_segments(edge_w)
+    mid: list[Point] = []
+    for i in range(1, n):
+        u = edge_w * i / n
+        c_sh = wave_offset(u, edge_w, calm_phase, amp, spatial)
+        e_sh = smooth_shift(u, edge_w, bands, eq_phase)
+        mid.append((edge_x0 + u, body_h + c_sh + (e_sh - c_sh) * blend))
+    line: list[Point] = []
+    for i in range(n + 1):
+        u = edge_w * i / n
+        c_sh = wave_offset(u, edge_w, calm_phase - WAVE_LAG, amp, spatial)
+        e_sh = smooth_shift(u, edge_w, bands, eq_phase - WAVE_LAG)
+        sh = c_sh + (e_sh - c_sh) * blend
+        line.append((edge_x0 + u, body_h + sh - edge_gap(u, edge_w)))
+    return head + mid + tail, line
+
+
+def _bars_geometry(
+    window_w: float,
+    body_w: float,
+    body_h: float,
+    calm: tuple[float, float, float],
+    bands: tuple[float, ...],
+    blend: float,
+) -> tuple[list[Point], list[Point]]:
+    amp, spatial, calm_phase = calm
+    head, tail, edge_x0, edge_w = _caps(window_w, body_w, body_h)
+    specs = bar_specs(edge_w, bands, blend)
+    if not specs:
+        return body_outline(window_w, body_w, body_h, *calm), light_line(
+            window_w, body_w, body_h, *calm
+        )
+    rest = 1.0 - blend
+    mid: list[Point] = []
+    line: list[Point] = [(edge_x0, body_h)]
+    for bar in specs:
+        base0 = body_h + rest * wave_offset(bar.u0, edge_w, calm_phase, amp, spatial)
+        base1 = body_h + rest * wave_offset(bar.u1, edge_w, calm_phase, amp, spatial)
+        x0, x1 = edge_x0 + bar.u0, edge_x0 + bar.u1
+        if bar.drop >= BAR_MIN_DROP:
+            top_mid = 0.5 * (base0 + base1)
+            mid.extend(
+                [
+                    (x0, base0),
+                    (x0 + bar.bevel * 0.3, top_mid + bar.drop * 0.65),
+                    (x0 + bar.bevel, top_mid + bar.drop),
+                    (x1 - bar.bevel, top_mid + bar.drop),
+                    (x1 - bar.bevel * 0.3, top_mid + bar.drop * 0.65),
+                    (x1, base1),
+                ]
+            )
+            line.extend(
+                [
+                    (x0, base0 - bar.gap),
+                    (x0 + bar.bevel, top_mid + bar.drop - bar.gap),
+                    (x1 - bar.bevel, top_mid + bar.drop - bar.gap),
+                    (x1, base1 - bar.gap),
+                ]
+            )
+        else:
+            mid.extend([(x0, base0), (x1, base1)])
+            line.extend([(x0, base0 - bar.gap), (x1, base1 - bar.gap)])
+    line.append((edge_x0 + edge_w, body_h))
+    return head + mid + tail, line
+
+
+def edge_geometry(
+    window_w: float,
+    body_w: float,
+    body_h: float,
+    edge: str,
+    calm: tuple[float, float, float],
+    spectrum: SpectrumFrame | None = None,
+    eq_phase: float = 0.0,
+    blend: float = 0.0,
+) -> tuple[list[Point], list[Point]]:
+    """Outline and light line for the given bottom-edge mode and blend (0..1)."""
+    _check(window_w, body_w)
+    k = min(max(blend, 0.0), 1.0)
+    if spectrum is None or k <= 0.0 or edge == "wave":
+        return body_outline(window_w, body_w, body_h, *calm), light_line(
+            window_w, body_w, body_h, *calm
+        )
+    if edge == "pulse":
+        amp, spatial, _ = pulse_wave(
+            calm[0], calm[1], spectrum.bass, spectrum.energy, spectrum.treble, k
+        )
+        return body_outline(
+            window_w, body_w, body_h, amp, spatial, calm[2]
+        ), light_line(window_w, body_w, body_h, amp, spatial, calm[2])
+    if edge == "smooth":
+        return _smooth_geometry(
+            window_w, body_w, body_h, calm, spectrum.bands, eq_phase, k
+        )
+    if edge == "bars":
+        return _bars_geometry(window_w, body_w, body_h, calm, spectrum.bands, k)
+    return body_outline(window_w, body_w, body_h, *calm), light_line(
+        window_w, body_w, body_h, *calm
+    )

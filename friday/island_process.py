@@ -10,6 +10,8 @@ import threading
 import base64
 from collections.abc import Callable
 from typing import Any
+from friday.island_edges import format_spectrum_line
+from friday.music_spectrum import SpectrumFrame
 
 log = logging.getLogger(__name__)
 
@@ -81,6 +83,16 @@ class IslandProcess:
     def set_look(self, look: str) -> None:
         """Switch the look of the icon (dot, eyes, equalizer). Ignored when not running."""
         self._send_word("look", look)
+
+    def set_edge(self, edge: str) -> None:
+        """Switch the bottom-edge mode (wave, smooth, bars, pulse). Ignored when not running."""
+        self._send_word("edge", edge)
+
+    def set_spectrum(self, frame: SpectrumFrame) -> None:
+        """Send the current music spectrum frame to the island."""
+        line = format_spectrum_line(frame)
+        if line is not None:
+            self._send(f"{line}\n")
 
     def show_text(self, text: str) -> None:
         """Show the answer text (sent as base64, never logged). Ignored when not running."""
