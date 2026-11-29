@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 1700 passed).
+2. Ask the user to run `pytest` and paste the result (expect 1702 passed).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -65,11 +65,11 @@ Stage 33 done (checked live): the window is cloaked until it is ready and fades 
 and fades in from the tray (window_reveal.py, win_cloak.py, window_fade.py, win_fade.py).
 Stage 34 done (checked live): own minimize animation (fade and slide down) from the button and the
 taskbar icon (window_fade.py, win_minimize.py).
-Stage 35 done (checked live): music-reactive bottom edge of the island (`island_edge` in settings:
-wave / smooth / bars / pulse, default `wave`), driven only by Yandex Music process audio via
-`proctap` (`music_spectrum.py`, `ym_audio.py`, `island_edges.py`, `island_shape.py`, `island_model.py`);
-returns to the calm state wave on pause and during listening / thinking / speaking / error / expanded text.
-Next: ask the user.
+Stage 36 done (checked live): music-reactive bottom edge of the island (`island_edge` in settings:
+wave / smooth / contour / bars / pulse, default `wave`, shown as Выкл / Спектр / Контур / Столбики / Под бит),
+driven only by Yandex Music process audio via `proctap` (`music_spectrum.py`, `ym_audio.py`,
+`island_edges.py`, `island_shape.py`, `island_model.py`); returns to the calm state wave on pause
+and during listening / thinking / speaking / error / expanded text.
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
@@ -206,4 +206,4 @@ Next: ask the user.
   and dissolves out on X. The early taskbar icon stays (variant A).
 - Minimize (34, user): the native Windows animation was rejected (opaque window while animating);
   own animation chosen (variant B), 40 px and 0.35 s. The empty thumbnail is left for later.
-- Island music edge (35, user): keep all 3 equalizer looks (`smooth`, `bars`, `pulse`) plus default `wave` in the settings panel ("Кромка острова"), no `.env` variable; capture only the Yandex Music process tree (`proctap`, root PID) and stop capture when `wave` is active; yield back to the calm state wave on pause/silence, in `LISTENING` / `THINKING` / `SPEAKING` / `ERROR`, and while answer text is shown on the island.
+- Island music edge (36, user): keep all 4 equalizer looks (`smooth`, `contour`, `bars`, `pulse`) plus default `wave` ("Выкл") in the settings panel ("Музыка на острове"), no `.env` variable; capture only the Yandex Music process tree (`proctap`, root PID) and stop capture when `wave` ("Выкл") is active; yield back to the calm state wave on pause/silence, in `LISTENING` / `THINKING` / `SPEAKING` / `ERROR`, and while answer text is shown on the island.

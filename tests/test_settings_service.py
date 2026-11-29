@@ -176,7 +176,13 @@ def test_theme_save_keeps_percents():
 
 def test_set_island_edge_applies_saves_and_rejects_unknown():
     service, store, got = make()
-    assert service.snapshot()["island_edges"] == ["wave", "smooth", "bars", "pulse"]
+    assert service.snapshot()["island_edges"] == [
+        "wave",
+        "smooth",
+        "contour",
+        "bars",
+        "pulse",
+    ]
     assert service.set_island_edge("bars") is True
     assert got == [IslandEdgeChanged("bars")]
     assert store.saved[-1]["island_edge"] == "bars"

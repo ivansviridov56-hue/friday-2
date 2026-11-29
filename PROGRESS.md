@@ -1105,22 +1105,22 @@
 - Known and accepted for now: the taskbar thumbnail of the minimized window is empty (the window stays
   fully transparent). Trying to bring the picture back is postponed by the user.
 
-## Stage 35: music-reactive bottom edge of the island (done, checked live, 1700 tests)
+## Stage 36: music-reactive bottom edge of the island (done, checked live, 1702 tests)
 - `friday/music_spectrum.py` (pure FFT analyzer: 10 log-spaced bands, bass/energy/treble, adaptive
   gain, decay to inactive on pause without new callbacks), `friday/ym_audio.py` (`YandexAudioWatcher`:
   finds Yandex Music root PID via Win32 snapshot, attaches `proctap` `ProcessAudioCapture` only while
   a music edge is active, 60 Hz updates, stops emitting on pause; lazy `proctap` / `wintypes` so CI
   stays light).
-- `friday/island_edges.py` (`EDGES = ("wave", "smooth", "bars", "pulse")`, default `"wave"`,
-  `should_show_music`, `smooth_shift`, `bar_specs`, `pulse_wave`, IPC line codec),
-  `friday/island_shape.py` (`edge_geometry`), `friday/island_model.py` (165 Hz interpolation, smooth
-  `eq_blend`, continuous phase in `pulse` mode).
+- `friday/island_edges.py` (`EDGES = ("wave", "smooth", "contour", "bars", "pulse")`, default `"wave"`,
+  `should_show_music`, `smooth_shift`, `contour_shift` from `island_eq` logic, `bar_specs`, `pulse_wave`,
+  IPC line codec), `friday/island_shape.py` (`edge_geometry`), `friday/island_model.py` (165 Hz
+  interpolation, smooth `eq_blend`, continuous phase in `pulse` mode).
 - Wiring & settings: `IslandEdgeChanged` in `ui_events.py` (ignored by `ui_bridge.py`, forwarded by
   `island_bridge.py`), `island_process.py` (`edge` / `eq` stdin commands), `island_quick.py`,
   `settings_store.py` (`island_edge`), `settings_service.py`, `window_api.py` (`set_island_edge`),
-  `friday/ui/index.html` & `app.js` ("Кромка острова"), `friday/voice.py`, `requirements-local.txt`
-  (`proc-tap`).
-- Checked live: all 4 modes in settings, choice survives restart, browser sound ignored, pause and
+  `friday/ui/index.html` & `app.js` ("Музыка на острове": Выкл / Спектр / Контур / Столбики / Под бит),
+  `friday/voice.py`, `requirements-local.txt` (`proc-tap`).
+- Checked live: all 5 choices in settings, choice survives restart, browser sound ignored, pause and
   `LISTENING` / `THINKING` / `SPEAKING` / expanded text smoothly return to the calm state wave.
 
 

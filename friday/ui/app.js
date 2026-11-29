@@ -364,8 +364,9 @@ const CIRCLES_LABELS = {
 
 const ISLAND_LABELS = { dot: "Точка", eyes: "Глаза", equalizer: "Эквалайзер", blobs: "Пятно" };
 const ISLAND_EDGE_LABELS = {
-  wave: "Волна",
+  wave: "Выкл",
   smooth: "Спектр",
+  contour: "Контур",
   bars: "Столбики",
   pulse: "Под бит",
 };

@@ -5,12 +5,15 @@ from __future__ import annotations
 import math
 from typing import NamedTuple
 
-from friday.island_logic import LINE_GAP, blend_factor
+from friday.island_logic import LINE_GAP, blend_factor, smoothstep
 from friday.music_spectrum import SpectrumFrame
 
-EDGES: tuple[str, ...] = ("wave", "smooth", "bars", "pulse")
+EDGES: tuple[str, ...] = ("wave", "smooth", "contour", "bars", "pulse")
 DEFAULT_EDGE = "wave"
-MUSIC_EDGES = frozenset({"smooth", "bars", "pulse"})
+MUSIC_EDGES = frozenset({"smooth", "contour", "bars", "pulse"})
+
+CONTOUR_AMPLITUDE = 6.0
+CONTOUR_EDGE = 0.1
 CALM_STATES = frozenset({"loading", "idle"})
 EXPAND_CUTOFF = 0.02
 
@@ -84,6 +87,34 @@ def smooth_shift(
     taper = math.sin(math.pi * p)
     ripple = SMOOTH_RIPPLE * math.sin(2.0 * math.pi * 1.8 * p + phase)
     return taper * (SMOOTH_MAX_DROP * spec_val + ripple)
+
+
+def _contour_value(u: float, bands: tuple[float, ...]) -> float:
+    count = len(bands)
+    if count == 0:
+        return 0.0
+    if count == 1:
+        return bands[0]
+    pos = min(max(u, 0.0), 1.0) * count - 0.5
+    if pos <= 0.0:
+        return bands[0]
+    if pos >= count - 1:
+        return bands[-1]
+    i = int(pos)
+    t = (1.0 - math.cos(math.pi * (pos - i))) / 2.0
+    return bands[i] + (bands[i + 1] - bands[i]) * t
+
+
+def contour_shift(u: float, edge_w: float, bands: tuple[float, ...]) -> float:
+    """Vertical shift (px, positive = down) using piecewise-cosine band contour."""
+    if edge_w <= 0:
+        raise ValueError("edge_w must be positive")
+    if not bands:
+        return 0.0
+    p = min(max(u / edge_w, 0.0), 1.0)
+    taper = smoothstep(p / CONTOUR_EDGE) * smoothstep((1.0 - p) / CONTOUR_EDGE)
+    level = min(max(_contour_value(p, bands), 0.0), 1.0)
+    return CONTOUR_AMPLITUDE * taper * level
 
 
 def bar_specs(edge_w: float, bands: tuple[float, ...], blend: float) -> list[BarSpec]:

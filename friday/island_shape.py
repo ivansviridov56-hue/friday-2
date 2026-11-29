@@ -6,8 +6,15 @@ The window only draws these points; the rules of the shape live here, so tests c
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
-from friday.island_edges import BAR_MIN_DROP, bar_specs, pulse_wave, smooth_shift
+from friday.island_edges import (
+    BAR_MIN_DROP,
+    bar_specs,
+    contour_shift,
+    pulse_wave,
+    smooth_shift,
+)
 from friday.island_logic import edge_gap, wave_offset
 from friday.music_spectrum import SpectrumFrame
 
@@ -126,13 +133,12 @@ def _caps(
     return head, tail, edge_x0, edge_w
 
 
-def _smooth_geometry(
+def _curve_geometry(
     window_w: float,
     body_w: float,
     body_h: float,
     calm: tuple[float, float, float],
-    bands: tuple[float, ...],
-    eq_phase: float,
+    shift_fn: Callable[[float, float, float], float],
     blend: float,
 ) -> tuple[list[Point], list[Point]]:
     amp, spatial, calm_phase = calm
@@ -142,13 +148,13 @@ def _smooth_geometry(
     for i in range(1, n):
         u = edge_w * i / n
         c_sh = wave_offset(u, edge_w, calm_phase, amp, spatial)
-        e_sh = smooth_shift(u, edge_w, bands, eq_phase)
+        e_sh = shift_fn(u, edge_w, 0.0)
         mid.append((edge_x0 + u, body_h + c_sh + (e_sh - c_sh) * blend))
     line: list[Point] = []
     for i in range(n + 1):
         u = edge_w * i / n
         c_sh = wave_offset(u, edge_w, calm_phase - WAVE_LAG, amp, spatial)
-        e_sh = smooth_shift(u, edge_w, bands, eq_phase - WAVE_LAG)
+        e_sh = shift_fn(u, edge_w, WAVE_LAG)
         sh = c_sh + (e_sh - c_sh) * blend
         line.append((edge_x0 + u, body_h + sh - edge_gap(u, edge_w)))
     return head + mid + tail, line
@@ -228,8 +234,22 @@ def edge_geometry(
             window_w, body_w, body_h, amp, spatial, calm[2]
         ), light_line(window_w, body_w, body_h, amp, spatial, calm[2])
     if edge == "smooth":
-        return _smooth_geometry(
-            window_w, body_w, body_h, calm, spectrum.bands, eq_phase, k
+        return _curve_geometry(
+            window_w,
+            body_w,
+            body_h,
+            calm,
+            lambda u, ew, lag: smooth_shift(u, ew, spectrum.bands, eq_phase - lag),
+            k,
+        )
+    if edge == "contour":
+        return _curve_geometry(
+            window_w,
+            body_w,
+            body_h,
+            calm,
+            lambda u, ew, _lag: contour_shift(u, ew, spectrum.bands),
+            k,
         )
     if edge == "bars":
         return _bars_geometry(window_w, body_w, body_h, calm, spectrum.bands, k)

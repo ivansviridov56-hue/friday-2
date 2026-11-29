@@ -19,7 +19,7 @@ def test_wave_and_zero_blend_match_plain_outline() -> None:
         light_line(460, 150, 34, *CALM),
     )
     assert edge_geometry(460, 150, 34, "wave", CALM, LOUD, blend=1.0) == expected
-    for mode in ("smooth", "bars", "pulse", "unknown"):
+    for mode in ("smooth", "contour", "bars", "pulse", "unknown"):
         assert edge_geometry(460, 150, 34, mode, CALM, LOUD, blend=0.0) == expected
 
 
@@ -67,3 +67,11 @@ def test_invalid_dimensions_raise() -> None:
         edge_geometry(460, 20, 34, "bars", CALM, LOUD, blend=1.0)
     with pytest.raises(ValueError):
         edge_geometry(160, 150, 34, "smooth", CALM, LOUD, blend=1.0)
+
+
+def test_contour_mode_drops_under_music_and_joins_ends() -> None:
+    calm_out, _ = edge_geometry(460, 150, 34, "wave", CALM, LOUD, blend=1.0)
+    out, line = edge_geometry(460, 150, 34, "contour", CALM, LOUD, blend=1.0)
+    assert max(y for _, y in out) > max(y for _, y in calm_out) + 3.0
+    assert out[0][1] == 0.0 and out[-1][1] == 0.0
+    assert all(0.0 <= x <= 460.0 for x, _ in line)

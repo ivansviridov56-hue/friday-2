@@ -13,17 +13,19 @@ from friday.island_edges import (
     format_spectrum_line,
     parse_spectrum_line,
     SpectrumFrame,
+    contour_shift,
 )
 
 
 def test_edges_and_defaults() -> None:
     assert DEFAULT_EDGE == "wave"
-    assert EDGES == ("wave", "smooth", "bars", "pulse")
+    assert EDGES == ("wave", "smooth", "contour", "bars", "pulse")
     assert edge_or_default("smooth") == "smooth"
+    assert edge_or_default("contour") == "contour"
     assert edge_or_default("unknown") == "wave"
     assert edge_or_default(None) == "wave"
     assert is_music_edge("wave") is False
-    assert all(is_music_edge(name) for name in ("smooth", "bars", "pulse"))
+    assert all(is_music_edge(name) for name in ("smooth", "contour", "bars", "pulse"))
 
 
 def test_should_show_music_rules() -> None:
@@ -94,3 +96,13 @@ def test_spectrum_wire_round_trip() -> None:
         format_spectrum_line(SpectrumFrame((0.0,) * 10, float("nan"), 0.0, 0.0, True))
         is None
     )
+
+
+def test_contour_shift_fades_at_ends_and_follows_bands() -> None:
+    bands = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0)
+    assert contour_shift(0.0, 122.0, bands) == 0.0
+    assert contour_shift(122.0, 122.0, bands) == 0.0
+    assert contour_shift(61.0, 122.0, bands) == pytest.approx(6.0, abs=0.05)
+    assert contour_shift(61.0, 122.0, ()) == 0.0
+    with pytest.raises(ValueError):
+        contour_shift(10.0, 0.0, bands)
