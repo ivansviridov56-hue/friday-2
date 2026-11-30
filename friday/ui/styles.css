@@ -393,6 +393,7 @@ body { transition: opacity 0.5s ease; }
 }
 #settings-close:hover { background: var(--hover); color: var(--text); }
 #settings section + section { margin-top: 14px; }
+#settings section[hidden] { display: none; }
 #settings h3 { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
 .options { display: flex; flex-wrap: wrap; gap: 8px; }
 .option {

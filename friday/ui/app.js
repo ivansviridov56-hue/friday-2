@@ -388,6 +388,14 @@ const ISLAND_EDGE_LABELS = {
   bars: "Столбики",
   pulse: "Под бит",
 };
+const EYE_MUSIC_LABELS = { off: "Выкл", on: "Вкл" };
+const EYE_BASS_LABELS = {
+  off: "Выкл",
+  pulse: "Пульс",
+  wink: "Подмиг",
+  spring: "Пружинка",
+  drop: "Вайб",
+};
 
 const settingsPanel = document.getElementById("settings");
 const settingsButton = document.getElementById("btn-settings");
@@ -431,6 +439,14 @@ function renderSettings() {
                 settingsData.current.island_look, "set_island_look", "island_look");
   renderOptions("opt-island-edge", settingsData.island_edges || [], ISLAND_EDGE_LABELS,
                 settingsData.current.island_edge, "set_island_edge", "island_edge");
+  renderOptions("opt-eye-music", settingsData.eye_music_choices || [], EYE_MUSIC_LABELS,
+                settingsData.current.eye_music, "set_eye_music", "eye_music");
+  const eyeBassSection = document.getElementById("sec-eye-bass");
+  if (eyeBassSection) {
+    eyeBassSection.hidden = settingsData.current.eye_music !== "on";
+  }
+  renderOptions("opt-eye-bass", settingsData.eye_bass_choices || [], EYE_BASS_LABELS,
+                settingsData.current.eye_bass, "set_eye_bass", "eye_bass");
 }
 
 async function openSettings() {

@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from friday.eye_groove import EYE_BASS_CHOICES, EYE_MUSIC_CHOICES
 from friday.island_looks import LOOKS
 from friday.island_edges import EDGES
 from friday.transparency import clean_percents
@@ -25,6 +26,8 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "circles": CIRCLE_STYLES,
     "island_look": LOOKS,
     "island_edge": EDGES,
+    "eye_music": EYE_MUSIC_CHOICES,
+    "eye_bass": EYE_BASS_CHOICES,
 }
 
 

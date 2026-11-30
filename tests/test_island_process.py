@@ -217,3 +217,25 @@ def test_set_edge_and_spectrum_write_lines():
     assert proc.stdin.lines[0] == "edge bars\n"
     assert proc.stdin.lines[1] == "eq 0\n"
     assert proc.stdin.lines[2].startswith("eq 1 0.700 0.400 0.200 ")
+
+
+def test_set_eye_music_writes_line_and_ignores_bad_values():
+    proc = FakeProc()
+    island = make(proc)
+    island.start()
+    island.set_eye_music("on")
+    island.set_eye_music("on\nquit")
+    island.set_eye_music("")
+    island.set_eye_music(None)  # type: ignore[arg-type]
+    assert proc.stdin.lines == ["eyemusic on\n"]
+
+
+def test_set_eye_bass_writes_line_and_ignores_bad_values():
+    proc = FakeProc()
+    island = make(proc)
+    island.start()
+    island.set_eye_bass("wink")
+    island.set_eye_bass("wink\nquit")
+    island.set_eye_bass("")
+    island.set_eye_bass(None)  # type: ignore[arg-type]
+    assert proc.stdin.lines == ["eyebass wink\n"]

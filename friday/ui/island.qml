@@ -45,6 +45,7 @@ Item {
                 height: sh
                 x: (backend.iconData[base] || 0) - sw / 2
                 y: (backend.iconData[base + 1] || 0) - sh / 2
+                rotation: backend.iconAngle
 
                 Rectangle {
                     anchors.fill: parent

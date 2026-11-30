@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 1744 passed).
+2. Ask the user to run `pytest` and paste the result (expect 1792 passed).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -72,6 +72,7 @@ driven only by Yandex Music process audio via `proctap` (`music_spectrum.py`, `y
 and during listening / thinking / speaking / error / expanded text.
 Stage 37 done (checked live): soft fade and hidden scrollbar in the chat and the settings panel, own smooth scroll of the chat after a new message (CHAT_SCROLL_MS in app.js), settings panel height limited (--settings-max-h in styles.css).
 Stage 38 done (checked live): when the island icon is "eyes", the eyes follow the cursor across the whole monitor in `idle` while collapsed (no answer text), add subtle perspective and narrower gap, return to centre after 5 s without cursor movement, and blend smoothly over 0.25 s on state changes (`eye_gaze.py`, `island_looks.py`, `island_model.py`, `island_quick.py`).
+Stage 39 done (checked live, try-b): music-reactive dancing eyes on the island (`eye_music` in settings: off/on, default off; `eye_bass`: off/pulse/wink/spring/drop, default off, shown only when `eye_music` is on). Beat-coupled sway, head tilt, elastic nod and Stage 38 cursor gaze combine smoothly in `idle` while collapsed, calm down over ~0.5 s on pause, and automatically enable `YandexAudioWatcher` whenever `eye_music` is `on` with `eyes`, even if `island_edge` is `wave` (`eye_groove.py`, `island_looks.py`, `island_model.py`, `island_quick.py`, `island.qml`, `ym_audio.py`, `voice.py`).
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
@@ -212,3 +213,4 @@ Stage 38 done (checked live): when the island icon is "eyes", the eyes follow th
 - Scrolling (37, user): the chat and the settings panel have no visible scrollbar and fade softly at the edges; the new message scrolls the chat in 400 ms (own animation, so the speed can be set); the settings panel is at most 333 px high. All of these are single numbers in styles.css / app.js. the chat is narrower (--chat-width) and centered on the input field through --column-width
 - Black tint (user): #0E0E0E on purpose, a fully black tint would hide the transparency.
 - Island cursor-following eyes (38, user): active only in `idle` while collapsed (expanded answer text will get its own animation later); tracks across the whole single monitor, moves the eye shapes themselves with subtle perspective and narrower gap (chosen by Claude on the user's "смотри сам"), and gently returns to centre after 5 s without cursor movement.
+- Island music-reactive eyes (39, try-b, user): active only in `idle` while collapsed, combine cleanly with Stage 38 cursor gaze, and calm down smoothly in ~0.5 s on pause; `eye_music` ("Глаза под музыку", default `off`) turns on `YandexAudioWatcher` for `eyes` even when `island_edge` is `wave`; when `eye_music` is `on`, a conditional `eye_bass` setting ("Эффект баса": Выкл / Пульс / Подмиг / Пружинка / Вайб, default `off`) appears in Settings.

@@ -54,6 +54,8 @@ def test_non_string_values_are_rejected():
         "circles": "classic",
         "island_look": "dot",
         "island_edge": "wave",
+        "eye_music": "off",
+        "eye_bass": "off",
     }
 
 

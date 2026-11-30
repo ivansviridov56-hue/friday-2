@@ -5,6 +5,8 @@ from friday.ui_events import (
     UiEventBus,
     TransparencyChanged,
     IslandEdgeChanged,
+    EyeMusicChanged,
+    EyeBassChanged,
 )
 
 
@@ -38,6 +40,8 @@ def test_env_is_used_when_nothing_saved():
         "circles": "dots",
         "island_look": "dot",
         "island_edge": "wave",
+        "eye_music": "off",
+        "eye_bass": "off",
     }
 
 
@@ -50,6 +54,8 @@ def test_saved_choice_wins_over_env():
         "circles": "dots",
         "island_look": "dot",
         "island_edge": "wave",
+        "eye_music": "off",
+        "eye_bass": "off",
     }
 
 
@@ -60,6 +66,8 @@ def test_unknown_env_gives_defaults():
         "circles": "classic",
         "island_look": "dot",
         "island_edge": "wave",
+        "eye_music": "off",
+        "eye_bass": "off",
     }
 
 
@@ -70,7 +78,9 @@ def test_publish_initial_sends_all_four():
     assert ThemeChanged("black") in got
     assert TransparencyChanged(0) in got
     assert IslandEdgeChanged("wave") in got
-    assert len(got) == 5
+    assert EyeMusicChanged("off") in got
+    assert EyeBassChanged("off") in got
+    assert len(got) == 7
 
 
 def test_set_theme_applies_and_saves():
@@ -99,6 +109,8 @@ def test_unknown_value_is_rejected():
         "circles": "classic",
         "island_look": "dot",
         "island_edge": "wave",
+        "eye_music": "off",
+        "eye_bass": "off",
     }
 
 
@@ -187,3 +199,27 @@ def test_set_island_edge_applies_saves_and_rejects_unknown():
     assert got == [IslandEdgeChanged("bars")]
     assert store.saved[-1]["island_edge"] == "bars"
     assert service.set_island_edge("zigzag") is False
+
+
+def test_set_eye_music_applies_saves_and_rejects_unknown():
+    service, store, got = make()
+    assert service.snapshot()["eye_music_choices"] == ["off", "on"]
+    assert service.set_eye_music("on") is True
+    assert got == [EyeMusicChanged("on")]
+    assert store.saved[-1]["eye_music"] == "on"
+    assert service.set_eye_music("always") is False
+
+
+def test_set_eye_bass_applies_saves_and_rejects_unknown():
+    service, store, got = make()
+    assert service.snapshot()["eye_bass_choices"] == [
+        "off",
+        "pulse",
+        "wink",
+        "spring",
+        "drop",
+    ]
+    assert service.set_eye_bass("spring") is True
+    assert got == [EyeBassChanged("spring")]
+    assert store.saved[-1]["eye_bass"] == "spring"
+    assert service.set_eye_bass("mega") is False

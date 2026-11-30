@@ -10,6 +10,8 @@ from __future__ import annotations
 import math
 from typing import Callable
 
+from friday.eye_groove import GroovePose
+
 Shape = tuple[float, float, float, float, float]
 
 LOOKS = ("dot", "eyes", "equalizer", "blobs")
@@ -130,6 +132,7 @@ def _eyes(
     t: float,
     pulse: float,
     gaze: tuple[float, float] = (0.0, 0.0),
+    groove: GroovePose = GroovePose(),
 ) -> list[Shape]:
     h = EYE_HEIGHT.get(state, EYE_HEIGHT_DEFAULT) * _blink(state, t)
     if state == "speaking":
@@ -140,14 +143,19 @@ def _eyes(
         dy = -GAZE_UP
     nx = min(max(gaze[0], -1.0), 1.0)
     ny = min(max(gaze[1], -1.0), 1.0)
-    dx += CURSOR_GAZE_X * nx
-    dy += (CURSOR_GAZE_DOWN if ny >= 0.0 else CURSOR_GAZE_UP) * ny
+    dx += CURSOR_GAZE_X * nx + groove.dx
+    dy += (CURSOR_GAZE_DOWN if ny >= 0.0 else CURSOR_GAZE_UP) * ny + groove.dy
     gap = EYE_GAP * (1.0 - CURSOR_GAP_SQUEEZE * abs(nx))
-    h_left = h * (1.0 - CURSOR_PERSPECTIVE * nx)
-    h_right = h * (1.0 + CURSOR_PERSPECTIVE * nx)
+    rad = math.radians(groove.angle)
+    gap_x = gap * math.cos(rad)
+    tilt_y = gap * math.sin(rad)
+    w_left = max(1.0, EYE_W * groove.w_mul_l)
+    w_right = max(1.0, EYE_W * groove.w_mul_r)
+    h_left = max(0.8, h * (1.0 - CURSOR_PERSPECTIVE * nx) * groove.h_mul_l)
+    h_right = max(0.8, h * (1.0 + CURSOR_PERSPECTIVE * nx) * groove.h_mul_r)
     return [
-        (-gap + dx, dy, EYE_W, h_left, min(EYE_W, h_left) / 2),
-        (gap + dx, dy, EYE_W, h_right, min(EYE_W, h_right) / 2),
+        (-gap_x + dx, dy - tilt_y, w_left, h_left, min(w_left, h_left) / 2),
+        (gap_x + dx, dy + tilt_y, w_right, h_right, min(w_right, h_right) / 2),
     ]
 
 
@@ -216,10 +224,11 @@ def look_shapes(
     t: float,
     pulse: float = 0.0,
     gaze: tuple[float, float] = (0.0, 0.0),
+    groove: GroovePose = GroovePose(),
 ) -> list[Shape]:
     """The shapes of `look` for `state` at time `t` (seconds); pulse is 0..1."""
     if look == "eyes":
-        return _eyes(state, t, pulse, gaze)
+        return _eyes(state, t, pulse, gaze, groove)
     function = _LOOK_FUNCTIONS.get(look)
     if function is None:
         raise ValueError(f"unknown look: {look!r}")

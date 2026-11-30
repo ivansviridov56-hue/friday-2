@@ -160,6 +160,12 @@ class IslandBackend(QObject):
     def set_edge(self, edge: str) -> None:
         self._model.set_edge(edge)
 
+    def set_eye_music(self, mode: str) -> None:
+        self._model.set_eye_music(mode)
+
+    def set_eye_bass(self, mode: str) -> None:
+        self._model.set_eye_bass(mode)
+
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._model.set_spectrum(frame)
 
@@ -257,6 +263,10 @@ class IslandBackend(QObject):
     def iconSoft(self) -> bool:  # noqa: N802
         return is_soft_look(self._model.look)
 
+    @Property(float, notify=changed)
+    def iconAngle(self) -> float:  # noqa: N802
+        return self._model.icon_angle
+
     @Property(str, notify=changed)
     def markup(self) -> str:
         return self._model.markup
@@ -286,6 +296,8 @@ class _Commands(QObject):
     accent = Signal(str)
     look = Signal(str)
     edge = Signal(str)
+    eye_music = Signal(str)
+    eye_bass = Signal(str)
     spectrum = Signal(object)
     text = Signal(str)
     clear = Signal()
@@ -320,6 +332,10 @@ def _read_stdin(commands: _Commands) -> None:
             commands.look.emit(arg)
         elif name == "edge" and arg:
             commands.edge.emit(arg)
+        elif name == "eyemusic" and arg:
+            commands.eye_music.emit(arg)
+        elif name == "eyebass" and arg:
+            commands.eye_bass.emit(arg)
         elif name == "eq" and arg:
             frame = parse_spectrum_line(arg)
             if frame is not None:
@@ -404,6 +420,8 @@ def main() -> None:
     commands.accent.connect(backend.set_accent)
     commands.look.connect(backend.set_look)
     commands.edge.connect(backend.set_edge)
+    commands.eye_music.connect(backend.set_eye_music)
+    commands.eye_bass.connect(backend.set_eye_bass)
     commands.spectrum.connect(backend.set_spectrum)
     commands.text.connect(backend.show_text)
     commands.clear.connect(backend.clear_text)

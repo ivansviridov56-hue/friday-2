@@ -23,6 +23,8 @@ from friday.ui_events import (
     TransparencyChanged,
     AccentChanged,
     IslandEdgeChanged,
+    EyeMusicChanged,
+    EyeBassChanged,
     WallpaperChanging,
     UiEvent,
 )
@@ -82,7 +84,14 @@ class UiBridge:
         if isinstance(event, WallpaperChanging):
             return "window.fridayUi.wallpaperChanging()"
         if isinstance(
-            event, (SpeechChunkStarted, IslandLookChanged, IslandEdgeChanged)
+            event,
+            (
+                SpeechChunkStarted,
+                IslandLookChanged,
+                IslandEdgeChanged,
+                EyeMusicChanged,
+                EyeBassChanged,
+            ),
         ):
             return None  # only the island uses these events
         logger.warning("unknown UI event %r", event)

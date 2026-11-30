@@ -26,6 +26,14 @@ from friday.island_logic import (
     wave_params,
 )
 from friday.eye_gaze import EyeGaze
+from friday.eye_groove import (
+    DEFAULT_EYE_BASS,
+    DEFAULT_EYE_MUSIC,
+    EyeGroove,
+    GroovePose,
+    eye_bass_or_default,
+    eye_music_or_default,
+)
 from friday.island_looks import (
     DEFAULT_LOOK,
     ICON_BLEND_SECONDS,
@@ -122,7 +130,11 @@ class IslandModel:
         self._icon_t = 0.0
         self._icon_from: list[Shape] | None = None
         self._icon_k = 1.0
+        self._angle_from = 0.0
         self._gaze = EyeGaze()
+        self._eye_music = DEFAULT_EYE_MUSIC
+        self._eye_bass = DEFAULT_EYE_BASS
+        self._groove = EyeGroove()
         self._edge = DEFAULT_EDGE
         self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
         self._spectrum = self._target_spectrum
@@ -169,9 +181,17 @@ class IslandModel:
             return 0.0
         return 0.5 - 0.5 * math.cos(2 * math.pi * self._pulse_t / PULSE_SECONDS)
 
+    def _base_dot_color(self) -> str:
+        return mix_hex(self._color_from, self._color_to, smoothstep(self._color_t))
+
     @property
     def dot_color(self) -> str:
-        return mix_hex(self._color_from, self._color_to, smoothstep(self._color_t))
+        base = self._base_dot_color()
+        if self._look == "eyes" and self._state == "idle":
+            flash = self._groove.pose.flash
+            if flash > 0.0:
+                return mix_hex(base, "#ffffff", min(max(flash, 0.0), 1.0))
+        return base
 
     @property
     def body_color(self) -> str:
@@ -203,9 +223,32 @@ class IslandModel:
         return self._look
 
     @property
+    def eye_music(self) -> str:
+        return self._eye_music
+
+    @property
+    def eye_bass(self) -> str:
+        return self._eye_bass
+
+    @property
+    def icon_angle(self) -> float:
+        if self._look != "eyes":
+            return 0.0
+        target = self._groove.pose.angle if self._state == "idle" else 0.0
+        if self._icon_from is not None and self._icon_k < 1.0:
+            return _lerp(self._angle_from, target, smoothstep(self._icon_k))
+        return target
+
+    @property
     def icon_shapes(self) -> list[Shape]:
+        groove = self._groove.pose if self._state == "idle" else GroovePose()
         shapes = look_shapes(
-            self._look, self._state, self._icon_t, self.pulse, self._gaze.offset
+            self._look,
+            self._state,
+            self._icon_t,
+            self.pulse,
+            self._gaze.offset,
+            groove,
         )
         if self._icon_from is not None and self._icon_k < 1.0:
             return blend_shapes(self._icon_from, shapes, smoothstep(self._icon_k))
@@ -231,9 +274,12 @@ class IslandModel:
     def set_state(self, state: str) -> None:
         if state != self._state and self._look == "eyes":
             self._icon_from = self.icon_shapes
+            self._angle_from = self.icon_angle
             self._icon_k = 0.0
+            if state != "idle":
+                self._groove.reset()
         was_pulsing = self._state in PULSING
-        self._color_from = self.dot_color
+        self._color_from = self._base_dot_color()
         self._color_to = color_for(state, self._theme, self._accent)
         self._color_t = 0.0
         self._state = state
@@ -256,8 +302,17 @@ class IslandModel:
         if new_look != self._look:
             self._look = new_look
             self._gaze.reset()
+            self._groove.reset()
             self._icon_from = None
+            self._angle_from = 0.0
             self._icon_k = 1.0
+
+    def set_eye_music(self, name: str) -> None:
+        self._eye_music = eye_music_or_default(name)
+
+    def set_eye_bass(self, name: str) -> None:
+        self._eye_bass = eye_bass_or_default(name)
+        self._groove.set_mode(self._eye_bass)
 
     def set_cursor(
         self,
@@ -363,6 +418,7 @@ class IslandModel:
             self._scroll, self._target_scroll, dt, SCROLL_EASE_RATE
         )
         self._gaze.tick(dt, now, active=self._gaze_active())
+        self._groove.tick(dt, self._spectrum, active=self._groove_active())
 
     # ---- inside ----
     def _gaze_active(self) -> bool:
@@ -372,6 +428,9 @@ class IslandModel:
             and self._expand == 0.0
             and self._expand_target == 0.0
         )
+
+    def _groove_active(self) -> bool:
+        return self._eye_music == "on" and self._gaze_active()
 
     def _step_expand(self, dt: float) -> None:
         if self._expand_p == self._expand_target:

@@ -4,7 +4,7 @@ import threading
 import numpy as np
 
 from friday.music_spectrum import SpectrumFrame
-from friday.ym_audio import YandexAudioWatcher
+from friday.ym_audio import YandexAudioWatcher, should_capture_audio
 
 
 def _loud_pcm(freq: float = 80.0, amp: float = 0.4, seconds: float = 0.06) -> bytes:
@@ -161,3 +161,12 @@ def test_close_without_start_and_double_close_are_safe() -> None:
     watcher.start()
     watcher.close()
     watcher.close()
+
+
+def test_should_capture_audio_matrix() -> None:
+    assert should_capture_audio("wave", "dot", "off") is False
+    assert should_capture_audio("wave", "dot", "on") is False
+    assert should_capture_audio("wave", "eyes", "off") is False
+    assert should_capture_audio("wave", "eyes", "on") is True
+    assert should_capture_audio("bars", "dot", "off") is True
+    assert should_capture_audio("pulse", "eyes", "off") is True

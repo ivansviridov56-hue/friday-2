@@ -7,6 +7,12 @@ import threading
 from collections.abc import Mapping
 from typing import Any, Callable, Protocol
 
+from friday.eye_groove import (
+    DEFAULT_EYE_BASS,
+    DEFAULT_EYE_MUSIC,
+    EYE_BASS_CHOICES,
+    EYE_MUSIC_CHOICES,
+)
 from friday.island_looks import DEFAULT_LOOK, LOOKS
 from friday.island_edges import DEFAULT_EDGE, EDGES
 from friday.circles_style import CIRCLE_STYLES, parse_circles_style
@@ -20,6 +26,8 @@ from friday.ui_events import (
     TransparencyChanged,
     IslandLookChanged,
     IslandEdgeChanged,
+    EyeMusicChanged,
+    EyeBassChanged,
 )
 from friday.transparency import clean_percents, parse_percent, percent_for
 
@@ -45,6 +53,8 @@ class SettingsService:
             "circles": saved.get("circles") or parse_circles_style(env.get("CIRCLES")),
             "island_look": saved.get("island_look") or DEFAULT_LOOK,
             "island_edge": saved.get("island_edge") or DEFAULT_EDGE,
+            "eye_music": saved.get("eye_music") or DEFAULT_EYE_MUSIC,
+            "eye_bass": saved.get("eye_bass") or DEFAULT_EYE_BASS,
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
 
@@ -58,6 +68,8 @@ class SettingsService:
         self._bus.publish(TransparencyChanged(percent))
         self._bus.publish(IslandLookChanged(values["island_look"]))
         self._bus.publish(IslandEdgeChanged(values["island_edge"]))
+        self._bus.publish(EyeMusicChanged(values["eye_music"]))
+        self._bus.publish(EyeBassChanged(values["eye_bass"]))
 
     def set_theme(self, name: str) -> bool:
         if not self._set("theme", name, ThemeChanged):
@@ -88,6 +100,12 @@ class SettingsService:
     def set_island_edge(self, name: str) -> bool:
         return self._set("island_edge", name, IslandEdgeChanged)
 
+    def set_eye_music(self, name: str) -> bool:
+        return self._set("eye_music", name, EyeMusicChanged)
+
+    def set_eye_bass(self, name: str) -> bool:
+        return self._set("eye_bass", name, EyeBassChanged)
+
     def snapshot(self) -> dict:
         """Current choices and the lists of allowed values, for the settings panel."""
         with self._lock:
@@ -99,6 +117,8 @@ class SettingsService:
             "circles": list(CIRCLE_STYLES),
             "island_looks": list(LOOKS),
             "island_edges": list(EDGES),
+            "eye_music_choices": list(EYE_MUSIC_CHOICES),
+            "eye_bass_choices": list(EYE_BASS_CHOICES),
             "percents": percents,
         }
 

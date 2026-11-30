@@ -15,8 +15,10 @@ from pathlib import Path
 from friday.tray import Tray
 from friday.island_process import IslandProcess
 from friday.island_bridge import IslandBridge
-from friday.island_edges import is_music_edge
-from friday.ym_audio import YandexAudioWatcher
+from friday.eye_groove import DEFAULT_EYE_MUSIC
+from friday.island_edges import DEFAULT_EDGE
+from friday.island_looks import DEFAULT_LOOK
+from friday.ym_audio import YandexAudioWatcher, should_capture_audio
 from friday.window_lifecycle import WindowLifecycle
 from friday.wallpaper_source import FileWallpaperSource
 from friday.wallpaper_watcher import WallpaperWatcher
@@ -62,7 +64,9 @@ from friday.speech_events import make_chunk_publisher
 from friday.tts_choice import choose_tts
 from friday.turn_runner import TurnRunner
 from friday.ui_events import (
+    EyeMusicChanged,
     IslandEdgeChanged,
+    IslandLookChanged,
     State,
     StateChanged,
     UiEvent,
@@ -269,10 +273,29 @@ def main() -> None:
         watcher = YandexAudioWatcher(island.set_spectrum)
         watcher.start()
         ym_audio = watcher
+        audio_lock = threading.Lock()
+        audio_state = {
+            "edge": DEFAULT_EDGE,
+            "look": DEFAULT_LOOK,
+            "eye_music": DEFAULT_EYE_MUSIC,
+        }
 
         def _sync_audio(event: UiEvent) -> None:
-            if isinstance(event, IslandEdgeChanged):
-                watcher.set_enabled(is_music_edge(event.name))
+            with audio_lock:
+                if isinstance(event, IslandEdgeChanged):
+                    audio_state["edge"] = event.name
+                elif isinstance(event, IslandLookChanged):
+                    audio_state["look"] = event.name
+                elif isinstance(event, EyeMusicChanged):
+                    audio_state["eye_music"] = event.name
+                else:
+                    return
+                enabled = should_capture_audio(
+                    audio_state["edge"],
+                    audio_state["look"],
+                    audio_state["eye_music"],
+                )
+            watcher.set_enabled(enabled)
 
         on_edge = _sync_audio
         bus.subscribe(on_edge)

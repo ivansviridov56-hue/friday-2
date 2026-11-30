@@ -12,8 +12,20 @@ class FakeIsland:
     def set_theme(self, theme):
         pass
 
+    def set_accent(self, accent):
+        pass
+
+    def set_edge(self, edge):
+        pass
+
     def set_look(self, look):
         self.looks.append(look)
+
+    def set_eye_music(self, mode):
+        pass
+
+    def set_eye_bass(self, mode):
+        pass
 
     def show_text(self, text):
         pass

@@ -7,6 +7,8 @@ from friday.ui_events import (
     UiEventBus,
     ThemeChanged,
     IslandEdgeChanged,
+    EyeMusicChanged,
+    EyeBassChanged,
 )
 
 
@@ -21,6 +23,14 @@ class FakeIsland:
         self.chunks: list[tuple[int, int, float]] = []
         self.finishes = 0
         self.edges: list[str] = []
+        self.eye_musics: list[str] = []
+        self.eye_basses: list[str] = []
+
+    def set_eye_bass(self, mode: str) -> None:
+        self.eye_basses.append(mode)
+
+    def set_eye_music(self, mode: str) -> None:
+        self.eye_musics.append(mode)
 
     def set_edge(self, edge: str) -> None:
         self.edges.append(edge)
@@ -230,3 +240,21 @@ def test_edge_is_forwarded_and_replayed_on_late_start():
     assert island.edges == ["smooth"]
     bus.publish(IslandEdgeChanged("bars"))
     assert island.edges == ["smooth", "bars"]
+
+
+def test_eye_music_is_forwarded_and_replayed_on_late_start():
+    bus, island, bridge = make()
+    bus.publish(EyeMusicChanged("on"))
+    bridge.start()
+    assert island.eye_musics == ["on"]
+    bus.publish(EyeMusicChanged("off"))
+    assert island.eye_musics == ["on", "off"]
+
+
+def test_eye_bass_is_forwarded_and_replayed_on_late_start():
+    bus, island, bridge = make()
+    bus.publish(EyeBassChanged("spring"))
+    bridge.start()
+    assert island.eye_basses == ["spring"]
+    bus.publish(EyeBassChanged("wink"))
+    assert island.eye_basses == ["spring", "wink"]

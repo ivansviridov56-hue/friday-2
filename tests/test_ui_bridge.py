@@ -8,6 +8,8 @@ from friday.ui_events import (
     State,
     StateChanged,
     IslandEdgeChanged,
+    EyeMusicChanged,
+    EyeBassChanged,
 )
 
 
@@ -82,5 +84,27 @@ def test_island_edge_event_is_ignored_without_a_warning(caplog):
         bridge.on_event(IslandEdgeChanged("bars"))
         bridge.mark_ready()
         bridge.on_event(IslandEdgeChanged("smooth"))
+    assert scripts == []
+    assert caplog.records == []
+
+
+def test_eye_music_event_is_ignored_without_a_warning(caplog):
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(EyeMusicChanged("on"))
+        bridge.mark_ready()
+        bridge.on_event(EyeMusicChanged("off"))
+    assert scripts == []
+    assert caplog.records == []
+
+
+def test_eye_bass_event_is_ignored_without_a_warning(caplog):
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(EyeBassChanged("pulse"))
+        bridge.mark_ready()
+        bridge.on_event(EyeBassChanged("drop"))
     assert scripts == []
     assert caplog.records == []

@@ -108,6 +108,20 @@ class IslandEdgeChanged:
     name: str
 
 
+@dataclass(frozen=True)
+class EyeMusicChanged:
+    """Whether the island eyes groove to Yandex Music ('off' or 'on'); remembered by the bus."""
+
+    name: str
+
+
+@dataclass(frozen=True)
+class EyeBassChanged:
+    """Bass effect for the island eyes (see friday/eye_groove.py); remembered by the bus."""
+
+    name: str
+
+
 UiEvent = (
     StateChanged
     | MessageAdded
@@ -120,6 +134,8 @@ UiEvent = (
     | TransparencyChanged
     | IslandLookChanged
     | IslandEdgeChanged
+    | EyeMusicChanged
+    | EyeBassChanged
     | WallpaperChanging
 )
 Listener = Callable[[UiEvent], None]
@@ -142,6 +158,8 @@ class UiEventBus:
         self._last_transparency: TransparencyChanged | None = None
         self._last_island_look: IslandLookChanged | None = None
         self._last_island_edge: IslandEdgeChanged | None = None
+        self._last_eye_music: EyeMusicChanged | None = None
+        self._last_eye_bass: EyeBassChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -154,6 +172,8 @@ class UiEventBus:
                     self._last_transparency,
                     self._last_island_look,
                     self._last_island_edge,
+                    self._last_eye_music,
+                    self._last_eye_bass,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -187,6 +207,10 @@ class UiEventBus:
                 self._last_island_look = event
             elif isinstance(event, IslandEdgeChanged):
                 self._last_island_edge = event
+            elif isinstance(event, EyeMusicChanged):
+                self._last_eye_music = event
+            elif isinstance(event, EyeBassChanged):
+                self._last_eye_bass = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

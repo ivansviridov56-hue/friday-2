@@ -88,6 +88,14 @@ class IslandProcess:
         """Switch the bottom-edge mode (wave, smooth, bars, pulse). Ignored when not running."""
         self._send_word("edge", edge)
 
+    def set_eye_music(self, mode: str) -> None:
+        """Switch music-driven eye groove ('off' or 'on'). Ignored when not running."""
+        self._send_word("eyemusic", mode)
+
+    def set_eye_bass(self, mode: str) -> None:
+        """Switch bass effect for the island eyes. Ignored when not running."""
+        self._send_word("eyebass", mode)
+
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         """Send the current music spectrum frame to the island."""
         line = format_spectrum_line(frame)

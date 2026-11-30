@@ -57,6 +57,8 @@ def test_public_methods_are_the_whole_page_api():
         "set_circles_style",
         "set_island_look",
         "set_island_edge",
+        "set_eye_music",
+        "set_eye_bass",
     }
 
 
@@ -112,3 +114,39 @@ def test_set_island_edge_is_forwarded_and_rejects_non_strings():
     assert api.set_island_edge("pulse") is True
     assert service.snapshot()["current"]["island_edge"] == "pulse"
     assert api.set_island_edge(123) is False
+
+
+def test_set_eye_music_is_forwarded_and_rejects_non_strings():
+    from friday.settings_service import SettingsService
+    from friday.ui_events import UiEventBus
+
+    class Store:
+        def load(self):
+            return {}
+
+        def save(self, values):
+            pass
+
+    service = SettingsService(UiEventBus(), Store(), {})
+    api = WindowApi(TextInput(), WindowControls(), service)
+    assert api.set_eye_music("on") is True
+    assert service.snapshot()["current"]["eye_music"] == "on"
+    assert api.set_eye_music(True) is False
+
+
+def test_set_eye_bass_is_forwarded_and_rejects_non_strings():
+    from friday.settings_service import SettingsService
+    from friday.ui_events import UiEventBus
+
+    class Store:
+        def load(self):
+            return {}
+
+        def save(self, values):
+            pass
+
+    service = SettingsService(UiEventBus(), Store(), {})
+    api = WindowApi(TextInput(), WindowControls(), service)
+    assert api.set_eye_bass("pulse") is True
+    assert service.snapshot()["current"]["eye_bass"] == "pulse"
+    assert api.set_eye_bass(False) is False

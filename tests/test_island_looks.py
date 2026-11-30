@@ -1,5 +1,6 @@
 import pytest
 
+from friday.eye_groove import GroovePose
 from friday.island_looks import (
     BARS,
     BAR_MAX,
@@ -138,6 +139,63 @@ def test_eyes_gaze_is_clamped_and_stays_drawable():
 @pytest.mark.parametrize("look", ["dot", "equalizer", "blobs"])
 def test_other_looks_ignore_gaze(look):
     assert look_shapes(look, "idle", 1.0, 0.5, gaze=(0.8, -0.5)) == look_shapes(
+        look, "idle", 1.0, 0.5
+    )
+
+
+def test_eyes_shift_and_tilt_with_groove():
+    t = BLINK_PERIOD / 2
+    neutral = look_shapes("eyes", "idle", t)
+    swayed = look_shapes(
+        "eyes", "idle", t, groove=GroovePose(dx=2.0, dy=1.2, angle=7.0)
+    )
+    assert swayed[0][0] > neutral[0][0] and swayed[1][0] > neutral[1][0]
+    assert swayed[0][1] < swayed[1][1]
+    assert (swayed[0][1] + swayed[1][1]) / 2 == pytest.approx(1.2)
+
+    tilted_left = look_shapes(
+        "eyes", "idle", t, groove=GroovePose(dx=-2.0, dy=0.5, angle=-7.0)
+    )
+    assert tilted_left[0][1] > tilted_left[1][1]
+
+
+def test_eyes_scale_supports_asymmetric_left_right_shapes():
+    t = BLINK_PERIOD / 2
+    neutral_l, neutral_r = look_shapes("eyes", "idle", t)
+    scaled_l, scaled_r = look_shapes(
+        "eyes",
+        "idle",
+        t,
+        groove=GroovePose(w_mul_l=1.2, h_mul_l=0.75, w_mul_r=1.05, h_mul_r=1.1),
+    )
+    assert scaled_l[2] > neutral_l[2]
+    assert scaled_l[3] < neutral_l[3]
+    assert scaled_r[3] > neutral_r[3]
+    for _, _, w, h, r in (scaled_l, scaled_r):
+        assert 0 <= r <= min(w, h) / 2 + 1e-9
+
+
+def test_eyes_groove_combines_with_gaze():
+    t = BLINK_PERIOD / 2
+    gaze_only = look_shapes("eyes", "idle", t, gaze=(0.8, 0.2))
+    combined = look_shapes(
+        "eyes",
+        "idle",
+        t,
+        gaze=(0.8, 0.2),
+        groove=GroovePose(dx=1.5, dy=1.0, angle=6.0, w_mul_l=1.1, w_mul_r=1.1),
+    )
+    assert combined[0][0] > gaze_only[0][0]
+    assert combined[1][1] > gaze_only[1][1]
+    for _, _, w, h, r in combined:
+        assert w > 0 and h > 0
+        assert 0 <= r <= min(w, h) / 2 + 1e-9
+
+
+@pytest.mark.parametrize("look", ["dot", "equalizer", "blobs"])
+def test_other_looks_ignore_groove(look):
+    groove = GroovePose(dx=2.0, dy=1.5, angle=7.0, w_mul_l=1.3, h_mul_l=0.8)
+    assert look_shapes(look, "idle", 1.0, 0.5, groove=groove) == look_shapes(
         look, "idle", 1.0, 0.5
     )
 

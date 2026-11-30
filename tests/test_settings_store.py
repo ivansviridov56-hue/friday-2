@@ -94,3 +94,19 @@ def test_island_edge_round_trip_and_invalid_dropped(tmp_path):
     assert store.load() == {"island_edge": "bars"}
     store.save({"island_edge": "zigzag"})
     assert store.load() == {}
+
+
+def test_eye_music_round_trip_and_invalid_dropped(tmp_path):
+    store = SettingsStore(tmp_path / "settings.json")
+    store.save({"eye_music": "on"})
+    assert store.load() == {"eye_music": "on"}
+    store.save({"eye_music": "always"})
+    assert store.load() == {}
+
+
+def test_eye_bass_round_trip_and_invalid_dropped(tmp_path):
+    store = SettingsStore(tmp_path / "settings.json")
+    store.save({"eye_bass": "spring"})
+    assert store.load() == {"eye_bass": "spring"}
+    store.save({"eye_bass": "mega"})
+    assert store.load() == {}
