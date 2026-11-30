@@ -223,11 +223,11 @@ def test_set_eye_music_writes_line_and_ignores_bad_values():
     proc = FakeProc()
     island = make(proc)
     island.start()
-    island.set_eye_music("on")
-    island.set_eye_music("on\nquit")
+    island.set_eye_music("groove")
+    island.set_eye_music("groove\nquit")
     island.set_eye_music("")
     island.set_eye_music(None)  # type: ignore[arg-type]
-    assert proc.stdin.lines == ["eyemusic on\n"]
+    assert proc.stdin.lines == ["eyemusic groove\n"]
 
 
 def test_set_eye_bass_writes_line_and_ignores_bad_values():

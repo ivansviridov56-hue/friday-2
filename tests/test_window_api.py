@@ -129,8 +129,8 @@ def test_set_eye_music_is_forwarded_and_rejects_non_strings():
 
     service = SettingsService(UiEventBus(), Store(), {})
     api = WindowApi(TextInput(), WindowControls(), service)
-    assert api.set_eye_music("on") is True
-    assert service.snapshot()["current"]["eye_music"] == "on"
+    assert api.set_eye_music("groove") is True
+    assert service.snapshot()["current"]["eye_music"] == "groove"
     assert api.set_eye_music(True) is False
 
 

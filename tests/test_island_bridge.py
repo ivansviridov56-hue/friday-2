@@ -244,11 +244,11 @@ def test_edge_is_forwarded_and_replayed_on_late_start():
 
 def test_eye_music_is_forwarded_and_replayed_on_late_start():
     bus, island, bridge = make()
-    bus.publish(EyeMusicChanged("on"))
+    bus.publish(EyeMusicChanged("groove"))
     bridge.start()
-    assert island.eye_musics == ["on"]
-    bus.publish(EyeMusicChanged("off"))
-    assert island.eye_musics == ["on", "off"]
+    assert island.eye_musics == ["groove"]
+    bus.publish(EyeMusicChanged("nod"))
+    assert island.eye_musics == ["groove", "nod"]
 
 
 def test_eye_bass_is_forwarded_and_replayed_on_late_start():

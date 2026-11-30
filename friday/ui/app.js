@@ -388,7 +388,13 @@ const ISLAND_EDGE_LABELS = {
   bars: "Столбики",
   pulse: "Под бит",
 };
-const EYE_MUSIC_LABELS = { off: "Выкл", on: "Вкл" };
+const EYE_MUSIC_LABELS = {
+  off: "Выкл",
+  groove: "Грув",
+  nod: "Кивок",
+  sway: "Качание",
+  bounce: "Пританцовка",
+};
 const EYE_BASS_LABELS = {
   off: "Выкл",
   pulse: "Пульс",
@@ -443,7 +449,7 @@ function renderSettings() {
                 settingsData.current.eye_music, "set_eye_music", "eye_music");
   const eyeBassSection = document.getElementById("sec-eye-bass");
   if (eyeBassSection) {
-    eyeBassSection.hidden = settingsData.current.eye_music !== "on";
+    eyeBassSection.hidden = settingsData.current.eye_music === "off";
   }
   renderOptions("opt-eye-bass", settingsData.eye_bass_choices || [], EYE_BASS_LABELS,
                 settingsData.current.eye_bass, "set_eye_bass", "eye_bass");

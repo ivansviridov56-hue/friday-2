@@ -22,7 +22,7 @@ def _silent() -> SpectrumFrame:
     return SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
 
 
-def _make_model(eye_music: str = "on") -> IslandModel:
+def _make_model(eye_music: str = "groove") -> IslandModel:
     model = IslandModel(_measure, 18.0)
     model.set_look("eyes")
     model.set_eye_music(eye_music)
@@ -41,8 +41,8 @@ def _advance(model: IslandModel, seconds: float, start: float = 0.0) -> float:
 def test_default_eye_music_is_off_and_unknown_falls_back():
     model = IslandModel(_measure, 18.0)
     assert model.eye_music == "off"
-    model.set_eye_music("on")
-    assert model.eye_music == "on"
+    model.set_eye_music("groove")
+    assert model.eye_music == "groove"
     model.set_eye_music("weird")
     assert model.eye_music == "off"
 
@@ -60,7 +60,7 @@ def test_eyes_stay_still_when_eye_music_is_off_even_with_music_edge():
 
 
 def test_eyes_sway_and_tilt_in_idle_when_eye_music_is_on():
-    model = _make_model(eye_music="on")
+    model = _make_model(eye_music="groove")
     model.set_spectrum(_loud())
     angles: list[float] = []
     centers_x: list[float] = []
@@ -79,7 +79,7 @@ def test_eyes_sway_and_tilt_in_idle_when_eye_music_is_on():
 
 
 def test_pause_calms_eyes_smoothly_in_about_half_a_second():
-    model = _make_model(eye_music="on")
+    model = _make_model(eye_music="groove")
     model.set_spectrum(_loud())
     now = _advance(model, 0.8)
     assert abs(model.icon_angle) > 0.5 or any(
@@ -97,7 +97,7 @@ def test_pause_calms_eyes_smoothly_in_about_half_a_second():
 
 
 def test_eyes_combine_cursor_gaze_and_music_groove():
-    model = _make_model(eye_music="on")
+    model = _make_model(eye_music="groove")
     model.set_spectrum(_loud())
     model.set_cursor(1800.0, 500.0, 960.0, 17.0)
     now = _advance(model, 0.9)
@@ -117,7 +117,7 @@ def test_eyes_combine_cursor_gaze_and_music_groove():
     "state", ["listening", "thinking", "speaking", "loading", "error"]
 )
 def test_non_idle_states_stop_groove_and_zero_angle(state):
-    grooved = _make_model(eye_music="on")
+    grooved = _make_model(eye_music="groove")
     control = _make_model(eye_music="off")
     grooved.set_spectrum(_loud())
 
@@ -135,7 +135,7 @@ def test_non_idle_states_stop_groove_and_zero_angle(state):
 
 
 def test_expanded_text_suppresses_groove_and_resumes_after_clear():
-    model = _make_model(eye_music="on")
+    model = _make_model(eye_music="groove")
     model.set_spectrum(_loud())
     now = _advance(model, 0.9)
 
@@ -157,7 +157,7 @@ def test_expanded_text_suppresses_groove_and_resumes_after_clear():
 
 
 def test_turning_eye_music_off_calms_smoothly():
-    model = _make_model(eye_music="on")
+    model = _make_model(eye_music="groove")
     model.set_spectrum(_loud())
     now = _advance(model, 0.9)
 
@@ -176,7 +176,7 @@ def test_other_looks_have_zero_angle_and_ignore_music(look):
     b = IslandModel(_measure, 18.0)
     a.set_look(look)
     b.set_look(look)
-    a.set_eye_music("on")
+    a.set_eye_music("groove")
     a.set_spectrum(_loud())
 
     _advance(a, 0.8)
@@ -186,7 +186,7 @@ def test_other_looks_have_zero_angle_and_ignore_music(look):
 
 
 def test_eye_bass_modes_affect_model_and_pulse_brightens_dot_color():
-    model = _make_model(eye_music="on")
+    model = _make_model(eye_music="groove")
     assert model.eye_bass == "off"
     model.set_eye_bass("pulse")
     assert model.eye_bass == "pulse"
@@ -203,3 +203,21 @@ def test_eye_bass_modes_affect_model_and_pulse_brightens_dot_color():
     model.set_eye_bass("wink")
     now = _advance(model, 1.0, start=now)
     assert model.eye_bass == "wink"
+
+
+@pytest.mark.parametrize("style", ["nod", "sway", "bounce"])
+def test_try_a_styles_move_eyes_in_model(style):
+    model = _make_model(eye_music=style)
+    quiet = SpectrumFrame((0.1,) * 10, bass=0.1, energy=0.2, treble=0.1, active=True)
+    kick = SpectrumFrame((0.8,) * 10, bass=0.85, energy=0.5, treble=0.3, active=True)
+    model.set_spectrum(quiet)
+    now = _advance(model, 0.9)
+
+    model.set_spectrum(kick)
+    now = _advance(model, 0.12, start=now)
+    left, right = model.icon_shapes
+    assert model.icon_angle == 0.0
+    if style == "sway":
+        assert abs(left[0] + right[0]) > 0.5
+    else:
+        assert left[1] > 0.5 and right[1] > 0.5

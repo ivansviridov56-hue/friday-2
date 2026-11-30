@@ -1145,13 +1145,13 @@
 - Checked live in `python -m friday.island_quick` and `python -m friday.voice` (voice states, answer text, 5-second stillness return).
 
 
-## Stage 39: music-reactive dancing eyes on the island (done, checked live, 1792 tests, try-b)
-- `friday/eye_groove.py` (`EyeGroove`, `GroovePose`, `EYE_MUSIC_CHOICES`, `EYE_BASS_CHOICES`): beat-coupled sway with `tanh` shaping, inverted-U bounce, head tilt, treble spark and 5 bass modes (`off`, `pulse`, `wink`, `spring` damped harmonic rebound, `drop` heavy-bass squint); fades smoothly in ~0.5 s on pause.
+## Stage 39: music-reactive dancing eyes on the island (done, checked live, 1800 tests)
+- `friday/eye_groove.py` (`EyeGroove`, `GroovePose`, `EYE_MUSIC_CHOICES`, `EYE_BASS_CHOICES`): five eye-music styles (`off`, `groove` with `tanh`-shaped sway + inverted-U bounce + head tilt + treble spark, plus `nod`, `sway`, `bounce` beat styles ported from `try-a`) combined with five bass effects (`off`, `pulse` scale + brightness flash, `wink` alternating left/right squint, `spring` damped harmonic rebound, `drop` heavy-bass squint); fades smoothly in ~0.5 s on pause.
 - `friday/island_looks.py` (`_eyes` applies `GroovePose` offsets, rigid tilt and asymmetric left/right eye scaling alongside Stage 38 cursor gaze), `friday/island_model.py` (`icon_angle`, `dot_color` brightness flash for `pulse`, `set_eye_music` / `set_eye_bass`, active only in `idle` while collapsed), `friday/island_quick.py` & `friday/ui/island.qml` (`iconAngle` -> `rotation`).
-- `friday/ym_audio.py` (`should_capture_audio(edge, look, eye_music)`) & `friday/voice.py` (enables Yandex Music capture when `look == "eyes"` and `eye_music == "on"`, even if `island_edge == "wave"`).
-- Settings & UI: `EyeMusicChanged` / `EyeBassChanged` in `ui_events.py` (ignored by `ui_bridge.py`, forwarded by `island_bridge.py` -> `island_process.py`), `settings_store.py`, `settings_service.py`, `window_api.py`, `index.html` / `styles.css` / `app.js` ("Глаза под музыку": Выкл / Вкл, plus conditional "Эффект баса": Выкл / Пульс / Подмиг / Пружинка / Вайб shown only when `eye_music` is `on`).
+- `friday/ym_audio.py` (`should_capture_audio(edge, look, eye_music)`) & `friday/voice.py` (enables Yandex Music capture when `look == "eyes"` and `eye_music != "off"`, even if `island_edge == "wave"`).
+- Settings & UI: `EyeMusicChanged` / `EyeBassChanged` in `ui_events.py` (ignored by `ui_bridge.py`, forwarded by `island_bridge.py` -> `island_process.py`), `settings_store.py`, `settings_service.py`, `window_api.py`, `index.html` / `styles.css` / `app.js` ("Глаза под музыку": Выкл / Грув / Кивок / Качание / Пританцовка, plus conditional "Эффект баса": Выкл / Пульс / Подмиг / Пружинка / Вайб shown only when `eye_music != "off"`).
 - Tests: `tests/test_eye_groove.py`, `tests/test_island_groove_model.py`, plus updates to `test_island_looks.py`, `test_ym_audio.py`, `test_settings_store.py`, `test_settings_service.py`, `test_window_api.py`, `test_window_api_settings.py`, `test_ui_bridge.py`, `test_island_bridge.py`, `test_island_bridge_look.py`, `test_island_process.py`, `test_ui_settings_scroll.py`.
-- Checked live with `python -m friday.voice`: all 5 bass modes, conditional settings section, persistence across restarts, cursor gaze + groove together, smooth pause decay, and state/expanded-text transitions.
+- Checked live with `python -m friday.voice`: all 5 dance styles, all 5 bass effects and their combinations, conditional settings section, persistence across restarts, cursor gaze + groove together, smooth pause decay, and state/expanded-text transitions.
 
 
 ## Next

@@ -92,7 +92,7 @@ def test_eye_music_event_is_ignored_without_a_warning(caplog):
     scripts = []
     bridge = UiBridge(scripts.append)
     with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
-        bridge.on_event(EyeMusicChanged("on"))
+        bridge.on_event(EyeMusicChanged("groove"))
         bridge.mark_ready()
         bridge.on_event(EyeMusicChanged("off"))
     assert scripts == []

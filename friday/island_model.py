@@ -309,6 +309,7 @@ class IslandModel:
 
     def set_eye_music(self, name: str) -> None:
         self._eye_music = eye_music_or_default(name)
+        self._groove.set_style(self._eye_music)
 
     def set_eye_bass(self, name: str) -> None:
         self._eye_bass = eye_bass_or_default(name)
@@ -430,7 +431,7 @@ class IslandModel:
         )
 
     def _groove_active(self) -> bool:
-        return self._eye_music == "on" and self._gaze_active()
+        return self._eye_music != "off" and self._gaze_active()
 
     def _step_expand(self, dt: float) -> None:
         if self._expand_p == self._expand_target:

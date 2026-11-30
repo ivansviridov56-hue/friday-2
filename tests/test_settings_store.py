@@ -98,8 +98,8 @@ def test_island_edge_round_trip_and_invalid_dropped(tmp_path):
 
 def test_eye_music_round_trip_and_invalid_dropped(tmp_path):
     store = SettingsStore(tmp_path / "settings.json")
-    store.save({"eye_music": "on"})
-    assert store.load() == {"eye_music": "on"}
+    store.save({"eye_music": "nod"})
+    assert store.load() == {"eye_music": "nod"}
     store.save({"eye_music": "always"})
     assert store.load() == {}
 

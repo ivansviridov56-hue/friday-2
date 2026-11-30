@@ -11,6 +11,7 @@ from collections import deque
 from collections.abc import Callable
 from typing import Protocol
 
+from friday.eye_groove import eye_music_or_default
 from friday.island_edges import is_music_edge
 from friday.music_spectrum import MusicSpectrum, SpectrumFrame
 
@@ -92,7 +93,9 @@ def _silent_frame(num_bands: int = NUM_BANDS) -> SpectrumFrame:
 
 def should_capture_audio(edge: str, look: str, eye_music: str) -> bool:
     """True when Yandex Music audio capture is needed by the edge or the eyes."""
-    return is_music_edge(edge) or (look == "eyes" and eye_music == "on")
+    return is_music_edge(edge) or (
+        look == "eyes" and eye_music_or_default(eye_music) != "off"
+    )
 
 
 class YandexAudioWatcher:

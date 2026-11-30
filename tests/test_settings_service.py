@@ -203,10 +203,16 @@ def test_set_island_edge_applies_saves_and_rejects_unknown():
 
 def test_set_eye_music_applies_saves_and_rejects_unknown():
     service, store, got = make()
-    assert service.snapshot()["eye_music_choices"] == ["off", "on"]
-    assert service.set_eye_music("on") is True
-    assert got == [EyeMusicChanged("on")]
-    assert store.saved[-1]["eye_music"] == "on"
+    assert service.snapshot()["eye_music_choices"] == [
+        "off",
+        "groove",
+        "nod",
+        "sway",
+        "bounce",
+    ]
+    assert service.set_eye_music("groove") is True
+    assert got == [EyeMusicChanged("groove")]
+    assert store.saved[-1]["eye_music"] == "groove"
     assert service.set_eye_music("always") is False
 
 

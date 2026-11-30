@@ -165,8 +165,10 @@ def test_close_without_start_and_double_close_are_safe() -> None:
 
 def test_should_capture_audio_matrix() -> None:
     assert should_capture_audio("wave", "dot", "off") is False
-    assert should_capture_audio("wave", "dot", "on") is False
+    assert should_capture_audio("wave", "dot", "groove") is False
     assert should_capture_audio("wave", "eyes", "off") is False
-    assert should_capture_audio("wave", "eyes", "on") is True
+    assert should_capture_audio("wave", "eyes", "weird") is False
+    for style in ("groove", "nod", "sway", "bounce"):
+        assert should_capture_audio("wave", "eyes", style) is True
     assert should_capture_audio("bars", "dot", "off") is True
     assert should_capture_audio("pulse", "eyes", "off") is True

@@ -1,14 +1,16 @@
 import pytest
 
 from friday.eye_groove import (
+    DEFAULT_EYE_BASS,
     DEFAULT_EYE_MUSIC,
+    EYE_BASS_CHOICES,
     EYE_MUSIC_CHOICES,
+    NOD_PX,
+    SWAY_PX,
     EyeGroove,
     GroovePose,
-    eye_music_or_default,
-    DEFAULT_EYE_BASS,
-    EYE_BASS_CHOICES,
     eye_bass_or_default,
+    eye_music_or_default,
 )
 from friday.music_spectrum import SpectrumFrame
 
@@ -38,10 +40,10 @@ def _step(
 
 
 def test_eye_music_choices_and_default() -> None:
-    assert EYE_MUSIC_CHOICES == ("off", "on")
+    assert EYE_MUSIC_CHOICES == ("off", "groove", "nod", "sway", "bounce")
     assert DEFAULT_EYE_MUSIC == "off"
-    assert eye_music_or_default("on") == "on"
-    assert eye_music_or_default("off") == "off"
+    for choice in EYE_MUSIC_CHOICES:
+        assert eye_music_or_default(choice) == choice
     assert eye_music_or_default("nope") == "off"
     assert eye_music_or_default("") == "off"
     assert eye_music_or_default(None) == "off"
@@ -56,14 +58,17 @@ def test_eye_bass_choices_and_default() -> None:
     assert eye_bass_or_default(None) == "off"
 
 
-def test_initial_pose_is_neutral() -> None:
+def test_initial_and_off_style_stay_neutral() -> None:
     groove = EyeGroove()
+    assert groove.blend == 0.0
+    assert groove.pose == GroovePose()
+    _step(groove, _frame(bass=0.9, energy=0.9, active=True), 0.8)
     assert groove.blend == 0.0
     assert groove.pose == GroovePose()
 
 
-def test_music_sways_horizontally_and_tilts_coherently() -> None:
-    groove = EyeGroove()
+def test_groove_sways_horizontally_and_tilts_coherently() -> None:
+    groove = EyeGroove("groove")
     poses: list[GroovePose] = []
     frame = _frame(bass=0.6, energy=0.7, active=True)
     for _ in range(90):
@@ -79,8 +84,8 @@ def test_music_sways_horizontally_and_tilts_coherently() -> None:
 
 
 def test_bass_kick_triggers_squash_and_downward_nod() -> None:
-    steady = EyeGroove()
-    kicked_groove = EyeGroove()
+    steady = EyeGroove("groove")
+    kicked_groove = EyeGroove("groove")
     quiet = SpectrumFrame((0.2,) * 10, bass=0.2, energy=0.25, treble=0.2, active=True)
     _step(steady, quiet, 1.5)
     _step(kicked_groove, quiet, 1.5)
@@ -98,14 +103,14 @@ def test_bass_kick_triggers_squash_and_downward_nod() -> None:
 
 
 def test_flat_quiet_bass_does_not_spike_squash() -> None:
-    groove = EyeGroove()
+    groove = EyeGroove("groove")
     _step(groove, _frame(bass=0.3, energy=0.3, active=True), 2.5)
     assert groove.pose.w_mul_l == pytest.approx(1.0, abs=0.02)
     assert groove.pose.h_mul_l == pytest.approx(1.0, abs=0.02)
 
 
 def test_pause_calms_down_smoothly_around_half_a_second() -> None:
-    groove = EyeGroove()
+    groove = EyeGroove("groove")
     _step(groove, _frame(bass=0.7, energy=0.8, active=True), 0.8)
     assert groove.blend > 0.9
 
@@ -120,8 +125,21 @@ def test_pause_calms_down_smoothly_around_half_a_second() -> None:
     assert groove.pose == GroovePose()
 
 
+def test_switching_style_to_off_calms_smoothly() -> None:
+    groove = EyeGroove("sway")
+    _step(groove, _frame(bass=0.8, energy=0.6, active=True), 0.8)
+    assert groove.blend > 0.9
+
+    groove.set_style("off")
+    _step(groove, _frame(bass=0.8, energy=0.6, active=True), 0.15)
+    assert 0.1 < groove.blend < 0.9
+    _step(groove, _frame(bass=0.8, energy=0.6, active=True), 1.0)
+    assert groove.blend == 0.0
+    assert groove.pose == GroovePose()
+
+
 def test_inactive_calms_and_reset_zeroes_immediately() -> None:
-    groove = EyeGroove()
+    groove = EyeGroove("groove")
     _step(groove, _frame(bass=0.8, energy=0.8, active=True), 0.8)
     assert groove.blend > 0.9
 
@@ -131,12 +149,13 @@ def test_inactive_calms_and_reset_zeroes_immediately() -> None:
 
     _step(groove, _frame(bass=0.8, energy=0.8, active=True), 0.8)
     groove.reset()
+    assert groove.style == "groove"
     assert groove.blend == 0.0
     assert groove.pose == GroovePose()
 
 
 def test_non_positive_dt_and_out_of_range_values_stay_safe() -> None:
-    groove = EyeGroove()
+    groove = EyeGroove("groove")
     groove.tick(0.0, _frame(bass=5.0, energy=5.0, active=True))
     groove.tick(-0.1, _frame(bass=5.0, energy=5.0, active=True))
     assert groove.pose == GroovePose()
@@ -151,8 +170,60 @@ def test_non_positive_dt_and_out_of_range_values_stay_safe() -> None:
     assert 0.0 <= p.flash <= 1.0
 
 
+def test_nod_style_drops_down_on_beat_without_sway_or_tilt() -> None:
+    groove = EyeGroove("nod")
+    _step(groove, _frame(bass=0.1, energy=0.2, active=True), 0.8)
+    groove.tick(0.02, _frame(bass=0.8, energy=0.4, active=True), active=True)
+    p = groove.pose
+    assert p.dx == 0.0
+    assert p.angle == 0.0
+    assert 1.5 < p.dy <= NOD_PX + 1e-9
+    assert p.w_mul_l == 1.0 and p.h_mul_l == 1.0
+
+
+def test_sway_style_steps_side_to_side_on_beats_without_vertical_drop() -> None:
+    groove = EyeGroove("sway")
+    quiet = _frame(bass=0.1, energy=0.2, active=True)
+    kick = _frame(bass=0.8, energy=0.4, active=True)
+    _step(groove, quiet, 0.8)
+    groove.tick(0.02, kick, active=True)
+    _step(groove, quiet, 0.25)
+    first_x = groove.pose.dx
+    assert groove.pose.dy == 0.0 and groove.pose.angle == 0.0
+
+    groove.tick(0.02, kick, active=True)
+    _step(groove, quiet, 0.25)
+    second_x = groove.pose.dx
+    assert abs(first_x) <= SWAY_PX + 1e-9
+    assert first_x * second_x < 0.0
+
+
+def test_bounce_style_drops_and_squashes_symmetrically_on_beat() -> None:
+    groove = EyeGroove("bounce")
+    _step(groove, _frame(bass=0.1, energy=0.2, active=True), 0.8)
+    groove.tick(0.02, _frame(bass=0.8, energy=0.4, active=True), active=True)
+    p = groove.pose
+    assert p.dx == 0.0 and p.angle == 0.0
+    assert p.dy > 1.5
+    assert p.w_mul_l == p.w_mul_r > 1.05
+    assert p.h_mul_l == p.h_mul_r < 0.9
+
+
+def test_try_a_style_combines_cleanly_with_bass_effect() -> None:
+    groove = EyeGroove("sway", "wink")
+    quiet = _frame(bass=0.1, energy=0.2, active=True)
+    kick = _frame(bass=0.85, energy=0.5, active=True)
+    _step(groove, quiet, 0.8)
+    diffs: list[float] = []
+    for _ in range(4):
+        groove.tick(0.02, kick, active=True)
+        _step(groove, quiet, 0.3)
+        diffs.append(abs(groove.pose.h_mul_l - groove.pose.h_mul_r))
+    assert max(diffs) > 0.1
+
+
 def test_pulse_mode_expands_both_axes_and_flashes_on_kick() -> None:
-    groove = EyeGroove("pulse")
+    groove = EyeGroove("groove", "pulse")
     quiet = SpectrumFrame((0.2,) * 10, bass=0.2, energy=0.25, treble=0.2, active=True)
     _step(groove, quiet, 1.5)
     kick = SpectrumFrame((0.3,) * 10, bass=0.95, energy=0.35, treble=0.2, active=True)
@@ -164,7 +235,7 @@ def test_pulse_mode_expands_both_axes_and_flashes_on_kick() -> None:
 
 
 def test_wink_mode_creates_asymmetric_left_right_height() -> None:
-    groove = EyeGroove("wink")
+    groove = EyeGroove("groove", "wink")
     diffs: list[float] = []
     frame = _frame(bass=0.75, energy=0.6, active=True)
     for _ in range(100):
@@ -175,8 +246,8 @@ def test_wink_mode_creates_asymmetric_left_right_height() -> None:
 
 
 def test_spring_mode_rebounds_above_baseline_after_kick() -> None:
-    steady = EyeGroove("spring")
-    bounced = EyeGroove("spring")
+    steady = EyeGroove("groove", "spring")
+    bounced = EyeGroove("groove", "spring")
     quiet = SpectrumFrame((0.2,) * 10, bass=0.2, energy=0.2, treble=0.2, active=True)
     _step(steady, quiet, 1.5)
     _step(bounced, quiet, 1.5)
@@ -194,7 +265,7 @@ def test_spring_mode_rebounds_above_baseline_after_kick() -> None:
 
 
 def test_drop_mode_widens_and_squints_on_heavy_bass() -> None:
-    groove = EyeGroove("drop")
+    groove = EyeGroove("groove", "drop")
     heavy = SpectrumFrame((0.8,) * 10, bass=0.85, energy=0.7, treble=0.4, active=True)
     _step(groove, heavy, 1.8)
     p = groove.pose
