@@ -99,15 +99,11 @@ class IslandProcess:
 
     def set_eye_sensitivity(self, percent: int) -> None:
         """Send eye dance sensitivity 0..100%. Ignored when invalid or not running."""
-        value = parse_percent(percent)
-        if value is not None:
-            self._send(f"eyesens {value}\n")
+        self._send_percent("eyesens", percent)
 
     def set_edge_sensitivity(self, percent: int) -> None:
         """Send music-edge sensitivity 0..100%. Ignored when invalid or not running."""
-        value = parse_percent(percent)
-        if value is not None:
-            self._send(f"edgesens {value}\n")
+        self._send_percent("edgesens", percent)
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         """Send the current music spectrum frame to the island."""
@@ -148,6 +144,11 @@ class IslandProcess:
     def finish_reveal(self) -> None:
         """The speech is over: show the whole text at once. Ignored when not running."""
         self._send("done\n")
+
+    def _send_percent(self, command: str, percent: object) -> None:
+        value = parse_percent(percent)
+        if value is not None:
+            self._send(f"{command} {value}\n")
 
     def _send_word(self, command: str, value: str) -> None:
         if not isinstance(value, str) or not value or any(c.isspace() for c in value):

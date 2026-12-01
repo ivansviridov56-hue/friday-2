@@ -65,20 +65,21 @@ class SettingsService:
             "eye_bass": saved.get("eye_bass") or DEFAULT_EYE_BASS,
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
-        self._eye_sensitivity: int = sensitivity_or_default(
-            saved.get("eye_sensitivity"), DEFAULT_EYE_SENSITIVITY
-        )
-        self._edge_sensitivity: int = edge_sensitivity_or_default(
-            saved.get("edge_sensitivity")
-        )
+        self._sensitivities: dict[str, int] = {
+            "eye_sensitivity": sensitivity_or_default(
+                saved.get("eye_sensitivity"), DEFAULT_EYE_SENSITIVITY
+            ),
+            "edge_sensitivity": edge_sensitivity_or_default(
+                saved.get("edge_sensitivity")
+            ),
+        }
 
     def publish_initial(self) -> None:
         """Send the starting choices to the window (the bus remembers them)."""
         with self._lock:
             values = dict(self._values)
             percent = percent_for(values["theme"], self._percents)
-            eye_sens = self._eye_sensitivity
-            edge_sens = self._edge_sensitivity
+            sens = dict(self._sensitivities)
         self._bus.publish(CirclesStyleChanged(values["circles"]))
         self._bus.publish(ThemeChanged(values["theme"]))
         self._bus.publish(TransparencyChanged(percent))
@@ -86,8 +87,8 @@ class SettingsService:
         self._bus.publish(IslandEdgeChanged(values["island_edge"]))
         self._bus.publish(EyeMusicChanged(values["eye_music"]))
         self._bus.publish(EyeBassChanged(values["eye_bass"]))
-        self._bus.publish(EyeSensitivityChanged(eye_sens))
-        self._bus.publish(EdgeSensitivityChanged(edge_sens))
+        self._bus.publish(EyeSensitivityChanged(sens["eye_sensitivity"]))
+        self._bus.publish(EdgeSensitivityChanged(sens["edge_sensitivity"]))
 
     def set_theme(self, name: str) -> bool:
         if not self._set("theme", name, ThemeChanged):
@@ -126,37 +127,22 @@ class SettingsService:
 
     def set_eye_sensitivity(self, percent: object, save: bool = True) -> bool:
         """Set eye dance sensitivity 0..100%; `save=False` previews without writing disk."""
-        value = parse_percent(percent)
-        if value is None:
-            return False
-        with self._lock:
-            self._eye_sensitivity = value
-            values = self._to_save() if save else None
-        self._bus.publish(EyeSensitivityChanged(value))
-        if values is not None:
-            self._save(values)
-        return True
+        return self._set_sensitivity(
+            "eye_sensitivity", percent, EyeSensitivityChanged, save=save
+        )
 
     def set_edge_sensitivity(self, percent: object, save: bool = True) -> bool:
         """Set island music-edge sensitivity 0..100%; `save=False` previews without writing disk."""
-        value = parse_percent(percent)
-        if value is None:
-            return False
-        with self._lock:
-            self._edge_sensitivity = value
-            values = self._to_save() if save else None
-        self._bus.publish(EdgeSensitivityChanged(value))
-        if values is not None:
-            self._save(values)
-        return True
+        return self._set_sensitivity(
+            "edge_sensitivity", percent, EdgeSensitivityChanged, save=save
+        )
 
     def snapshot(self) -> dict:
         """Current choices and the lists of allowed values, for the settings panel."""
         with self._lock:
             current = dict(self._values)
             percents = {t: percent_for(t, self._percents) for t in THEMES}
-            eye_sens = self._eye_sensitivity
-            edge_sens = self._edge_sensitivity
+            sens = dict(self._sensitivities)
         return {
             "current": current,
             "themes": list(THEMES),
@@ -166,18 +152,36 @@ class SettingsService:
             "eye_music_choices": list(EYE_MUSIC_CHOICES),
             "eye_bass_choices": list(EYE_BASS_CHOICES),
             "percents": percents,
-            "eye_sensitivity": eye_sens,
-            "edge_sensitivity": edge_sens,
+            "eye_sensitivity": sens["eye_sensitivity"],
+            "edge_sensitivity": sens["edge_sensitivity"],
         }
 
     def _to_save(self) -> dict[str, Any]:
         """What goes to the file; the caller holds the lock."""
         return {
             **self._values,
+            **self._sensitivities,
             "transparency": dict(self._percents),
-            "eye_sensitivity": self._eye_sensitivity,
-            "edge_sensitivity": self._edge_sensitivity,
         }
+
+    def _set_sensitivity(
+        self,
+        key: str,
+        percent: object,
+        make_event: Callable[[int], UiEvent],
+        *,
+        save: bool = True,
+    ) -> bool:
+        value = parse_percent(percent)
+        if value is None:
+            return False
+        with self._lock:
+            self._sensitivities[key] = value
+            values = self._to_save() if save else None
+        self._bus.publish(make_event(value))
+        if values is not None:
+            self._save(values)
+        return True
 
     def _save(self, values: Mapping[str, Any]) -> None:
         try:

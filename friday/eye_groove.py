@@ -237,15 +237,27 @@ class EyeGroove:
             hl *= 1.0 - 0.34 * vibe
             hr *= 1.0 - 0.34 * vibe
 
+        base = GroovePose(
+            dx=dx,
+            dy=dy,
+            angle=angle,
+            w_mul_l=wl,
+            h_mul_l=hl,
+            w_mul_r=wr,
+            h_mul_r=hr,
+            flash=flash,
+        )
+        if s == 1.0:
+            return base
         return GroovePose(
-            dx=dx * s,
-            dy=dy * s,
-            angle=angle * s,
-            w_mul_l=1.0 + (wl - 1.0) * s,
-            h_mul_l=max(MIN_EYE_HEIGHT_MUL, 1.0 + (hl - 1.0) * s),
-            w_mul_r=1.0 + (wr - 1.0) * s,
-            h_mul_r=max(MIN_EYE_HEIGHT_MUL, 1.0 + (hr - 1.0) * s),
-            flash=min(1.0, flash * s),
+            dx=base.dx * s,
+            dy=base.dy * s,
+            angle=base.angle * s,
+            w_mul_l=1.0 + (base.w_mul_l - 1.0) * s,
+            h_mul_l=max(MIN_EYE_HEIGHT_MUL, 1.0 + (base.h_mul_l - 1.0) * s),
+            w_mul_r=1.0 + (base.w_mul_r - 1.0) * s,
+            h_mul_r=max(MIN_EYE_HEIGHT_MUL, 1.0 + (base.h_mul_r - 1.0) * s),
+            flash=min(1.0, base.flash * s),
         )
 
     def reset(self) -> None:

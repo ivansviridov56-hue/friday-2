@@ -57,6 +57,7 @@ from friday.island_model import (
 from friday.island_edges import parse_spectrum_line
 from friday.island_shape import FLARE, edge_geometry
 from friday.music_spectrum import SpectrumFrame
+from friday.transparency import parse_percent
 
 ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
@@ -345,16 +346,18 @@ def _read_stdin(commands: _Commands) -> None:
             commands.eye_music.emit(arg)
         elif name == "eyebass" and arg:
             commands.eye_bass.emit(arg)
-        elif name == "eyesens" and arg:
+        elif name in ("eyesens", "edgesens") and arg:
             try:
-                commands.eye_sensitivity.emit(int(arg))
+                percent = parse_percent(int(arg))
             except ValueError:
-                pass
-        elif name == "edgesens" and arg:
-            try:
-                commands.edge_sensitivity.emit(int(arg))
-            except ValueError:
-                pass
+                percent = None
+            if percent is not None:
+                signal_ = (
+                    commands.eye_sensitivity
+                    if name == "eyesens"
+                    else commands.edge_sensitivity
+                )
+                signal_.emit(percent)
         elif name == "eq" and arg:
             frame = parse_spectrum_line(arg)
             if frame is not None:
