@@ -25,6 +25,8 @@ from friday.ui_events import (
     IslandEdgeChanged,
     EyeMusicChanged,
     EyeBassChanged,
+    EyeSensitivityChanged,
+    EdgeSensitivityChanged,
     WallpaperChanging,
     UiEvent,
 )
@@ -91,6 +93,8 @@ class UiBridge:
                 IslandEdgeChanged,
                 EyeMusicChanged,
                 EyeBassChanged,
+                EyeSensitivityChanged,
+                EdgeSensitivityChanged,
             ),
         ):
             return None  # only the island uses these events

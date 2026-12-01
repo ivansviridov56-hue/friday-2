@@ -9,6 +9,8 @@ from friday.ui_events import (
     IslandEdgeChanged,
     EyeMusicChanged,
     EyeBassChanged,
+    EyeSensitivityChanged,
+    EdgeSensitivityChanged,
 )
 
 
@@ -25,6 +27,14 @@ class FakeIsland:
         self.edges: list[str] = []
         self.eye_musics: list[str] = []
         self.eye_basses: list[str] = []
+        self.eye_sensitivities: list[int] = []
+        self.edge_sensitivities: list[int] = []
+
+    def set_eye_sensitivity(self, percent: int) -> None:
+        self.eye_sensitivities.append(percent)
+
+    def set_edge_sensitivity(self, percent: int) -> None:
+        self.edge_sensitivities.append(percent)
 
     def set_eye_bass(self, mode: str) -> None:
         self.eye_basses.append(mode)
@@ -258,3 +268,16 @@ def test_eye_bass_is_forwarded_and_replayed_on_late_start():
     assert island.eye_basses == ["spring"]
     bus.publish(EyeBassChanged("wink"))
     assert island.eye_basses == ["spring", "wink"]
+
+
+def test_sensitivities_are_forwarded_and_replayed_on_late_start():
+    bus, island, bridge = make()
+    bus.publish(EyeSensitivityChanged(75))
+    bus.publish(EdgeSensitivityChanged(30))
+    bridge.start()
+    assert island.eye_sensitivities == [75]
+    assert island.edge_sensitivities == [30]
+    bus.publish(EyeSensitivityChanged(90))
+    bus.publish(EdgeSensitivityChanged(15))
+    assert island.eye_sensitivities == [75, 90]
+    assert island.edge_sensitivities == [30, 15]

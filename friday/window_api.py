@@ -88,3 +88,21 @@ class WindowApi:
         if self._settings is None or not _is_number(percent):
             return False
         return self._settings.set_transparency(percent)
+
+    def set_eye_sensitivity(self, percent: object, save: object = True) -> bool:
+        if (
+            self._settings is None
+            or not _is_number(percent)
+            or not isinstance(save, bool)
+        ):
+            return False
+        return self._settings.set_eye_sensitivity(percent, save=save)
+
+    def set_edge_sensitivity(self, percent: object, save: object = True) -> bool:
+        if (
+            self._settings is None
+            or not _is_number(percent)
+            or not isinstance(save, bool)
+        ):
+            return False
+        return self._settings.set_edge_sensitivity(percent, save=save)

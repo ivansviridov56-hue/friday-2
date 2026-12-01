@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 1800 passed).
+2. Ask the user to run `pytest` and paste the result (expect 1819 passed).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -73,6 +73,7 @@ and during listening / thinking / speaking / error / expanded text.
 Stage 37 done (checked live): soft fade and hidden scrollbar in the chat and the settings panel, own smooth scroll of the chat after a new message (CHAT_SCROLL_MS in app.js), settings panel height limited (--settings-max-h in styles.css).
 Stage 38 done (checked live): when the island icon is "eyes", the eyes follow the cursor across the whole monitor in `idle` while collapsed (no answer text), add subtle perspective and narrower gap, return to centre after 5 s without cursor movement, and blend smoothly over 0.25 s on state changes (`eye_gaze.py`, `island_looks.py`, `island_model.py`, `island_quick.py`).
 Stage 39 done (checked live): music-reactive dancing eyes on the island (`eye_music` in settings: off / groove / nod / sway / bounce, default off; `eye_bass`: off / pulse / wink / spring / drop, default off, shown only when `eye_music` != off). Combines the smooth `groove` dance with the three discrete beat styles ported from `try-a` (`nod`, `sway`, `bounce`) and optional bass effects (`pulse`, `wink`, `spring`, `drop`), layers cleanly with Stage 38 cursor gaze in `idle` while collapsed, calms down over ~0.5 s on pause, and automatically enables `YandexAudioWatcher` whenever `eye_music` != `off` with `eyes`, even if `island_edge` is `wave` (`eye_groove.py`, `island_looks.py`, `island_model.py`, `island_quick.py`, `island.qml`, `ym_audio.py`, `voice.py`).
+Stage 40 done (checked live): separate amplitude sensitivity sliders (0-100 %, default 50 % = 1.0x, 0 % = 0.0x, 100 % = 2.0x) for the eye dance (`eye_sensitivity`, "Чувствительность танца", shown when `eye_music` != off) and the music-reactive bottom edge (`edge_sensitivity`, "Чувствительность кромки", shown when `island_edge` != wave), with live preview on drag and persistence in `data/settings.json` (`eye_groove.py`, `island_edges.py`, `island_shape.py`, `island_model.py`, `island_quick.py`, `island_process.py`, `island_bridge.py`, `ui_events.py`, `ui_bridge.py`, `settings_store.py`, `settings_service.py`, `window_api.py`, `friday/ui/`).
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
@@ -214,3 +215,4 @@ Stage 39 done (checked live): music-reactive dancing eyes on the island (`eye_mu
 - Black tint (user): #0E0E0E on purpose, a fully black tint would hide the transparency.
 - Island cursor-following eyes (38, user): active only in `idle` while collapsed (expanded answer text will get its own animation later); tracks across the whole single monitor, moves the eye shapes themselves with subtle perspective and narrower gap (chosen by Claude on the user's "смотри сам"), and gently returns to centre after 5 s without cursor movement.
 - Island music-reactive eyes (39, user): active only in `idle` while collapsed, combine cleanly with Stage 38 cursor gaze, and calm down smoothly in ~0.5 s on pause; `eye_music` ("Глаза под музыку": Выкл / Грув / Кивок / Качание / Пританцовка, default `off`) turns on `YandexAudioWatcher` for `eyes` even when `island_edge` is `wave`; when `eye_music` != `off`, a conditional `eye_bass` setting ("Эффект баса": Выкл / Пульс / Подмиг / Пружинка / Вайб, default `off`) appears in Settings and layers cleanly on top of any of the four dance styles.
+- Island music sensitivity sliders (40, user): two separate sliders (`eye_sensitivity` "Чувствительность танца" and `edge_sensitivity` "Чувствительность кромки") scaling motion amplitude across 0-100 % (0 % = 0x freeze, 50 % = 1.0x default, 100 % = 2.0x with a 0.25 minimum eye height clamp and safe bottom padding in `island_quick.py`); each slider is shown only when its feature is active (`eye_music` != off / `island_edge` != wave), previews live on drag via 1-in-flight queue, and saves to `data/settings.json` on release.

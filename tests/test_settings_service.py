@@ -1,12 +1,14 @@
 from friday.settings_service import SettingsService
 from friday.ui_events import (
     CirclesStyleChanged,
-    ThemeChanged,
-    UiEventBus,
-    TransparencyChanged,
-    IslandEdgeChanged,
-    EyeMusicChanged,
+    EdgeSensitivityChanged,
     EyeBassChanged,
+    EyeMusicChanged,
+    EyeSensitivityChanged,
+    IslandEdgeChanged,
+    ThemeChanged,
+    TransparencyChanged,
+    UiEventBus,
 )
 
 
@@ -80,7 +82,9 @@ def test_publish_initial_sends_all_four():
     assert IslandEdgeChanged("wave") in got
     assert EyeMusicChanged("off") in got
     assert EyeBassChanged("off") in got
-    assert len(got) == 7
+    assert EyeSensitivityChanged(50) in got
+    assert EdgeSensitivityChanged(50) in got
+    assert len(got) == 9
 
 
 def test_set_theme_applies_and_saves():
@@ -229,3 +233,42 @@ def test_set_eye_bass_applies_saves_and_rejects_unknown():
     assert got == [EyeBassChanged("spring")]
     assert store.saved[-1]["eye_bass"] == "spring"
     assert service.set_eye_bass("mega") is False
+
+
+def test_sensitivity_defaults_load_preview_and_save():
+    service, store, got = make(data={"eye_sensitivity": 70, "edge_sensitivity": 30})
+    snap = service.snapshot()
+    assert snap["eye_sensitivity"] == 70
+    assert snap["edge_sensitivity"] == 30
+
+    assert service.set_eye_sensitivity(85, save=False) is True
+    assert got == [EyeSensitivityChanged(85)]
+    assert store.saved == []
+    assert service.snapshot()["eye_sensitivity"] == 85
+
+    assert service.set_eye_sensitivity(90, save=True) is True
+    assert got[-1] == EyeSensitivityChanged(90)
+    assert store.saved[-1]["eye_sensitivity"] == 90
+
+    assert service.set_edge_sensitivity(15, save=False) is True
+    assert got[-1] == EdgeSensitivityChanged(15)
+    assert len(store.saved) == 1
+
+    assert service.set_edge_sensitivity(20, save=True) is True
+    assert got[-1] == EdgeSensitivityChanged(20)
+    assert store.saved[-1]["edge_sensitivity"] == 20
+
+    for bad in (-1, 101, None, "50", True, float("nan")):
+        assert service.set_eye_sensitivity(bad) is False
+        assert service.set_edge_sensitivity(bad) is False
+
+
+def test_bus_replays_sensitivity_to_late_subscriber():
+    bus = UiEventBus()
+    service = SettingsService(bus, FakeStore(), {})
+    service.set_eye_sensitivity(65)
+    service.set_edge_sensitivity(40)
+    got = []
+    bus.subscribe(got.append)
+    assert EyeSensitivityChanged(65) in got
+    assert EdgeSensitivityChanged(40) in got

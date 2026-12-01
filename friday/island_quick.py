@@ -96,7 +96,7 @@ class IslandBackend(QObject):
         line_h = metrics.lineSpacing()
         self._model = IslandModel(measure, line_h)
         self._height = max(
-            CAP_H + 14, math.ceil(max(CAP_H, line_h * MAX_LINES + 2 * PAD_V)) + WAVE_PAD
+            CAP_H + 24, math.ceil(max(CAP_H, line_h * MAX_LINES + 2 * PAD_V)) + WAVE_PAD
         )
         self._outline: list[QPointF] = []
         self._line: list[QPointF] = []
@@ -123,6 +123,7 @@ class IslandBackend(QObject):
             m.spectrum,
             m.eq_phase,
             m.eq_blend,
+            scale=m.edge_scale,
         )
         self._outline = [QPointF(x, y) for x, y in out]
         self._line = [QPointF(x, y) for x, y in line]
@@ -165,6 +166,12 @@ class IslandBackend(QObject):
 
     def set_eye_bass(self, mode: str) -> None:
         self._model.set_eye_bass(mode)
+
+    def set_eye_sensitivity(self, percent: int) -> None:
+        self._model.set_eye_sensitivity(percent)
+
+    def set_edge_sensitivity(self, percent: int) -> None:
+        self._model.set_edge_sensitivity(percent)
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._model.set_spectrum(frame)
@@ -298,6 +305,8 @@ class _Commands(QObject):
     edge = Signal(str)
     eye_music = Signal(str)
     eye_bass = Signal(str)
+    eye_sensitivity = Signal(int)
+    edge_sensitivity = Signal(int)
     spectrum = Signal(object)
     text = Signal(str)
     clear = Signal()
@@ -336,6 +345,16 @@ def _read_stdin(commands: _Commands) -> None:
             commands.eye_music.emit(arg)
         elif name == "eyebass" and arg:
             commands.eye_bass.emit(arg)
+        elif name == "eyesens" and arg:
+            try:
+                commands.eye_sensitivity.emit(int(arg))
+            except ValueError:
+                pass
+        elif name == "edgesens" and arg:
+            try:
+                commands.edge_sensitivity.emit(int(arg))
+            except ValueError:
+                pass
         elif name == "eq" and arg:
             frame = parse_spectrum_line(arg)
             if frame is not None:
@@ -422,6 +441,8 @@ def main() -> None:
     commands.edge.connect(backend.set_edge)
     commands.eye_music.connect(backend.set_eye_music)
     commands.eye_bass.connect(backend.set_eye_bass)
+    commands.eye_sensitivity.connect(backend.set_eye_sensitivity)
+    commands.edge_sensitivity.connect(backend.set_edge_sensitivity)
     commands.spectrum.connect(backend.set_spectrum)
     commands.text.connect(backend.show_text)
     commands.clear.connect(backend.clear_text)

@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any
 from friday.island_edges import format_spectrum_line
 from friday.music_spectrum import SpectrumFrame
+from friday.transparency import parse_percent
 
 log = logging.getLogger(__name__)
 
@@ -95,6 +96,18 @@ class IslandProcess:
     def set_eye_bass(self, mode: str) -> None:
         """Switch bass effect for the island eyes. Ignored when not running."""
         self._send_word("eyebass", mode)
+
+    def set_eye_sensitivity(self, percent: int) -> None:
+        """Send eye dance sensitivity 0..100%. Ignored when invalid or not running."""
+        value = parse_percent(percent)
+        if value is not None:
+            self._send(f"eyesens {value}\n")
+
+    def set_edge_sensitivity(self, percent: int) -> None:
+        """Send music-edge sensitivity 0..100%. Ignored when invalid or not running."""
+        value = parse_percent(percent)
+        if value is not None:
+            self._send(f"edgesens {value}\n")
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         """Send the current music spectrum frame to the island."""

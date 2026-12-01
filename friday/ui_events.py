@@ -122,6 +122,20 @@ class EyeBassChanged:
     name: str
 
 
+@dataclass(frozen=True)
+class EyeSensitivityChanged:
+    """Eye dance amplitude sensitivity 0..100%; remembered by the bus."""
+
+    percent: int
+
+
+@dataclass(frozen=True)
+class EdgeSensitivityChanged:
+    """Island music-edge amplitude sensitivity 0..100%; remembered by the bus."""
+
+    percent: int
+
+
 UiEvent = (
     StateChanged
     | MessageAdded
@@ -136,6 +150,8 @@ UiEvent = (
     | IslandEdgeChanged
     | EyeMusicChanged
     | EyeBassChanged
+    | EyeSensitivityChanged
+    | EdgeSensitivityChanged
     | WallpaperChanging
 )
 Listener = Callable[[UiEvent], None]
@@ -160,6 +176,8 @@ class UiEventBus:
         self._last_island_edge: IslandEdgeChanged | None = None
         self._last_eye_music: EyeMusicChanged | None = None
         self._last_eye_bass: EyeBassChanged | None = None
+        self._last_eye_sensitivity: EyeSensitivityChanged | None = None
+        self._last_edge_sensitivity: EdgeSensitivityChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -174,6 +192,8 @@ class UiEventBus:
                     self._last_island_edge,
                     self._last_eye_music,
                     self._last_eye_bass,
+                    self._last_eye_sensitivity,
+                    self._last_edge_sensitivity,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -211,6 +231,10 @@ class UiEventBus:
                 self._last_eye_music = event
             elif isinstance(event, EyeBassChanged):
                 self._last_eye_bass = event
+            elif isinstance(event, EyeSensitivityChanged):
+                self._last_eye_sensitivity = event
+            elif isinstance(event, EdgeSensitivityChanged):
+                self._last_edge_sensitivity = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

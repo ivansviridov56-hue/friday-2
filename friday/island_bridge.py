@@ -15,6 +15,8 @@ from friday.ui_events import (
     IslandEdgeChanged,
     EyeMusicChanged,
     EyeBassChanged,
+    EyeSensitivityChanged,
+    EdgeSensitivityChanged,
     MessageAdded,
     SpeechChunkStarted,
     State,
@@ -45,6 +47,8 @@ class StateShower(Protocol):
     def set_edge(self, edge: str) -> None: ...
     def set_eye_music(self, mode: str) -> None: ...
     def set_eye_bass(self, mode: str) -> None: ...
+    def set_eye_sensitivity(self, percent: int) -> None: ...
+    def set_edge_sensitivity(self, percent: int) -> None: ...
     def show_text(self, text: str) -> None: ...
     def clear_text(self) -> None: ...
     def start_reveal(self, text: str) -> None: ...
@@ -114,6 +118,10 @@ class IslandBridge:
             self._island.set_eye_music(event.name)
         elif isinstance(event, EyeBassChanged):
             self._island.set_eye_bass(event.name)
+        elif isinstance(event, EyeSensitivityChanged):
+            self._island.set_eye_sensitivity(event.percent)
+        elif isinstance(event, EdgeSensitivityChanged):
+            self._island.set_edge_sensitivity(event.percent)
         elif isinstance(event, MessageAdded) and event.role == "assistant":
             text = _squash(event.text)
             if not text:

@@ -59,6 +59,8 @@ def test_public_methods_are_the_whole_page_api():
         "set_island_edge",
         "set_eye_music",
         "set_eye_bass",
+        "set_eye_sensitivity",
+        "set_edge_sensitivity",
     }
 
 
@@ -150,3 +152,38 @@ def test_set_eye_bass_is_forwarded_and_rejects_non_strings():
     assert api.set_eye_bass("pulse") is True
     assert service.snapshot()["current"]["eye_bass"] == "pulse"
     assert api.set_eye_bass(False) is False
+
+
+def test_set_sensitivity_methods_forward_and_validate():
+    from friday.settings_service import SettingsService
+    from friday.ui_events import UiEventBus
+
+    saved = []
+
+    class Store:
+        def load(self):
+            return {}
+
+        def save(self, values):
+            saved.append(dict(values))
+
+    service = SettingsService(UiEventBus(), Store(), {})
+    api = WindowApi(TextInput(), WindowControls(), service)
+
+    assert api.set_eye_sensitivity(75, False) is True
+    assert service.snapshot()["eye_sensitivity"] == 75
+    assert saved == []
+    assert api.set_eye_sensitivity(80, True) is True
+    assert saved[-1]["eye_sensitivity"] == 80
+
+    assert api.set_edge_sensitivity(25, False) is True
+    assert service.snapshot()["edge_sensitivity"] == 25
+    assert len(saved) == 1
+    assert api.set_edge_sensitivity(35) is True
+    assert saved[-1]["edge_sensitivity"] == 35
+
+    for bad in (None, "50", True, float("nan"), 101, -1):
+        assert api.set_eye_sensitivity(bad) is False
+        assert api.set_edge_sensitivity(bad) is False
+    assert api.set_eye_sensitivity(50, "yes") is False
+    assert api.set_edge_sensitivity(50, 1) is False

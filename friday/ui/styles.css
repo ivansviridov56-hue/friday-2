@@ -404,8 +404,8 @@ body { transition: opacity 0.5s ease; }
 .option:hover { background: var(--hover); }
 .option.on { border-color: var(--stroke-open); background: var(--hover); }
 
-/* Transparency slider in the settings panel */
-#transparency { width: 100%; accent-color: var(--idle-1); cursor: pointer; }
+/* Sliders in the settings panel */
+#settings input[type="range"] { width: 100%; accent-color: var(--idle-1); cursor: pointer; }
 
 /* Wallpaper change: a dark veil behind the content hides the abrupt blur redraw of Windows.
    Fades in over 0.8 s (before the blur snaps) and out over 1 s. Colour per theme. */

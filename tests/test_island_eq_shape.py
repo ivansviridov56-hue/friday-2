@@ -75,3 +75,33 @@ def test_contour_mode_drops_under_music_and_joins_ends() -> None:
     assert max(y for _, y in out) > max(y for _, y in calm_out) + 3.0
     assert out[0][1] == 0.0 and out[-1][1] == 0.0
     assert all(0.0 <= x <= 460.0 for x, _ in line)
+
+
+def test_edge_geometry_scales_music_amplitude() -> None:
+    for mode in ("smooth", "contour", "bars"):
+        out0, _ = edge_geometry(460, 150, 34, mode, CALM, LOUD, blend=1.0, scale=0.0)
+        out1, _ = edge_geometry(460, 150, 34, mode, CALM, LOUD, blend=1.0, scale=1.0)
+        out2, _ = edge_geometry(460, 150, 34, mode, CALM, LOUD, blend=1.0, scale=2.0)
+        drop0 = max(y for _, y in out0) - 34.0
+        drop1 = max(y for _, y in out1) - 34.0
+        drop2 = max(y for _, y in out2) - 34.0
+        assert drop0 == pytest.approx(0.0, abs=1e-9)
+        assert drop2 == pytest.approx(2.0 * drop1, abs=1e-6)
+
+    pulse0, _ = edge_geometry(460, 150, 34, "pulse", CALM, LOUD, blend=1.0, scale=0.0)
+    pulse1, _ = edge_geometry(460, 150, 34, "pulse", CALM, LOUD, blend=1.0, scale=1.0)
+    pulse2, _ = edge_geometry(460, 150, 34, "pulse", CALM, LOUD, blend=1.0, scale=2.0)
+    assert max(y for _, y in pulse0) == pytest.approx(34.0, abs=1e-9)
+    assert max(y for _, y in pulse2) - 34.0 == pytest.approx(
+        2.0 * (max(y for _, y in pulse1) - 34.0), abs=1e-6
+    )
+    peak2 = max(
+        max(
+            y
+            for _, y in edge_geometry(
+                460, 150, 34, "pulse", (1.5, 1.0, ph), LOUD, blend=1.0, scale=2.0
+            )[0]
+        )
+        for ph in (0.0, 1.5, 3.0, 4.5)
+    )
+    assert peak2 > 44.0

@@ -7,10 +7,12 @@ from typing import NamedTuple
 
 from friday.island_logic import LINE_GAP, blend_factor, smoothstep
 from friday.music_spectrum import SpectrumFrame
+from friday.transparency import parse_percent
 
 EDGES: tuple[str, ...] = ("wave", "smooth", "contour", "bars", "pulse")
 DEFAULT_EDGE = "wave"
 MUSIC_EDGES = frozenset({"smooth", "contour", "bars", "pulse"})
+DEFAULT_EDGE_SENSITIVITY = 50
 
 CONTOUR_AMPLITUDE = 6.0
 CONTOUR_EDGE = 0.1
@@ -49,6 +51,17 @@ def edge_or_default(name: str | None) -> str:
     return DEFAULT_EDGE
 
 
+def edge_sensitivity_or_default(value: object) -> int:
+    """Return a valid 0..100 edge sensitivity percent, otherwise DEFAULT_EDGE_SENSITIVITY."""
+    parsed = parse_percent(value)
+    return parsed if parsed is not None else DEFAULT_EDGE_SENSITIVITY
+
+
+def edge_scale(percent: int) -> float:
+    """Map 0..100 edge sensitivity percent to amplitude scale (50 -> 1.0)."""
+    return min(max(int(percent), 0), 100) / 50.0
+
+
 def is_music_edge(name: str) -> bool:
     return name in MUSIC_EDGES
 
@@ -64,7 +77,7 @@ def should_show_music(edge: str, state: str, expand: float, active: bool) -> boo
 
 
 def smooth_shift(
-    u: float, edge_w: float, bands: tuple[float, ...], phase: float
+    u: float, edge_w: float, bands: tuple[float, ...], phase: float, scale: float = 1.0
 ) -> float:
     """Vertical shift (px, positive = down) for the continuous spectrum wave."""
     if edge_w <= 0:
@@ -86,7 +99,7 @@ def smooth_shift(
     spec_val = weighted / total_w if total_w > 0.0 else 0.0
     taper = math.sin(math.pi * p)
     ripple = SMOOTH_RIPPLE * math.sin(2.0 * math.pi * 1.8 * p + phase)
-    return taper * (SMOOTH_MAX_DROP * spec_val + ripple)
+    return taper * (SMOOTH_MAX_DROP * spec_val + ripple) * max(0.0, scale)
 
 
 def _contour_value(u: float, bands: tuple[float, ...]) -> float:
@@ -105,7 +118,9 @@ def _contour_value(u: float, bands: tuple[float, ...]) -> float:
     return bands[i] + (bands[i + 1] - bands[i]) * t
 
 
-def contour_shift(u: float, edge_w: float, bands: tuple[float, ...]) -> float:
+def contour_shift(
+    u: float, edge_w: float, bands: tuple[float, ...], scale: float = 1.0
+) -> float:
     """Vertical shift (px, positive = down) using piecewise-cosine band contour."""
     if edge_w <= 0:
         raise ValueError("edge_w must be positive")
@@ -114,14 +129,17 @@ def contour_shift(u: float, edge_w: float, bands: tuple[float, ...]) -> float:
     p = min(max(u / edge_w, 0.0), 1.0)
     taper = smoothstep(p / CONTOUR_EDGE) * smoothstep((1.0 - p) / CONTOUR_EDGE)
     level = min(max(_contour_value(p, bands), 0.0), 1.0)
-    return CONTOUR_AMPLITUDE * taper * level
+    return CONTOUR_AMPLITUDE * taper * level * max(0.0, scale)
 
 
-def bar_specs(edge_w: float, bands: tuple[float, ...], blend: float) -> list[BarSpec]:
+def bar_specs(
+    edge_w: float, bands: tuple[float, ...], blend: float, scale: float = 1.0
+) -> list[BarSpec]:
     """Geometry of each equalizer bar along 0..edge_w."""
     if edge_w <= 2 * BAR_MARGIN or not bands or blend <= 0.0:
         return []
     k_blend = min(max(blend, 0.0), 1.0)
+    s = max(0.0, scale)
     usable = edge_w - 2 * BAR_MARGIN
     m = len(bands)
     slot = usable / m
@@ -134,7 +152,7 @@ def bar_specs(edge_w: float, bands: tuple[float, ...], blend: float) -> list[Bar
         u1 = u0 + bar_w
         u_mid = (u0 + bar_w * 0.5) / edge_w
         taper = 0.45 + 0.55 * math.sin(math.pi * u_mid)
-        drop = BAR_MAX_DROP * level * taper * k_blend
+        drop = BAR_MAX_DROP * level * taper * k_blend * s
         gap = 0.75 * LINE_GAP * math.sin(math.pi * u_mid)
         specs.append(BarSpec(u0=u0, u1=u1, bevel=bevel, drop=drop, gap=gap))
     return specs
@@ -147,13 +165,14 @@ def pulse_wave(
     energy: float,
     treble: float,
     blend: float,
+    scale: float = 1.0,
 ) -> tuple[float, float, float]:
     """Return blended (amplitude, spatial, speed) for the beat-pulse wave mode."""
     k = min(max(blend, 0.0), 1.0)
     b = min(max(bass, 0.0), 1.0)
     e = min(max(energy, 0.0), 1.0)
     t = min(max(treble, 0.0), 1.0)
-    target_amp = PULSE_BASE_AMP + PULSE_BASS_AMP * b
+    target_amp = (PULSE_BASE_AMP + PULSE_BASS_AMP * b) * max(0.0, scale)
     target_spatial = PULSE_BASE_SPATIAL + PULSE_TREBLE_SPATIAL * t
     target_speed = PULSE_BASE_SPEED + PULSE_ENERGY_SPEED * e
     amp = calm_amp + (target_amp - calm_amp) * k

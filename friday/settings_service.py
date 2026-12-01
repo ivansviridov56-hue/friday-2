@@ -10,24 +10,32 @@ from typing import Any, Callable, Protocol
 from friday.eye_groove import (
     DEFAULT_EYE_BASS,
     DEFAULT_EYE_MUSIC,
+    DEFAULT_EYE_SENSITIVITY,
     EYE_BASS_CHOICES,
     EYE_MUSIC_CHOICES,
+    sensitivity_or_default,
 )
 from friday.island_looks import DEFAULT_LOOK, LOOKS
-from friday.island_edges import DEFAULT_EDGE, EDGES
+from friday.island_edges import (
+    DEFAULT_EDGE,
+    EDGES,
+    edge_sensitivity_or_default,
+)
 from friday.circles_style import CIRCLE_STYLES, parse_circles_style
 from friday.settings_store import CHOICES
 from friday.theme import THEMES, parse_theme
 from friday.ui_events import (
     CirclesStyleChanged,
+    EdgeSensitivityChanged,
+    EyeBassChanged,
+    EyeMusicChanged,
+    EyeSensitivityChanged,
+    IslandEdgeChanged,
+    IslandLookChanged,
     ThemeChanged,
+    TransparencyChanged,
     UiEvent,
     UiEventBus,
-    TransparencyChanged,
-    IslandLookChanged,
-    IslandEdgeChanged,
-    EyeMusicChanged,
-    EyeBassChanged,
 )
 from friday.transparency import clean_percents, parse_percent, percent_for
 
@@ -57,12 +65,20 @@ class SettingsService:
             "eye_bass": saved.get("eye_bass") or DEFAULT_EYE_BASS,
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
+        self._eye_sensitivity: int = sensitivity_or_default(
+            saved.get("eye_sensitivity"), DEFAULT_EYE_SENSITIVITY
+        )
+        self._edge_sensitivity: int = edge_sensitivity_or_default(
+            saved.get("edge_sensitivity")
+        )
 
     def publish_initial(self) -> None:
         """Send the starting choices to the window (the bus remembers them)."""
         with self._lock:
             values = dict(self._values)
             percent = percent_for(values["theme"], self._percents)
+            eye_sens = self._eye_sensitivity
+            edge_sens = self._edge_sensitivity
         self._bus.publish(CirclesStyleChanged(values["circles"]))
         self._bus.publish(ThemeChanged(values["theme"]))
         self._bus.publish(TransparencyChanged(percent))
@@ -70,6 +86,8 @@ class SettingsService:
         self._bus.publish(IslandEdgeChanged(values["island_edge"]))
         self._bus.publish(EyeMusicChanged(values["eye_music"]))
         self._bus.publish(EyeBassChanged(values["eye_bass"]))
+        self._bus.publish(EyeSensitivityChanged(eye_sens))
+        self._bus.publish(EdgeSensitivityChanged(edge_sens))
 
     def set_theme(self, name: str) -> bool:
         if not self._set("theme", name, ThemeChanged):
@@ -106,11 +124,39 @@ class SettingsService:
     def set_eye_bass(self, name: str) -> bool:
         return self._set("eye_bass", name, EyeBassChanged)
 
+    def set_eye_sensitivity(self, percent: object, save: bool = True) -> bool:
+        """Set eye dance sensitivity 0..100%; `save=False` previews without writing disk."""
+        value = parse_percent(percent)
+        if value is None:
+            return False
+        with self._lock:
+            self._eye_sensitivity = value
+            values = self._to_save() if save else None
+        self._bus.publish(EyeSensitivityChanged(value))
+        if values is not None:
+            self._save(values)
+        return True
+
+    def set_edge_sensitivity(self, percent: object, save: bool = True) -> bool:
+        """Set island music-edge sensitivity 0..100%; `save=False` previews without writing disk."""
+        value = parse_percent(percent)
+        if value is None:
+            return False
+        with self._lock:
+            self._edge_sensitivity = value
+            values = self._to_save() if save else None
+        self._bus.publish(EdgeSensitivityChanged(value))
+        if values is not None:
+            self._save(values)
+        return True
+
     def snapshot(self) -> dict:
         """Current choices and the lists of allowed values, for the settings panel."""
         with self._lock:
             current = dict(self._values)
             percents = {t: percent_for(t, self._percents) for t in THEMES}
+            eye_sens = self._eye_sensitivity
+            edge_sens = self._edge_sensitivity
         return {
             "current": current,
             "themes": list(THEMES),
@@ -120,11 +166,18 @@ class SettingsService:
             "eye_music_choices": list(EYE_MUSIC_CHOICES),
             "eye_bass_choices": list(EYE_BASS_CHOICES),
             "percents": percents,
+            "eye_sensitivity": eye_sens,
+            "edge_sensitivity": edge_sens,
         }
 
     def _to_save(self) -> dict[str, Any]:
         """What goes to the file; the caller holds the lock."""
-        return {**self._values, "transparency": dict(self._percents)}
+        return {
+            **self._values,
+            "transparency": dict(self._percents),
+            "eye_sensitivity": self._eye_sensitivity,
+            "edge_sensitivity": self._edge_sensitivity,
+        }
 
     def _save(self, values: Mapping[str, Any]) -> None:
         try:

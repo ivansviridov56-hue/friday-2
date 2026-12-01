@@ -3,9 +3,12 @@ import pytest
 from friday.island_edges import (
     BAR_MIN_DROP,
     DEFAULT_EDGE,
+    DEFAULT_EDGE_SENSITIVITY,
     EDGES,
     bar_specs,
     edge_or_default,
+    edge_scale,
+    edge_sensitivity_or_default,
     is_music_edge,
     pulse_wave,
     should_show_music,
@@ -106,3 +109,36 @@ def test_contour_shift_fades_at_ends_and_follows_bands() -> None:
     assert contour_shift(61.0, 122.0, ()) == 0.0
     with pytest.raises(ValueError):
         contour_shift(10.0, 0.0, bands)
+
+
+def test_edge_sensitivity_scale_and_defaults() -> None:
+    assert DEFAULT_EDGE_SENSITIVITY == 50
+    assert edge_scale(0) == 0.0
+    assert edge_scale(50) == 1.0
+    assert edge_scale(100) == 2.0
+    assert edge_sensitivity_or_default(None) == 50
+    assert edge_sensitivity_or_default(False) == 50
+    assert edge_sensitivity_or_default(80) == 80
+
+
+def test_edge_modes_scale_with_sensitivity() -> None:
+    bands = (0.2, 0.4, 0.8, 1.0, 0.9, 0.8, 0.5, 0.3, 0.2, 0.1)
+    assert smooth_shift(61.0, 122.0, bands, 0.3, scale=0.0) == 0.0
+    assert smooth_shift(61.0, 122.0, bands, 0.3, scale=2.0) == pytest.approx(
+        2.0 * smooth_shift(61.0, 122.0, bands, 0.3, scale=1.0)
+    )
+    assert contour_shift(61.0, 122.0, bands, scale=0.0) == 0.0
+    assert contour_shift(61.0, 122.0, bands, scale=2.0) == pytest.approx(
+        2.0 * contour_shift(61.0, 122.0, bands, scale=1.0)
+    )
+    bars0 = bar_specs(122.0, bands, 1.0, scale=0.0)
+    bars1 = bar_specs(122.0, bands, 1.0, scale=1.0)
+    bars2 = bar_specs(122.0, bands, 1.0, scale=2.0)
+    assert all(b.drop == 0.0 for b in bars0)
+    assert bars2[3].drop == pytest.approx(2.0 * bars1[3].drop)
+
+    amp0, _, _ = pulse_wave(1.5, 1.0, 0.8, 0.7, 0.5, blend=1.0, scale=0.0)
+    amp1, _, _ = pulse_wave(1.5, 1.0, 0.8, 0.7, 0.5, blend=1.0, scale=1.0)
+    amp2, _, _ = pulse_wave(1.5, 1.0, 0.8, 0.7, 0.5, blend=1.0, scale=2.0)
+    assert amp0 == 0.0
+    assert amp2 == pytest.approx(2.0 * amp1)

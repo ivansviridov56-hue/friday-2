@@ -433,6 +433,29 @@ function renderOptions(boxId, names, labels, current, apiMethod, key) {
   }
 }
 
+function clampPercent(raw, fallback = 50) {
+  if (raw === undefined || raw === null || raw === "") {
+    return fallback;
+  }
+  const num = Number(raw);
+  if (!Number.isFinite(num)) {
+    return fallback;
+  }
+  return Math.min(100, Math.max(0, Math.round(num)));
+}
+
+function updateSensitivityControl(sliderId, labelId, rawValue) {
+  const value = clampPercent(rawValue, 50);
+  const slider = document.getElementById(sliderId);
+  const label = document.getElementById(labelId);
+  if (slider) {
+    slider.value = String(value);
+  }
+  if (label) {
+    label.textContent = value + "%";
+  }
+}
+
 function renderSettings() {
   if (!settingsData || !settingsData.themes) {
     return;
@@ -445,6 +468,15 @@ function renderSettings() {
                 settingsData.current.island_look, "set_island_look", "island_look");
   renderOptions("opt-island-edge", settingsData.island_edges || [], ISLAND_EDGE_LABELS,
                 settingsData.current.island_edge, "set_island_edge", "island_edge");
+  const edgeSensSection = document.getElementById("sec-edge-sensitivity");
+  if (edgeSensSection) {
+    edgeSensSection.hidden = settingsData.current.island_edge === "wave";
+  }
+  updateSensitivityControl(
+    "edge-sensitivity",
+    "edge-sensitivity-value",
+    settingsData.edge_sensitivity
+  );
   renderOptions("opt-eye-music", settingsData.eye_music_choices || [], EYE_MUSIC_LABELS,
                 settingsData.current.eye_music, "set_eye_music", "eye_music");
   const eyeBassSection = document.getElementById("sec-eye-bass");
@@ -453,6 +485,15 @@ function renderSettings() {
   }
   renderOptions("opt-eye-bass", settingsData.eye_bass_choices || [], EYE_BASS_LABELS,
                 settingsData.current.eye_bass, "set_eye_bass", "eye_bass");
+  const eyeSensSection = document.getElementById("sec-eye-sensitivity");
+  if (eyeSensSection) {
+    eyeSensSection.hidden = settingsData.current.eye_music === "off";
+  }
+  updateSensitivityControl(
+    "eye-sensitivity",
+    "eye-sensitivity-value",
+    settingsData.eye_sensitivity
+  );
 }
 
 async function openSettings() {
@@ -506,3 +547,71 @@ transparencySlider.addEventListener("change", async () => {
     console.error(error);
   }
 });
+// Island sensitivity sliders: live preview while dragging, save to disk on release.
+function bindSensitivitySlider(sliderId, labelId, key, apiMethod) {
+  const slider = document.getElementById(sliderId);
+  const label = document.getElementById(labelId);
+  if (!slider) {
+    return;
+  }
+  let pending = null;
+  let sending = false;
+
+  async function flush() {
+    if (sending || pending === null) {
+      return;
+    }
+    const next = pending;
+    pending = null;
+    const api = window.pywebview && window.pywebview.api;
+    if (!api || !api[apiMethod]) {
+      return;
+    }
+    sending = true;
+    try {
+      await api[apiMethod](next.value, next.save);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      sending = false;
+      flush();
+    }
+  }
+
+  slider.addEventListener("input", () => {
+    const value = clampPercent(slider.value, 50);
+    if (label) {
+      label.textContent = value + "%";
+    }
+    if (settingsData) {
+      settingsData[key] = value;
+    }
+    pending = { value, save: pending ? pending.save : false };
+    flush();
+  });
+
+  slider.addEventListener("change", () => {
+    const value = clampPercent(slider.value, 50);
+    if (label) {
+      label.textContent = value + "%";
+    }
+    if (settingsData) {
+      settingsData[key] = value;
+    }
+    pending = { value, save: true };
+    flush();
+  });
+}
+
+bindSensitivitySlider(
+  "edge-sensitivity",
+  "edge-sensitivity-value",
+  "edge_sensitivity",
+  "set_edge_sensitivity"
+);
+bindSensitivitySlider(
+  "eye-sensitivity",
+  "eye-sensitivity-value",
+  "eye_sensitivity",
+  "set_eye_sensitivity"
+);

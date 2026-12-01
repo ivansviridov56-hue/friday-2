@@ -3,14 +3,18 @@ import pytest
 from friday.eye_groove import (
     DEFAULT_EYE_BASS,
     DEFAULT_EYE_MUSIC,
+    DEFAULT_EYE_SENSITIVITY,
     EYE_BASS_CHOICES,
     EYE_MUSIC_CHOICES,
+    MIN_EYE_HEIGHT_MUL,
     NOD_PX,
     SWAY_PX,
     EyeGroove,
     GroovePose,
     eye_bass_or_default,
     eye_music_or_default,
+    sensitivity_or_default,
+    sensitivity_scale,
 )
 from friday.music_spectrum import SpectrumFrame
 
@@ -271,3 +275,45 @@ def test_drop_mode_widens_and_squints_on_heavy_bass() -> None:
     p = groove.pose
     assert p.w_mul_l > 1.15
     assert p.h_mul_l < 0.8
+
+
+def test_sensitivity_scale_and_defaults() -> None:
+    assert DEFAULT_EYE_SENSITIVITY == 50
+    assert sensitivity_scale(0) == 0.0
+    assert sensitivity_scale(50) == 1.0
+    assert sensitivity_scale(100) == 2.0
+    assert sensitivity_or_default(None) == 50
+    assert sensitivity_or_default(True) == 50
+    assert sensitivity_or_default(101) == 50
+    assert sensitivity_or_default(-1) == 50
+    assert sensitivity_or_default(75.4) == 75
+
+
+def test_sensitivity_zero_silences_pose_and_100_doubles_motion() -> None:
+    zero = EyeGroove("groove", "pulse", sensitivity=0)
+    mid = EyeGroove("groove", "pulse", sensitivity=50)
+    high = EyeGroove("groove", "pulse", sensitivity=100)
+    quiet = SpectrumFrame((0.2,) * 10, bass=0.2, energy=0.3, treble=0.2, active=True)
+    kick = SpectrumFrame((0.8,) * 10, bass=0.9, energy=0.7, treble=0.5, active=True)
+    for g in (zero, mid, high):
+        _step(g, quiet, 1.0)
+        for _ in range(4):
+            g.tick(0.02, kick, active=True)
+
+    assert zero.pose == GroovePose()
+    pm, ph = mid.pose, high.pose
+    assert ph.dx == pytest.approx(pm.dx * 2.0)
+    assert ph.dy == pytest.approx(pm.dy * 2.0)
+    assert ph.angle == pytest.approx(pm.angle * 2.0)
+    assert ph.w_mul_l - 1.0 == pytest.approx((pm.w_mul_l - 1.0) * 2.0)
+    assert ph.flash == pytest.approx(min(1.0, pm.flash * 2.0))
+
+
+def test_sensitivity_100_clamps_minimum_eye_height() -> None:
+    groove = EyeGroove("groove", "drop", sensitivity=100)
+    heavy = SpectrumFrame((0.9,) * 10, bass=0.95, energy=0.8, treble=0.5, active=True)
+    _step(groove, heavy, 1.8)
+    assert groove.pose.h_mul_l >= MIN_EYE_HEIGHT_MUL
+    assert groove.pose.h_mul_r >= MIN_EYE_HEIGHT_MUL
+    groove.set_sensitivity("bad")
+    assert groove.sensitivity == 50

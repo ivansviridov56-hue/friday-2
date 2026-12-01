@@ -12,7 +12,7 @@ from typing import Any
 from friday.eye_groove import EYE_BASS_CHOICES, EYE_MUSIC_CHOICES
 from friday.island_looks import LOOKS
 from friday.island_edges import EDGES
-from friday.transparency import clean_percents
+from friday.transparency import clean_percents, parse_percent
 from friday.circles_style import CIRCLE_STYLES
 from friday.theme import THEMES
 
@@ -42,6 +42,10 @@ def _clean(raw: object) -> dict[str, Any]:
     percents = clean_percents(raw.get("transparency"))
     if percents:
         cleaned["transparency"] = percents
+    for key in ("eye_sensitivity", "edge_sensitivity"):
+        val = parse_percent(raw.get(key))
+        if val is not None:
+            cleaned[key] = val
     return cleaned
 
 

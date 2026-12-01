@@ -239,3 +239,15 @@ def test_set_eye_bass_writes_line_and_ignores_bad_values():
     island.set_eye_bass("")
     island.set_eye_bass(None)  # type: ignore[arg-type]
     assert proc.stdin.lines == ["eyebass wink\n"]
+
+
+def test_set_sensitivities_write_lines_and_ignore_bad_values():
+    proc = FakeProc()
+    island = make(proc)
+    island.start()
+    island.set_eye_sensitivity(75)
+    island.set_edge_sensitivity(25)
+    for bad in (-1, 101, True, None, "50", float("nan")):
+        island.set_eye_sensitivity(bad)  # type: ignore[arg-type]
+        island.set_edge_sensitivity(bad)  # type: ignore[arg-type]
+    assert proc.stdin.lines == ["eyesens 75\n", "edgesens 25\n"]

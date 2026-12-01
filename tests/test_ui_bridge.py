@@ -3,13 +3,15 @@ import logging
 
 from friday.ui_bridge import UiBridge
 from friday.ui_events import (
+    EdgeSensitivityChanged,
+    EyeBassChanged,
+    EyeMusicChanged,
+    EyeSensitivityChanged,
+    IslandEdgeChanged,
     IslandLookChanged,
     MessageAdded,
     State,
     StateChanged,
-    IslandEdgeChanged,
-    EyeMusicChanged,
-    EyeBassChanged,
 )
 
 
@@ -106,5 +108,27 @@ def test_eye_bass_event_is_ignored_without_a_warning(caplog):
         bridge.on_event(EyeBassChanged("pulse"))
         bridge.mark_ready()
         bridge.on_event(EyeBassChanged("drop"))
+    assert scripts == []
+    assert caplog.records == []
+
+
+def test_eye_sensitivity_event_is_ignored_without_a_warning(caplog):
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(EyeSensitivityChanged(75))
+        bridge.mark_ready()
+        bridge.on_event(EyeSensitivityChanged(25))
+    assert scripts == []
+    assert caplog.records == []
+
+
+def test_edge_sensitivity_event_is_ignored_without_a_warning(caplog):
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(EdgeSensitivityChanged(80))
+        bridge.mark_ready()
+        bridge.on_event(EdgeSensitivityChanged(10))
     assert scripts == []
     assert caplog.records == []

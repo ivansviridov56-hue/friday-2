@@ -12,12 +12,16 @@ from typing import NamedTuple
 
 from friday.island_logic import blend_factor
 from friday.music_spectrum import SpectrumFrame
+from friday.transparency import parse_percent
 
 EYE_MUSIC_CHOICES: tuple[str, ...] = ("off", "groove", "nod", "sway", "bounce")
 DEFAULT_EYE_MUSIC = "off"
 
 EYE_BASS_CHOICES: tuple[str, ...] = ("off", "pulse", "wink", "spring", "drop")
 DEFAULT_EYE_BASS = "off"
+
+DEFAULT_EYE_SENSITIVITY = 50
+MIN_EYE_HEIGHT_MUL = 0.25
 
 BLEND_IN_RATE = 6.0  # 1/s, smooth fade-in when music starts
 BLEND_OUT_RATE = 5.5  # 1/s, calms down smoothly in ~0.5 s on pause
@@ -99,6 +103,19 @@ def eye_bass_or_default(name: str | None) -> str:
     return DEFAULT_EYE_BASS
 
 
+def sensitivity_or_default(
+    value: object, default: int = DEFAULT_EYE_SENSITIVITY
+) -> int:
+    """Return a valid 0..100 sensitivity percent, otherwise `default`."""
+    parsed = parse_percent(value)
+    return parsed if parsed is not None else default
+
+
+def sensitivity_scale(percent: int) -> float:
+    """Map 0..100 sensitivity percent to amplitude scale (0 -> 0.0, 50 -> 1.0, 100 -> 2.0)."""
+    return min(max(int(percent), 0), 100) / 50.0
+
+
 def _follow(value: float, target: float, dt: float, seconds: float) -> float:
     if dt <= 0.0:
         return value
@@ -112,10 +129,12 @@ class EyeGroove:
         self,
         style: str = DEFAULT_EYE_MUSIC,
         mode: str = DEFAULT_EYE_BASS,
+        sensitivity: int = DEFAULT_EYE_SENSITIVITY,
     ) -> None:
         self._style = eye_music_or_default(style)
         self._shown_style = self._style if self._style != "off" else "groove"
         self._mode = eye_bass_or_default(mode)
+        self._sensitivity = sensitivity_or_default(sensitivity, DEFAULT_EYE_SENSITIVITY)
         self.reset()
 
     @property
@@ -139,9 +158,17 @@ class EyeGroove:
         self._mode = eye_bass_or_default(mode)
 
     @property
+    def sensitivity(self) -> int:
+        return self._sensitivity
+
+    def set_sensitivity(self, percent: object) -> None:
+        self._sensitivity = sensitivity_or_default(percent, DEFAULT_EYE_SENSITIVITY)
+
+    @property
     def pose(self) -> GroovePose:
         b = self._blend
-        if b <= 0.0:
+        s = sensitivity_scale(self._sensitivity)
+        if b <= 0.0 or s <= 0.0:
             return GroovePose()
 
         sin_p = math.sin(self._phase)
@@ -211,14 +238,14 @@ class EyeGroove:
             hr *= 1.0 - 0.34 * vibe
 
         return GroovePose(
-            dx=dx,
-            dy=dy,
-            angle=angle,
-            w_mul_l=wl,
-            h_mul_l=hl,
-            w_mul_r=wr,
-            h_mul_r=hr,
-            flash=flash,
+            dx=dx * s,
+            dy=dy * s,
+            angle=angle * s,
+            w_mul_l=1.0 + (wl - 1.0) * s,
+            h_mul_l=max(MIN_EYE_HEIGHT_MUL, 1.0 + (hl - 1.0) * s),
+            w_mul_r=1.0 + (wr - 1.0) * s,
+            h_mul_r=max(MIN_EYE_HEIGHT_MUL, 1.0 + (hr - 1.0) * s),
+            flash=min(1.0, flash * s),
         )
 
     def reset(self) -> None:

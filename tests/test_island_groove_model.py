@@ -221,3 +221,37 @@ def test_try_a_styles_move_eyes_in_model(style):
         assert abs(left[0] + right[0]) > 0.5
     else:
         assert left[1] > 0.5 and right[1] > 0.5
+
+
+def test_eye_sensitivity_scales_groove_in_model():
+    m0 = _make_model(eye_music="groove")
+    m50 = _make_model(eye_music="groove")
+    m100 = _make_model(eye_music="groove")
+    assert m50.eye_sensitivity == 50
+    m0.set_eye_sensitivity(0)
+    m100.set_eye_sensitivity(100)
+    assert m0.eye_sensitivity == 0
+    assert m100.eye_sensitivity == 100
+
+    loud = _loud()
+    for m in (m0, m50, m100):
+        m.set_spectrum(loud)
+
+    angles_50: list[float] = []
+    angles_100: list[float] = []
+    now = 0.0
+    for _ in range(90):
+        now += 0.02
+        for m in (m0, m50, m100):
+            m.tick(0.02, now)
+        angles_50.append(abs(m50.icon_angle))
+        angles_100.append(abs(m100.icon_angle))
+
+    left0, right0 = m0.icon_shapes
+    assert m0.icon_angle == 0.0
+    assert left0[0] == pytest.approx(-right0[0])
+    assert left0[1] == pytest.approx(0.0)
+    assert max(angles_100) > max(angles_50) * 1.8
+
+    m100.set_eye_sensitivity("bad")
+    assert m100.eye_sensitivity == 50

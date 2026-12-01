@@ -1,6 +1,7 @@
 import pytest
 
 from friday.island_model import CAP_H, IslandModel
+from friday.island_shape import edge_geometry
 from friday.music_spectrum import SpectrumFrame
 
 
@@ -112,3 +113,43 @@ def test_pulse_mode_accelerates_phase_smoothly() -> None:
     _step(pulse, 0.8)
     assert pulse.phase > calm.phase + 1.0
     assert CAP_H == 34
+
+
+def test_edge_sensitivity_scales_model_and_falls_back() -> None:
+    m0 = IslandModel(_measure, 18.0)
+    m50 = IslandModel(_measure, 18.0)
+    m100 = IslandModel(_measure, 18.0)
+    assert m50.edge_sensitivity == 50
+    assert m50.edge_scale == 1.0
+
+    m0.set_edge_sensitivity(0)
+    m100.set_edge_sensitivity(100)
+    assert m0.edge_scale == 0.0
+    assert m100.edge_scale == 2.0
+
+    for m in (m0, m50, m100):
+        m.set_edge("bars")
+        m.set_spectrum(_loud())
+        _step(m, 0.9)
+
+    def max_drop(m: IslandModel) -> float:
+        out, _ = edge_geometry(
+            460,
+            150,
+            34,
+            m.edge,
+            (m.wave_amplitude, m.wave_spatial, m.phase),
+            m.spectrum,
+            m.eq_phase,
+            m.eq_blend,
+            scale=m.edge_scale,
+        )
+        return max(y for _, y in out) - 34.0
+
+    assert max_drop(m0) == pytest.approx(0.0, abs=1e-9)
+    assert max_drop(m100) == pytest.approx(2.0 * max_drop(m50), abs=1e-5)
+
+    m100.set_edge_sensitivity(True)
+    assert m100.edge_sensitivity == 50
+    m100.set_edge_sensitivity(101)
+    assert m100.edge_sensitivity == 50

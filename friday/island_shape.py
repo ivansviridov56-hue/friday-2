@@ -167,10 +167,11 @@ def _bars_geometry(
     calm: tuple[float, float, float],
     bands: tuple[float, ...],
     blend: float,
+    scale: float = 1.0,
 ) -> tuple[list[Point], list[Point]]:
     amp, spatial, calm_phase = calm
     head, tail, edge_x0, edge_w = _caps(window_w, body_w, body_h)
-    specs = bar_specs(edge_w, bands, blend)
+    specs = bar_specs(edge_w, bands, blend, scale)
     if not specs:
         return body_outline(window_w, body_w, body_h, *calm), light_line(
             window_w, body_w, body_h, *calm
@@ -218,17 +219,19 @@ def edge_geometry(
     spectrum: SpectrumFrame | None = None,
     eq_phase: float = 0.0,
     blend: float = 0.0,
+    scale: float = 1.0,
 ) -> tuple[list[Point], list[Point]]:
     """Outline and light line for the given bottom-edge mode and blend (0..1)."""
     _check(window_w, body_w)
     k = min(max(blend, 0.0), 1.0)
+    s = max(0.0, scale)
     if spectrum is None or k <= 0.0 or edge == "wave":
         return body_outline(window_w, body_w, body_h, *calm), light_line(
             window_w, body_w, body_h, *calm
         )
     if edge == "pulse":
         amp, spatial, _ = pulse_wave(
-            calm[0], calm[1], spectrum.bass, spectrum.energy, spectrum.treble, k
+            calm[0], calm[1], spectrum.bass, spectrum.energy, spectrum.treble, k, s
         )
         return body_outline(
             window_w, body_w, body_h, amp, spatial, calm[2]
@@ -239,7 +242,7 @@ def edge_geometry(
             body_w,
             body_h,
             calm,
-            lambda u, ew, lag: smooth_shift(u, ew, spectrum.bands, eq_phase - lag),
+            lambda u, ew, lag: smooth_shift(u, ew, spectrum.bands, eq_phase - lag, s),
             k,
         )
     if edge == "contour":
@@ -248,11 +251,11 @@ def edge_geometry(
             body_w,
             body_h,
             calm,
-            lambda u, ew, _lag: contour_shift(u, ew, spectrum.bands),
+            lambda u, ew, _lag: contour_shift(u, ew, spectrum.bands, s),
             k,
         )
     if edge == "bars":
-        return _bars_geometry(window_w, body_w, body_h, calm, spectrum.bands, k)
+        return _bars_geometry(window_w, body_w, body_h, calm, spectrum.bands, k, s)
     return body_outline(window_w, body_w, body_h, *calm), light_line(
         window_w, body_w, body_h, *calm
     )

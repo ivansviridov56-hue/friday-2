@@ -44,11 +44,14 @@ from friday.island_looks import (
 )
 from friday.island_edges import (
     DEFAULT_EDGE,
+    DEFAULT_EDGE_SENSITIVITY,
     EQ_PHASE_BASE,
     EQ_PHASE_ENERGY,
     ease_blend,
     ease_spectrum,
     edge_or_default,
+    edge_scale,
+    edge_sensitivity_or_default,
     pulse_wave,
     should_show_music,
 )
@@ -136,6 +139,7 @@ class IslandModel:
         self._eye_bass = DEFAULT_EYE_BASS
         self._groove = EyeGroove()
         self._edge = DEFAULT_EDGE
+        self._edge_sensitivity = DEFAULT_EDGE_SENSITIVITY
         self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
         self._spectrum = self._target_spectrum
         self._eq_blend = 0.0
@@ -231,6 +235,10 @@ class IslandModel:
         return self._eye_bass
 
     @property
+    def eye_sensitivity(self) -> int:
+        return self._groove.sensitivity
+
+    @property
     def icon_angle(self) -> float:
         if self._look != "eyes":
             return 0.0
@@ -257,6 +265,14 @@ class IslandModel:
     @property
     def edge(self) -> str:
         return self._edge
+
+    @property
+    def edge_sensitivity(self) -> int:
+        return self._edge_sensitivity
+
+    @property
+    def edge_scale(self) -> float:
+        return edge_scale(self._edge_sensitivity)
 
     @property
     def spectrum(self) -> SpectrumFrame:
@@ -315,6 +331,9 @@ class IslandModel:
         self._eye_bass = eye_bass_or_default(name)
         self._groove.set_mode(self._eye_bass)
 
+    def set_eye_sensitivity(self, percent: object) -> None:
+        self._groove.set_sensitivity(percent)
+
     def set_cursor(
         self,
         cursor_x: float,
@@ -326,6 +345,9 @@ class IslandModel:
 
     def set_edge(self, name: str) -> None:
         self._edge = edge_or_default(name)
+
+    def set_edge_sensitivity(self, percent: object) -> None:
+        self._edge_sensitivity = edge_sensitivity_or_default(percent)
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._target_spectrum = frame

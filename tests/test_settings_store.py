@@ -110,3 +110,25 @@ def test_eye_bass_round_trip_and_invalid_dropped(tmp_path):
     assert store.load() == {"eye_bass": "spring"}
     store.save({"eye_bass": "mega"})
     assert store.load() == {}
+
+
+def test_sensitivity_round_trip_and_invalid_dropped(tmp_path):
+    store = SettingsStore(tmp_path / "settings.json")
+    store.save({"eye_sensitivity": 80, "edge_sensitivity": 25})
+    assert store.load() == {"eye_sensitivity": 80, "edge_sensitivity": 25}
+
+    path = tmp_path / "settings.json"
+    path.write_text(
+        json.dumps(
+            {
+                "eye_sensitivity": 150,
+                "edge_sensitivity": True,
+                "theme": "black",
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert store.load() == {"theme": "black"}
+
+    store.save({"eye_sensitivity": -1, "edge_sensitivity": "50"})
+    assert store.load() == {}
