@@ -89,6 +89,15 @@ class WindowApi:
             return False
         return self._settings.set_transparency(percent)
 
+    def set_island_transparency(self, percent: object, save: object = True) -> bool:
+        if (
+            self._settings is None
+            or not _is_number(percent)
+            or not isinstance(save, bool)
+        ):
+            return False
+        return self._settings.set_island_transparency(percent, save=save)
+
     def set_eye_sensitivity(self, percent: object, save: object = True) -> bool:
         if (
             self._settings is None

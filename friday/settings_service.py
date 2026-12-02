@@ -32,12 +32,14 @@ from friday.ui_events import (
     EyeSensitivityChanged,
     IslandEdgeChanged,
     IslandLookChanged,
+    IslandTransparencyChanged,
     ThemeChanged,
     TransparencyChanged,
     UiEvent,
     UiEventBus,
 )
 from friday.transparency import clean_percents, parse_percent, percent_for
+from friday.island_transparency import default_percent as island_default_percent
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +67,9 @@ class SettingsService:
             "eye_bass": saved.get("eye_bass") or DEFAULT_EYE_BASS,
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
+        self._island_percents: dict[str, int] = clean_percents(
+            saved.get("island_transparency")
+        )
         self._sensitivities: dict[str, int] = {
             "eye_sensitivity": sensitivity_or_default(
                 saved.get("eye_sensitivity"), DEFAULT_EYE_SENSITIVITY
@@ -74,15 +79,21 @@ class SettingsService:
             ),
         }
 
+    def _island_percent(self, theme: str) -> int:
+        """Island transparency of a theme; the caller holds the lock."""
+        return self._island_percents.get(theme, island_default_percent(theme))
+
     def publish_initial(self) -> None:
         """Send the starting choices to the window (the bus remembers them)."""
         with self._lock:
             values = dict(self._values)
             percent = percent_for(values["theme"], self._percents)
+            island_percent = self._island_percent(values["theme"])
             sens = dict(self._sensitivities)
         self._bus.publish(CirclesStyleChanged(values["circles"]))
         self._bus.publish(ThemeChanged(values["theme"]))
         self._bus.publish(TransparencyChanged(percent))
+        self._bus.publish(IslandTransparencyChanged(island_percent))
         self._bus.publish(IslandLookChanged(values["island_look"]))
         self._bus.publish(IslandEdgeChanged(values["island_edge"]))
         self._bus.publish(EyeMusicChanged(values["eye_music"]))
@@ -94,8 +105,11 @@ class SettingsService:
         if not self._set("theme", name, ThemeChanged):
             return False
         with self._lock:
-            percent = percent_for(self._values["theme"], self._percents)
+            theme = self._values["theme"]
+            percent = percent_for(theme, self._percents)
+            island_percent = self._island_percent(theme)
         self._bus.publish(TransparencyChanged(percent))
+        self._bus.publish(IslandTransparencyChanged(island_percent))
         return True
 
     def set_transparency(self, percent: object) -> bool:
@@ -108,6 +122,19 @@ class SettingsService:
             values = self._to_save()
         self._bus.publish(TransparencyChanged(value))
         self._save(values)
+        return True
+
+    def set_island_transparency(self, percent: object, save: bool = True) -> bool:
+        """Set the island transparency of the CURRENT theme; `save=False` only previews."""
+        value = parse_percent(percent)
+        if value is None:
+            return False
+        with self._lock:
+            self._island_percents[self._values["theme"]] = value
+            values = self._to_save() if save else None
+        self._bus.publish(IslandTransparencyChanged(value))
+        if values is not None:
+            self._save(values)
         return True
 
     def set_circles(self, name: str) -> bool:
@@ -142,6 +169,7 @@ class SettingsService:
         with self._lock:
             current = dict(self._values)
             percents = {t: percent_for(t, self._percents) for t in THEMES}
+            island_percents = {t: self._island_percent(t) for t in THEMES}
             sens = dict(self._sensitivities)
         return {
             "current": current,
@@ -152,6 +180,7 @@ class SettingsService:
             "eye_music_choices": list(EYE_MUSIC_CHOICES),
             "eye_bass_choices": list(EYE_BASS_CHOICES),
             "percents": percents,
+            "island_percents": island_percents,
             "eye_sensitivity": sens["eye_sensitivity"],
             "edge_sensitivity": sens["edge_sensitivity"],
         }
@@ -162,6 +191,7 @@ class SettingsService:
             **self._values,
             **self._sensitivities,
             "transparency": dict(self._percents),
+            "island_transparency": dict(self._island_percents),
         }
 
     def _set_sensitivity(

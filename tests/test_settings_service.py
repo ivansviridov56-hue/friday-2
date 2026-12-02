@@ -6,6 +6,7 @@ from friday.ui_events import (
     EyeMusicChanged,
     EyeSensitivityChanged,
     IslandEdgeChanged,
+    IslandTransparencyChanged,
     ThemeChanged,
     TransparencyChanged,
     UiEventBus,
@@ -84,13 +85,17 @@ def test_publish_initial_sends_all_four():
     assert EyeBassChanged("off") in got
     assert EyeSensitivityChanged(50) in got
     assert EdgeSensitivityChanged(50) in got
-    assert len(got) == 9
+    assert len(got) == 10
 
 
 def test_set_theme_applies_and_saves():
     service, store, got = make()
     assert service.set_theme("windows") is True
-    assert got == [ThemeChanged("windows"), TransparencyChanged(0)]
+    assert got == [
+        ThemeChanged("windows"),
+        TransparencyChanged(0),
+        IslandTransparencyChanged(0),
+    ]
     assert store.saved[-1]["theme"] == "windows"
     assert service.snapshot()["current"]["theme"] == "windows"
 
@@ -122,7 +127,11 @@ def test_save_failure_still_applies():
     service, store, got = make()
     store.fail = True
     assert service.set_theme("black") is True
-    assert got == [ThemeChanged("black"), TransparencyChanged(0)]
+    assert got == [
+        ThemeChanged("black"),
+        TransparencyChanged(0),
+        IslandTransparencyChanged(0),
+    ]
     assert service.snapshot()["current"]["theme"] == "black"
 
 
@@ -159,15 +168,24 @@ def test_each_theme_keeps_its_own_percent():
     service.set_transparency(70)
     got.clear()
     service.set_theme("classic")
-    assert got == [ThemeChanged("classic"), TransparencyChanged(20)]
+    assert got == [
+        ThemeChanged("classic"),
+        TransparencyChanged(20),
+        IslandTransparencyChanged(0),
+    ]
     service.set_theme("win11")
-    assert got[-1] == TransparencyChanged(70)
+    assert got[-2] == TransparencyChanged(70)
+    assert got[-1] == IslandTransparencyChanged(0)
 
 
 def test_theme_change_always_sends_the_percent_of_the_new_theme():
     service, _, got = make()
     service.set_theme("windows")
-    assert got == [ThemeChanged("windows"), TransparencyChanged(0)]
+    assert got == [
+        ThemeChanged("windows"),
+        TransparencyChanged(0),
+        IslandTransparencyChanged(0),
+    ]
 
 
 def test_bad_percent_is_rejected():

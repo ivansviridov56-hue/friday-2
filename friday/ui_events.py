@@ -136,6 +136,13 @@ class EdgeSensitivityChanged:
     percent: int
 
 
+@dataclass(frozen=True)
+class IslandTransparencyChanged:
+    """Island transparency 0..100% for the current theme; remembered by the bus."""
+
+    percent: int
+
+
 UiEvent = (
     StateChanged
     | MessageAdded
@@ -152,6 +159,7 @@ UiEvent = (
     | EyeBassChanged
     | EyeSensitivityChanged
     | EdgeSensitivityChanged
+    | IslandTransparencyChanged
     | WallpaperChanging
 )
 Listener = Callable[[UiEvent], None]
@@ -178,6 +186,7 @@ class UiEventBus:
         self._last_eye_bass: EyeBassChanged | None = None
         self._last_eye_sensitivity: EyeSensitivityChanged | None = None
         self._last_edge_sensitivity: EdgeSensitivityChanged | None = None
+        self._last_island_transparency: IslandTransparencyChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -194,6 +203,7 @@ class UiEventBus:
                     self._last_eye_bass,
                     self._last_eye_sensitivity,
                     self._last_edge_sensitivity,
+                    self._last_island_transparency,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -235,6 +245,8 @@ class UiEventBus:
                 self._last_eye_sensitivity = event
             elif isinstance(event, EdgeSensitivityChanged):
                 self._last_edge_sensitivity = event
+            elif isinstance(event, IslandTransparencyChanged):
+                self._last_island_transparency = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

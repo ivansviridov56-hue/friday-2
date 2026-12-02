@@ -61,6 +61,7 @@ def test_public_methods_are_the_whole_page_api():
         "set_eye_bass",
         "set_eye_sensitivity",
         "set_edge_sensitivity",
+        "set_island_transparency",
     }
 
 
