@@ -42,6 +42,9 @@ def _clean(raw: object) -> dict[str, Any]:
     percents = clean_percents(raw.get("transparency"))
     if percents:
         cleaned["transparency"] = percents
+    island_percents = clean_percents(raw.get("island_transparency"))
+    if island_percents:
+        cleaned["island_transparency"] = island_percents
     for key in ("eye_sensitivity", "edge_sensitivity"):
         val = parse_percent(raw.get(key))
         if val is not None:
