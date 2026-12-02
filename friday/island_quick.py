@@ -58,6 +58,7 @@ from friday.island_edges import parse_spectrum_line
 from friday.island_shape import FLARE, edge_geometry
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
+from friday.island_matte import edge_look_from_env, view_from_env
 
 ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
@@ -98,6 +99,7 @@ class IslandBackend(QObject):
 
         line_h = metrics.lineSpacing()
         self._model = IslandModel(measure, line_h)
+        self._model.set_view(view_from_env(os.environ), edge_look_from_env(os.environ))
         self._height = max(
             CAP_H + 24, math.ceil(max(CAP_H, line_h * MAX_LINES + 2 * PAD_V)) + WAVE_PAD
         )
@@ -333,6 +335,18 @@ class IslandBackend(QObject):
     @Property(str, notify=changed)
     def bodyFill(self) -> str:  # noqa: N802
         return self._model.body_fill
+
+    @Property(str, notify=changed)
+    def bodyTop(self) -> str:  # noqa: N802
+        return self._model.body_top
+
+    @Property(str, notify=changed)
+    def bodyBottom(self) -> str:  # noqa: N802
+        return self._model.body_bottom
+
+    @Property(str, notify=changed)
+    def rimColor(self) -> str:  # noqa: N802
+        return self._model.rim_color
 
     @Property(str, notify=changed)
     def textColor(self) -> str:  # noqa: N802

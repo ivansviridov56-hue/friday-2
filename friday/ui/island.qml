@@ -16,9 +16,24 @@ Item {
         layer.samples: 4
 
         ShapePath {
-            fillColor: backend.bodyFill
             strokeColor: "transparent"
+            fillGradient: LinearGradient {
+                x1: 0
+                y1: 0
+                x2: 0
+                y2: Math.max(1, backend.bodyH)
+                GradientStop { position: 0.0; color: backend.bodyTop }
+                GradientStop { position: 1.0; color: backend.bodyBottom }
+            }
             PathPolyline { path: backend.outline }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: backend.rimColor
+            strokeWidth: 3.5
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathPolyline { path: backend.lightLine }
         }
         ShapePath {
             fillColor: "transparent"
