@@ -36,6 +36,7 @@ from friday.eye_groove import (
     eye_bass_or_default,
     eye_music_or_default,
 )
+from friday.eye_sleep import EyeSleep
 from friday.island_looks import (
     DEFAULT_LOOK,
     Shape,
@@ -103,6 +104,7 @@ class IslandModel:
         line_height: float,
         *,
         eye_seed: int | None = None,
+        eye_sleep: EyeSleep | None = None,
     ) -> None:
         if line_height <= 0:
             raise ValueError("line_height must be positive")
@@ -139,7 +141,7 @@ class IslandModel:
         self._now = 0.0
         self._look = DEFAULT_LOOK
         self._icon_t = 0.0
-        self._emotions = EyeEmotionEngine(seed=eye_seed)
+        self._emotions = EyeEmotionEngine(seed=eye_seed, sleep=eye_sleep)
         self._gaze = EyeGaze()
         self._last_gaze_move = 0
         self._eye_expr_cache: EyeExpression | None = None
@@ -282,6 +284,10 @@ class IslandModel:
     @property
     def active_emotion(self) -> str | None:
         return self._emotions.active_emotion if self._look == "eyes" else None
+
+    @property
+    def eye_sleepiness(self) -> float:
+        return self._emotions.sleepiness if self._look == "eyes" else 0.0
 
     @property
     def edge(self) -> str:

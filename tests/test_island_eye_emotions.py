@@ -1,6 +1,7 @@
 import pytest
 
 from friday.island_model import IslandModel
+from friday.eye_sleep import EyeSleep
 
 
 def _measure(text: str) -> tuple[float, float]:
@@ -108,3 +109,24 @@ def test_cursor_movement_smoothly_interrupts_idle_animation():
     now = _advance(model, 0.7, start=now)
     left, right = model.icon_shapes
     assert (left[0] + right[0]) > 6.0
+
+
+def test_island_model_falls_asleep_and_wakes_on_cursor_or_state():
+    model = IslandModel(
+        _measure,
+        18.0,
+        eye_seed=1,
+        eye_sleep=EyeSleep(sleep_after=2.0, drowsy_seconds=1.0),
+    )
+    model.set_look("eyes")
+    model.set_cursor(960.0, 17.0, 960.0, 17.0)
+    now = _advance(model, 4.6)
+    assert model.eye_sleepiness == pytest.approx(1.0)
+    asleep_h = model.icon_shapes[0][3]
+    assert asleep_h < 5.0
+
+    # Moving the cursor wakes the sleeping eyes smoothly.
+    model.set_cursor(1400.0, 300.0, 960.0, 17.0)
+    now = _advance(model, 0.5, start=now)
+    assert model.eye_sleepiness == 0.0
+    assert model.icon_shapes[0][3] > 7.5

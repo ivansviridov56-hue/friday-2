@@ -3,6 +3,7 @@ import pytest
 from friday.eye_emotions import EyeEmotionEngine, compose_eye_expression
 from friday.eye_geometry import EyeExpression
 from friday.eye_groove import GroovePose
+from friday.eye_sleep import EyeSleep
 
 
 def _run(
@@ -211,3 +212,18 @@ def test_allow_gaze_ramps_smoothly_when_idle_reaction_ends():
     assert 0.15 < engine.allow_gaze < 0.75
     _run(engine, 0.8, start=now)
     assert engine.allow_gaze == pytest.approx(1.0)
+
+
+def test_idle_sleeps_after_quiet_time_and_wakes_smoothly():
+    engine = EyeEmotionEngine(
+        seed=7, sleep=EyeSleep(sleep_after=2.0, drowsy_seconds=1.0)
+    )
+    now = _run(engine, 4.6)
+    assert engine.sleepiness == pytest.approx(1.0)
+    assert engine.active_emotion is None
+    assert engine.expression.left.top_lid > 0.8
+
+    engine.interrupt_idle()
+    now = _run(engine, 0.5, start=now)
+    assert engine.sleepiness == 0.0
+    assert engine.expression.left.top_lid < 0.1
