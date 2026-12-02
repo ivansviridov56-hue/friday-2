@@ -1169,6 +1169,31 @@
   - Tests: `tests/test_eye_geometry.py`, `tests/test_eye_catalog.py`, `tests/test_eye_sleep.py`, `tests/test_eye_emotions.py`, `tests/test_island_eye_emotions.py`, plus updates to `test_island_gaze_model.py`, `test_island_groove_model.py`, `test_island_look_model.py`, `test_island_process.py`, `test_island_bridge.py`.
   - Checked live with `python -m friday.island_quick` and `python -m friday.voice`: smooth startup/state transitions, drowsy/sleep and smooth wake-up, instant cursor pickup during idle animations, live listening mic response, speaking chunk rhythm & end smile, and 165 Hz smoothness.
 
+## Stage 42: island transparency (a/b/c done on try-a, checked live, 1996 tests)
+Plan: an own transparency slider for the island, kept per theme like the window one. Three looks to
+compare: "tint" (42c, done), "matte" (42d), "glass" (42e, a probe first). 42f: a choice of the look in
+the settings if more than one stays. Branch `try-a` is the first attempt of an A/B comparison; `try-b`
+is built later from a clean `main` with the same requirements (see HANDOFF.md).
+- 42a (logic and storage): `friday/island_transparency.py` (`DEFAULT_PERCENT` = 0 for every theme, so the
+  island looks as before until the slider is touched; `default_percent`, `opacity_for(percent)` = (100 - percent) / 100,
+  reuses `clean_percents` / `parse_percent` of `friday/transparency.py`), key `island_transparency`
+  (per theme) in `data/settings.json` via `settings_store.py`.
+- 42b-1 (commit 2dc1b12): event `IslandTransparencyChanged` in `ui_events.py` (replayed to late subscribers),
+  `settings_service.py` and `window_api.py` (live preview with `save=False`, saved on release).
+  The initial publish now sends 10 events; a theme change also sends the island value of the new theme.
+- 42b-2 (commit c79bc16): the value goes through `island_bridge.py` -> `island_process.py` -> `IslandModel`
+  (`transparency`, `set_transparency`, `body_opacity`; an invalid value falls back to the default); a slider
+  "Прозрачность острова" in the settings panel (it is the 10th `<section>`).
+- 42c (commit 388ac2d, view "tint"): the island body keeps its theme colour (`BODY_COLORS`) and only its
+  opacity changes. `with_alpha(color, opacity)` -> Qt `#aarrggbb` in `island_logic.py`; `IslandModel.body_fill`;
+  `bodyFill` in `island_quick.py`; the body `ShapePath` in `island.qml` uses `backend.bodyFill`. Eyes, text and
+  the edge line stay opaque. Words now fade in by the alpha of the text colour (`IslandModel._fade_color` =
+  `with_alpha(text_color, alpha)`), not by mixing with the body colour, so the fade works over a see-through body.
+  `tests/test_island_fade.py` was updated to the new colours.
+- Probe (checked, not guessed): Qt Quick StyledText `<font color="#aarrggbb">` honours the alpha channel.
+- Open: "matte" (42d), the "glass" probe (42e: Windows acrylic would have to be clipped to the wavy
+  notch shape, the island window has a fixed size and the shape changes 165 times a second), look choice (42f).
+
 
 ## Next
-Candidates (ask the user): FIRST: ask the user what is next. Postponed: the empty taskbar thumbnail (stage 34). Stage 32 follow-ups: speed up the wave cards, 32d (search fallback). Island: settings for the island (text on/off, attachment style), a second colour for the blobs look (now one colour, like the other looks), then 19b and the rest. Also decide what the minimize button does once the island exists. tune each circles look one by one (size, position, brightness, speed, reaction to the voice; the blobs in the black theme are too bright); Stage 19b: control by the music circle (click = pause / resume through MusicController, name and artist on hover); more options in the settings panel (wake word on / off, voice, and others); animations of the music circle, the island and the settings panel; circles reacting to her own voice while she speaks; a window or area screenshot instead of the whole screen; shorter spoken answers (screen descriptions and "tell me about ..." take 17-45 s to speak; the user left it as is for now). X2 push-to-talk stays in any case.
+Candidates (ask the user): FIRST: ask the user what is next.  Current work: stage 42d (island look "matte"), then 42e (glass probe), 42f (look choice). Postponed: the empty taskbar thumbnail (stage 34). Stage 32 follow-ups: speed up the wave cards, 32d (search fallback). Island: settings for the island (text on/off, attachment style), a second colour for the blobs look (now one colour, like the other looks), then 19b and the rest. Also decide what the minimize button does once the island exists. tune each circles look one by one (size, position, brightness, speed, reaction to the voice; the blobs in the black theme are too bright); Stage 19b: control by the music circle (click = pause / resume through MusicController, name and artist on hover); more options in the settings panel (wake word on / off, voice, and others); animations of the music circle, the island and the settings panel; circles reacting to her own voice while she speaks; a window or area screenshot instead of the whole screen; shorter spoken answers (screen descriptions and "tell me about ..." take 17-45 s to speak; the user left it as is for now). X2 push-to-talk stays in any case.
