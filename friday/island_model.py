@@ -24,6 +24,7 @@ from friday.island_logic import (
     text_color_for,
     visible_lines_height,
     wave_params,
+    with_alpha,
 )
 from friday.eye_emotions import EyeEmotionEngine, compose_eye_expression
 from friday.eye_gaze import EyeGaze
@@ -233,6 +234,11 @@ class IslandModel:
         return self._body
 
     @property
+    def body_fill(self) -> str:
+        """Body colour with the island transparency applied, '#aarrggbb'."""
+        return with_alpha(self._body, self.body_opacity)
+
+    @property
     def text_color(self) -> str:
         return self._text_color
 
@@ -251,7 +257,7 @@ class IslandModel:
         return build_markup(self.visible_text, self._spans, self._now, self._fade_color)
 
     def _fade_color(self, alpha: float) -> str:
-        return mix_hex(self._body, self._text_color, alpha)
+        return with_alpha(self._text_color, alpha)
 
     @property
     def look(self) -> str:

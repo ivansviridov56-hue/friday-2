@@ -16,7 +16,7 @@ Item {
         layer.samples: 4
 
         ShapePath {
-            fillColor: backend.bodyColor
+            fillColor: backend.bodyFill
             strokeColor: "transparent"
             PathPolyline { path: backend.outline }
         }

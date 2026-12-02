@@ -331,6 +331,10 @@ class IslandBackend(QObject):
         return self._model.body_color
 
     @Property(str, notify=changed)
+    def bodyFill(self) -> str:  # noqa: N802
+        return self._model.body_fill
+
+    @Property(str, notify=changed)
     def textColor(self) -> str:  # noqa: N802
         return self._model.text_color
 

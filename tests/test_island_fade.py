@@ -1,4 +1,5 @@
-from friday.island_model import IslandModel, mix_hex
+from friday.island_logic import with_alpha
+from friday.island_model import IslandModel
 from friday.word_fade import FADE_SECONDS, fade_alpha
 
 LINE_H = 17.0
@@ -16,14 +17,14 @@ def make() -> IslandModel:
 
 
 def colour(m: IslandModel, alpha: float) -> str:
-    return mix_hex(m.body_color, m.text_color, alpha)
+    return with_alpha(m.text_color, alpha)
 
 
 def test_markup_is_empty_before_any_word():
     assert make().markup == ""
 
 
-def test_a_new_word_starts_in_the_body_colour():
+def test_a_new_word_starts_invisible():
     m = make()
     m.reveal_chunk(0, 13, 100.0, 0.0)
     m.tick(0.01, 50.0)

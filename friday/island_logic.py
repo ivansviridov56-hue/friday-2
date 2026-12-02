@@ -111,6 +111,12 @@ def text_color_for(theme: str) -> str:
     return TEXT_COLORS.get(theme, TEXT_COLORS[DEFAULT_THEME])
 
 
+def with_alpha(color: str, opacity: float) -> str:
+    """'#rrggbb' plus opacity 0..1 -> Qt '#aarrggbb'."""
+    value = min(max(float(opacity), 0.0), 1.0)
+    return f"#{round(value * 255):02x}{color.lstrip('#')[:6]}"
+
+
 MAX_TEXT_CHARS = 160
 
 
