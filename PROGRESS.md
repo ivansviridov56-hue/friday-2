@@ -1169,7 +1169,7 @@
   - Tests: `tests/test_eye_geometry.py`, `tests/test_eye_catalog.py`, `tests/test_eye_sleep.py`, `tests/test_eye_emotions.py`, `tests/test_island_eye_emotions.py`, plus updates to `test_island_gaze_model.py`, `test_island_groove_model.py`, `test_island_look_model.py`, `test_island_process.py`, `test_island_bridge.py`.
   - Checked live with `python -m friday.island_quick` and `python -m friday.voice`: smooth startup/state transitions, drowsy/sleep and smooth wake-up, instant cursor pickup during idle animations, live listening mic response, speaking chunk rhythm & end smile, and 165 Hz smoothness.
 
-## Stage 42: island transparency (a/b/c done on try-a, checked live, 1996 tests)
+## Stage 42: island transparency (a-d done on try-a, checked live, 2008 tests)
 Plan: an own transparency slider for the island, kept per theme like the window one. Three looks to
 compare: "tint" (42c, done), "matte" (42d), "glass" (42e, a probe first). 42f: a choice of the look in
 the settings if more than one stays. Branch `try-a` is the first attempt of an A/B comparison; `try-b`
@@ -1194,6 +1194,18 @@ is built later from a clean `main` with the same requirements (see HANDOFF.md).
 - Open: "matte" (42d), the "glass" probe (42e: Windows acrylic would have to be clipped to the wavy
   notch shape, the island window has a fixed size and the shape changes 165 times a second), look choice (42f).
 
+- 42d-1 (commit 1e2dfff, logic): `friday/island_matte.py` (pure: `VIEWS` = tint / matte, `EDGE_LOOKS` = gradient / rim / both,
+  `lighten`, `body_stops`, `rim_color`, constants `LIGHTEN_BOTTOM` 0.10 and `RIM_ALPHA` 0.22, env names
+  `FRIDAY_ISLAND_VIEW` / `FRIDAY_ISLAND_EDGE`); `IslandModel.set_view`, `body_top`, `body_bottom`, `rim_color`
+  (`body_fill` is unchanged). Tests: `tests/test_island_matte.py`, `tests/test_island_matte_model.py` (2008 tests).
+- 42d-2 (view "matte", checked live): `island_quick.py` reads the two env variables at start and exposes
+  `bodyTop`, `bodyBottom`, `rimColor`; `island.qml` fills the body with a vertical `LinearGradient` (equal stops in "tint",
+  so nothing changes there) and draws a wide soft rim (3.5 px) under the thin light line. The view is switched only by
+  env variables for now (restart needed); the choice in the settings is 42f. The user: all three edge looks are fine,
+  constants may be tuned later.
+- Open: noise for "matte" (42d-3: a probe first, whether `ShapePath.fillItem` works with `GeometryRenderer`; the user
+  wants noise as a switchable option), the "glass" probe (42e), look choice in the settings (42f).
+
 
 ## Next
-Candidates (ask the user): FIRST: ask the user what is next.  Current work: stage 42d (island look "matte"), then 42e (glass probe), 42f (look choice). Postponed: the empty taskbar thumbnail (stage 34). Stage 32 follow-ups: speed up the wave cards, 32d (search fallback). Island: settings for the island (text on/off, attachment style), a second colour for the blobs look (now one colour, like the other looks), then 19b and the rest. Also decide what the minimize button does once the island exists. tune each circles look one by one (size, position, brightness, speed, reaction to the voice; the blobs in the black theme are too bright); Stage 19b: control by the music circle (click = pause / resume through MusicController, name and artist on hover); more options in the settings panel (wake word on / off, voice, and others); animations of the music circle, the island and the settings panel; circles reacting to her own voice while she speaks; a window or area screenshot instead of the whole screen; shorter spoken answers (screen descriptions and "tell me about ..." take 17-45 s to speak; the user left it as is for now). X2 push-to-talk stays in any case.
+Candidates (ask the user): FIRST: ask the user what is next.  Current work: stage 42d-3 (matte noise probe, switchable), then 42e (glass probe), 42f (look choice in the settings). Postponed: the empty taskbar thumbnail (stage 34). Stage 32 follow-ups: speed up the wave cards, 32d (search fallback). Island: settings for the island (text on/off, attachment style), a second colour for the blobs look (now one colour, like the other looks), then 19b and the rest. Also decide what the minimize button does once the island exists. tune each circles look one by one (size, position, brightness, speed, reaction to the voice; the blobs in the black theme are too bright); Stage 19b: control by the music circle (click = pause / resume through MusicController, name and artist on hover); more options in the settings panel (wake word on / off, voice, and others); animations of the music circle, the island and the settings panel; circles reacting to her own voice while she speaks; a window or area screenshot instead of the whole screen; shorter spoken answers (screen descriptions and "tell me about ..." take 17-45 s to speak; the user left it as is for now). X2 push-to-talk stays in any case.

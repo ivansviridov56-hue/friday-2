@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 1996 passed on try-a, 1963 on main).
+2. Ask the user to run `pytest` and paste the result (expect 2008 passed on try-a, 1963 on main).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -79,6 +79,7 @@ Stage 42a-42c done on branch `try-a` (checked live, 1996 tests): island transpar
 (default 0 %, saved in `data/settings.json` as `island_transparency`), live preview on drag, view "tint" (the
 body colour gets an alpha, eyes, text and edge line stay opaque, words fade in by text alpha). Commits 2dc1b12,
 c79bc16, 388ac2d. Next: 42d "matte", 42e "glass" probe, 42f look choice. `try-b` is not started yet.
+Stage 42d done on `try-a` (checked live, 2008 tests): island view "matte" (soft gradient to a lighter bottom edge and a soft light rim, each switchable: `FRIDAY_ISLAND_VIEW=matte`, `FRIDAY_ISLAND_EDGE=gradient|rim|both`, default view `tint`; restart needed). Files: friday/island_matte.py, island_model.py, island_quick.py, ui/island.qml. Next: 42d-3 noise (switchable, probe first), 42e glass probe, 42f look choice in the settings.
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
@@ -222,4 +223,5 @@ c79bc16, 388ac2d. Next: 42d "matte", 42e "glass" probe, 42f look choice. `try-b`
 - Island music-reactive eyes (39, user): active only in `idle` while collapsed, combine cleanly with Stage 38 cursor gaze, and calm down smoothly in ~0.5 s on pause; `eye_music` ("Глаза под музыку": Выкл / Грув / Кивок / Качание / Пританцовка, default `off`) turns on `YandexAudioWatcher` for `eyes` even when `island_edge` is `wave`; when `eye_music` != `off`, a conditional `eye_bass` setting ("Эффект баса": Выкл / Пульс / Подмиг / Пружинка / Вайб, default `off`) appears in Settings and layers cleanly on top of any of the four dance styles.
 - Island music sensitivity sliders (40, user): two separate sliders (`eye_sensitivity` "Чувствительность танца" and `edge_sensitivity` "Чувствительность кромки") scaling motion amplitude across 0-100 % (0 % = 0x freeze, 50 % = 1.0x default, 100 % = 2.0x with a 0.25 minimum eye height clamp and safe bottom padding in `island_quick.py`); each slider is shown only when its feature is active (`eye_music` != off / `island_edge` != wave), previews live on drag via 1-in-flight queue, and saves to `data/settings.json` on release.
 - Expressive island eyes (41): data-driven declarative emotion catalog (`eye_catalog.py` + `eye_presets_*.py` with `register_emotion`) + pure polygon geometry (`eye_geometry.py`) + smooth cross-fading choreography engine (`eye_emotions.py`, `eye_blink.py`, `eye_compose.py`, `eye_sleep.py` with `try-a` sleep cycle ported in), keeping `dot` / `equalizer` / `blobs` untouched and layering cleanly with Stage 38 cursor gaze and Stage 39/40 music groove.
-- Island transparency (42, user): variant A, done as an A/B comparison across chats (`try-a` first, `try-b` later from a clean `main` with the same requirements: an own slider per theme like the window one, live preview on drag, save on release, several looks to compare). Looks: "tint" (alpha of the body colour, no blur), "matte" (semi-transparent body with a soft light edge and light noise, no real blur), "glass" (real Windows blur clipped to the wavy notch shape; risky, a standalone probe first, wired in only if it works). Every theme starts at 0 % so the island looks as before until the slider is touched (Claude's choice, accepted by the user). Alpha words (42c, forced by the see-through body): a word fades in by the alpha of the text colour.
+- Island transparency (42, user): variant A, done as an A/B comparison across chats (`try-a` first, `try-b` later from a clean `main` with the same requirements: an own slider per theme like the window one, live preview on drag, save on release, several looks to compare). Looks: "tint" (alpha of the body colour, no blur), "matte" (semi-transparent body with a soft light edge and light noise, no real blur), "glass" (real Windows blur clipped to the wavy notch shape; risky, a standalone probe first, wired in only if it works). Every theme starts at 0 % so the island looks as before until the slider is touched (Claude's choice, accepted by the user). Alpha words (42c, forced by the see-through body): a word fades in by the alpha of the text colour. 
+42d (user): the matte edge has three switchable variants (gradient, rim, both) and the noise will be a separate switchable option; until 42f the look is chosen by env variables.
