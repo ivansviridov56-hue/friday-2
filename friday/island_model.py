@@ -26,6 +26,14 @@ from friday.island_logic import (
     wave_params,
     with_alpha,
 )
+from friday.island_matte import (
+    DEFAULT_EDGE_LOOK,
+    DEFAULT_VIEW,
+    body_stops,
+    edge_look_or_default,
+    rim_color,
+    view_or_default,
+)
 from friday.eye_emotions import EyeEmotionEngine, compose_eye_expression
 from friday.eye_gaze import EyeGaze
 from friday.eye_geometry import EyeExpression, Point
@@ -104,6 +112,9 @@ def mix_hex(a: str, b: str, t: float) -> str:
 
 
 class IslandModel:
+    _view: str = DEFAULT_VIEW
+    _edge_look: str = DEFAULT_EDGE_LOOK
+
     def __init__(
         self,
         measure: Measure,
@@ -237,6 +248,22 @@ class IslandModel:
     def body_fill(self) -> str:
         """Body colour with the island transparency applied, '#aarrggbb'."""
         return with_alpha(self._body, self.body_opacity)
+
+    def set_view(self, view: object, edge_look: object = None) -> None:
+        self._view = view_or_default(view)
+        self._edge_look = edge_look_or_default(edge_look)
+
+    @property
+    def body_top(self) -> str:
+        return body_stops(self._body, self.body_opacity, self._view, self._edge_look)[0]
+
+    @property
+    def body_bottom(self) -> str:
+        return body_stops(self._body, self.body_opacity, self._view, self._edge_look)[1]
+
+    @property
+    def rim_color(self) -> str:
+        return rim_color(self._view, self._edge_look)
 
     @property
     def text_color(self) -> str:
