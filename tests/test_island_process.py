@@ -263,3 +263,13 @@ def test_set_mic_level_writes_line_and_ignores_bad_values():
     for bad in (True, None, "0.5", float("nan"), float("inf")):
         island.set_mic_level(bad)  # type: ignore[arg-type]
     assert proc.stdin.lines == ["level 0.457\n", "level 0.000\n", "level 1.000\n"]
+
+
+def test_set_island_transparency_writes_line_and_ignores_bad_values():
+    proc = FakeProc()
+    island = make(proc)
+    island.start()
+    island.set_island_transparency(40)
+    for bad in (-1, 101, True, None, "50", float("nan")):
+        island.set_island_transparency(bad)  # type: ignore[arg-type]
+    assert proc.stdin.lines == ["islandtr 40\n"]

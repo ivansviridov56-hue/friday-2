@@ -11,6 +11,7 @@ from friday.ui_events import (
     EyeBassChanged,
     EyeSensitivityChanged,
     EdgeSensitivityChanged,
+    IslandTransparencyChanged,
 )
 
 
@@ -29,6 +30,7 @@ class FakeIsland:
         self.eye_basses: list[str] = []
         self.eye_sensitivities: list[int] = []
         self.edge_sensitivities: list[int] = []
+        self.island_transparencies: list[int] = []
         self.mic_levels: list[float] = []
 
     def set_mic_level(self, level: float) -> None:
@@ -39,6 +41,9 @@ class FakeIsland:
 
     def set_edge_sensitivity(self, percent: int) -> None:
         self.edge_sensitivities.append(percent)
+
+    def set_island_transparency(self, percent: int) -> None:
+        self.island_transparencies.append(percent)
 
     def set_eye_bass(self, mode: str) -> None:
         self.eye_basses.append(mode)
@@ -292,3 +297,12 @@ def test_mic_level_is_forwarded():
     bus.publish(LevelChanged(0.42))
     bus.publish(LevelChanged(0.0))
     assert island.mic_levels == [0.42, 0.0]
+
+
+def test_island_transparency_is_forwarded_and_replayed_on_late_start():
+    bus, island, bridge = make()
+    bus.publish(IslandTransparencyChanged(40))
+    bridge.start()
+    assert island.island_transparencies == [40]
+    bus.publish(IslandTransparencyChanged(75))
+    assert island.island_transparencies == [40, 75]

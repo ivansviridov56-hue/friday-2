@@ -105,6 +105,10 @@ class IslandProcess:
         """Send music-edge sensitivity 0..100%. Ignored when invalid or not running."""
         self._send_percent("edgesens", percent)
 
+    def set_island_transparency(self, percent: int) -> None:
+        """Send island transparency 0..100%. Ignored when invalid or not running."""
+        self._send_percent("islandtr", percent)
+
     def set_mic_level(self, level: float) -> None:
         """Send normalized microphone loudness 0..1 to the island."""
         if isinstance(level, bool) or not isinstance(level, (int, float)):

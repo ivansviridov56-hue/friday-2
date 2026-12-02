@@ -61,6 +61,11 @@ from friday.island_edges import (
 from friday.music_spectrum import SpectrumFrame
 from friday.text_reveal import progress_at, reveal_end
 from friday.word_fade import Span, add_span, build_markup, live_spans
+from friday.island_transparency import (
+    DEFAULT_PERCENT as DEFAULT_ISLAND_TRANSPARENCY,
+    opacity_for,
+)
+from friday.transparency import parse_percent
 
 Measure = Callable[[str], tuple[float, float]]
 
@@ -150,6 +155,7 @@ class IslandModel:
         self._groove = EyeGroove()
         self._edge = DEFAULT_EDGE
         self._edge_sensitivity = DEFAULT_EDGE_SENSITIVITY
+        self._transparency = DEFAULT_ISLAND_TRANSPARENCY
         self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
         self._spectrum = self._target_spectrum
         self._eq_blend = 0.0
@@ -302,6 +308,15 @@ class IslandModel:
         return edge_scale(self._edge_sensitivity)
 
     @property
+    def transparency(self) -> int:
+        return self._transparency
+
+    @property
+    def body_opacity(self) -> float:
+        """Opacity 0.0..1.0 of the island body for the current transparency."""
+        return opacity_for(self._transparency)
+
+    @property
     def spectrum(self) -> SpectrumFrame:
         return self._spectrum
 
@@ -382,6 +397,10 @@ class IslandModel:
 
     def set_edge_sensitivity(self, percent: object) -> None:
         self._edge_sensitivity = edge_sensitivity_or_default(percent)
+
+    def set_transparency(self, percent: object) -> None:
+        value = parse_percent(percent)
+        self._transparency = DEFAULT_ISLAND_TRANSPARENCY if value is None else value
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._target_spectrum = frame

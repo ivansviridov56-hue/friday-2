@@ -191,6 +191,9 @@ class IslandBackend(QObject):
     def set_edge_sensitivity(self, percent: int) -> None:
         self._model.set_edge_sensitivity(percent)
 
+    def set_island_transparency(self, percent: int) -> None:
+        self._model.set_transparency(percent)
+
     def set_mic_level(self, level: float) -> None:
         self._model.set_mic_level(level)
 
@@ -348,6 +351,7 @@ class _Commands(QObject):
     eye_bass = Signal(str)
     eye_sensitivity = Signal(int)
     edge_sensitivity = Signal(int)
+    island_transparency = Signal(int)
     mic_level = Signal(float)
     spectrum = Signal(object)
     text = Signal(str)
@@ -399,6 +403,13 @@ def _read_stdin(commands: _Commands) -> None:
                     else commands.edge_sensitivity
                 )
                 signal_.emit(percent)
+        elif name == "islandtr" and arg:
+            try:
+                percent = parse_percent(int(arg))
+            except ValueError:
+                percent = None
+            if percent is not None:
+                commands.island_transparency.emit(percent)
         elif name == "eq" and arg:
             frame = parse_spectrum_line(arg)
             if frame is not None:
@@ -494,6 +505,7 @@ def main() -> None:
     commands.eye_bass.connect(backend.set_eye_bass)
     commands.eye_sensitivity.connect(backend.set_eye_sensitivity)
     commands.edge_sensitivity.connect(backend.set_edge_sensitivity)
+    commands.island_transparency.connect(backend.set_island_transparency)
     commands.mic_level.connect(backend.set_mic_level)
     commands.spectrum.connect(backend.set_spectrum)
     commands.text.connect(backend.show_text)

@@ -494,6 +494,13 @@ function renderSettings() {
     "eye-sensitivity-value",
     settingsData.eye_sensitivity
   );
+  const islandPercents = settingsData.island_percents || {};
+  const islandPercent = islandPercents[settingsData.current.theme];
+  updateSensitivityControl(
+    "island-transparency",
+    "island-transparency-value",
+    islandPercent === undefined ? 0 : islandPercent
+  );
 }
 
 async function openSettings() {
@@ -615,3 +622,19 @@ bindSensitivitySlider(
   "eye_sensitivity",
   "set_eye_sensitivity"
 );
+bindSensitivitySlider(
+  "island-transparency",
+  "island-transparency-value",
+  "island_transparency",
+  "set_island_transparency"
+);
+// Keep the per-theme island values in the page data in step with the slider.
+const islandSlider = document.getElementById("island-transparency");
+if (islandSlider) {
+  islandSlider.addEventListener("input", () => {
+    if (settingsData && settingsData.island_percents) {
+      settingsData.island_percents[settingsData.current.theme] =
+        clampPercent(islandSlider.value, 0);
+    }
+  });
+}
