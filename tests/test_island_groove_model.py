@@ -22,8 +22,8 @@ def _silent() -> SpectrumFrame:
     return SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
 
 
-def _make_model(eye_music: str = "groove") -> IslandModel:
-    model = IslandModel(_measure, 18.0)
+def _make_model(eye_music: str = "groove", eye_seed: int | None = 1) -> IslandModel:
+    model = IslandModel(_measure, 18.0, eye_seed=eye_seed)
     model.set_look("eyes")
     model.set_eye_music(eye_music)
     return model
@@ -117,8 +117,8 @@ def test_eyes_combine_cursor_gaze_and_music_groove():
     "state", ["listening", "thinking", "speaking", "loading", "error"]
 )
 def test_non_idle_states_stop_groove_and_zero_angle(state):
-    grooved = _make_model(eye_music="groove")
-    control = _make_model(eye_music="off")
+    grooved = _make_model(eye_music="groove", eye_seed=1)
+    control = _make_model(eye_music="off", eye_seed=1)
     grooved.set_spectrum(_loud())
 
     now = _advance(grooved, 0.8)
@@ -129,7 +129,7 @@ def test_non_idle_states_stop_groove_and_zero_angle(state):
     _advance(grooved, 0.6, start=now)
     _advance(control, 0.6, start=now)
 
-    assert grooved.icon_angle == 0.0
+    assert grooved.icon_angle == pytest.approx(control.icon_angle, abs=1e-4)
     for a, b in zip(grooved.icon_shapes, control.icon_shapes):
         assert a == pytest.approx(b, abs=1e-4)
 

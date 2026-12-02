@@ -251,3 +251,15 @@ def test_set_sensitivities_write_lines_and_ignore_bad_values():
         island.set_eye_sensitivity(bad)  # type: ignore[arg-type]
         island.set_edge_sensitivity(bad)  # type: ignore[arg-type]
     assert proc.stdin.lines == ["eyesens 75\n", "edgesens 25\n"]
+
+
+def test_set_mic_level_writes_line_and_ignores_bad_values():
+    proc = FakeProc()
+    island = make(proc)
+    island.start()
+    island.set_mic_level(0.4567)
+    island.set_mic_level(-0.5)
+    island.set_mic_level(2.5)
+    for bad in (True, None, "0.5", float("nan"), float("inf")):
+        island.set_mic_level(bad)  # type: ignore[arg-type]
+    assert proc.stdin.lines == ["level 0.457\n", "level 0.000\n", "level 1.000\n"]

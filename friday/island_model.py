@@ -25,7 +25,9 @@ from friday.island_logic import (
     visible_lines_height,
     wave_params,
 )
+from friday.eye_emotions import EyeEmotionEngine, compose_eye_expression
 from friday.eye_gaze import EyeGaze
+from friday.eye_geometry import EyeExpression, Point
 from friday.eye_groove import (
     DEFAULT_EYE_BASS,
     DEFAULT_EYE_MUSIC,
@@ -36,9 +38,9 @@ from friday.eye_groove import (
 )
 from friday.island_looks import (
     DEFAULT_LOOK,
-    ICON_BLEND_SECONDS,
     Shape,
-    blend_shapes,
+    eye_polygons_from_expression,
+    eye_shapes_from_expression,
     look_or_default,
     look_shapes,
 )
@@ -95,7 +97,13 @@ def mix_hex(a: str, b: str, t: float) -> str:
 
 
 class IslandModel:
-    def __init__(self, measure: Measure, line_height: float) -> None:
+    def __init__(
+        self,
+        measure: Measure,
+        line_height: float,
+        *,
+        eye_seed: int | None = None,
+    ) -> None:
         if line_height <= 0:
             raise ValueError("line_height must be positive")
         self._measure = measure
@@ -131,10 +139,10 @@ class IslandModel:
         self._now = 0.0
         self._look = DEFAULT_LOOK
         self._icon_t = 0.0
-        self._icon_from: list[Shape] | None = None
-        self._icon_k = 1.0
-        self._angle_from = 0.0
+        self._emotions = EyeEmotionEngine(seed=eye_seed)
         self._gaze = EyeGaze()
+        self._last_gaze_move = 0
+        self._eye_expr_cache: EyeExpression | None = None
         self._eye_music = DEFAULT_EYE_MUSIC
         self._eye_bass = DEFAULT_EYE_BASS
         self._groove = EyeGroove()
@@ -188,11 +196,26 @@ class IslandModel:
     def _base_dot_color(self) -> str:
         return mix_hex(self._color_from, self._color_to, smoothstep(self._color_t))
 
+    def _composed_eye_expression(self) -> EyeExpression:
+        if self._eye_expr_cache is not None:
+            return self._eye_expr_cache
+        groove = self._groove.pose if self._state == "idle" else GroovePose()
+        expr = compose_eye_expression(
+            self._emotions.expression,
+            self._state,
+            self.pulse,
+            self._gaze.offset,
+            groove,
+            allow_gaze=self._emotions.allow_gaze,
+        )
+        self._eye_expr_cache = expr
+        return expr
+
     @property
     def dot_color(self) -> str:
         base = self._base_dot_color()
-        if self._look == "eyes" and self._state == "idle":
-            flash = self._groove.pose.flash
+        if self._look == "eyes":
+            flash = self._composed_eye_expression().flash
             if flash > 0.0:
                 return mix_hex(base, "#ffffff", min(max(flash, 0.0), 1.0))
         return base
@@ -242,25 +265,23 @@ class IslandModel:
     def icon_angle(self) -> float:
         if self._look != "eyes":
             return 0.0
-        target = self._groove.pose.angle if self._state == "idle" else 0.0
-        if self._icon_from is not None and self._icon_k < 1.0:
-            return _lerp(self._angle_from, target, smoothstep(self._icon_k))
-        return target
+        return self._composed_eye_expression().head_angle
 
     @property
     def icon_shapes(self) -> list[Shape]:
-        groove = self._groove.pose if self._state == "idle" else GroovePose()
-        shapes = look_shapes(
-            self._look,
-            self._state,
-            self._icon_t,
-            self.pulse,
-            self._gaze.offset,
-            groove,
-        )
-        if self._icon_from is not None and self._icon_k < 1.0:
-            return blend_shapes(self._icon_from, shapes, smoothstep(self._icon_k))
-        return shapes
+        if self._look == "eyes":
+            return eye_shapes_from_expression(self._composed_eye_expression())
+        return look_shapes(self._look, self._state, self._icon_t, self.pulse)
+
+    @property
+    def eye_outlines(self) -> tuple[list[Point], list[Point]]:
+        if self._look != "eyes":
+            return [], []
+        return eye_polygons_from_expression(self._composed_eye_expression())
+
+    @property
+    def active_emotion(self) -> str | None:
+        return self._emotions.active_emotion if self._look == "eyes" else None
 
     @property
     def edge(self) -> str:
@@ -289,9 +310,6 @@ class IslandModel:
     # ---- commands ----
     def set_state(self, state: str) -> None:
         if state != self._state and self._look == "eyes":
-            self._icon_from = self.icon_shapes
-            self._angle_from = self.icon_angle
-            self._icon_k = 0.0
             if state != "idle":
                 self._groove.reset()
         was_pulsing = self._state in PULSING
@@ -299,8 +317,10 @@ class IslandModel:
         self._color_to = color_for(state, self._theme, self._accent)
         self._color_t = 0.0
         self._state = state
+        self._emotions.set_state(state)
         if state in PULSING and not was_pulsing:
             self._pulse_t = 0.0
+        self._eye_expr_cache = None
 
     def set_theme(self, theme: str) -> None:
         self._theme = theme
@@ -319,20 +339,27 @@ class IslandModel:
             self._look = new_look
             self._gaze.reset()
             self._groove.reset()
-            self._icon_from = None
-            self._angle_from = 0.0
-            self._icon_k = 1.0
+            self._emotions.reset()
+            self._emotions.set_state(self._state)
+        self._eye_expr_cache = None
+
+    def set_mic_level(self, level: float) -> None:
+        self._emotions.set_mic_level(level)
+        self._eye_expr_cache = None
 
     def set_eye_music(self, name: str) -> None:
         self._eye_music = eye_music_or_default(name)
         self._groove.set_style(self._eye_music)
+        self._eye_expr_cache = None
 
     def set_eye_bass(self, name: str) -> None:
         self._eye_bass = eye_bass_or_default(name)
         self._groove.set_mode(self._eye_bass)
+        self._eye_expr_cache = None
 
     def set_eye_sensitivity(self, percent: object) -> None:
         self._groove.set_sensitivity(percent)
+        self._eye_expr_cache = None
 
     def set_cursor(
         self,
@@ -342,6 +369,7 @@ class IslandModel:
         origin_y: float,
     ) -> None:
         self._gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
+        self._eye_expr_cache = None
 
     def set_edge(self, name: str) -> None:
         self._edge = edge_or_default(name)
@@ -351,6 +379,7 @@ class IslandModel:
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._target_spectrum = frame
+        self._eye_expr_cache = None
 
     def show_text(self, text: str) -> None:
         self._spans = []
@@ -362,9 +391,11 @@ class IslandModel:
         self._open_lines_h = self._target_lines_h
         self._scroll = self._target_scroll
         self._expand_target = 1.0
+        self._eye_expr_cache = None
 
     def clear_text(self) -> None:
         self._expand_target = 0.0
+        self._eye_expr_cache = None
 
     def start_reveal(self, text: str) -> None:
         self._spans = []
@@ -381,6 +412,7 @@ class IslandModel:
         self._scroll = 0.0
         self._target_scroll = 0.0
         self._expand_target = 1.0
+        self._eye_expr_cache = None
 
     def reveal_chunk(self, start: int, end: int, seconds: float, now: float) -> None:
         self._now = now
@@ -391,6 +423,8 @@ class IslandModel:
         self._base = max(self._base, min(start, len(self._text)))
         self._active = (start, end, seconds, now)
         self._update_reveal(now)
+        self._emotions.on_speech_chunk(seconds)
+        self._eye_expr_cache = None
 
     def finish_reveal(self) -> None:
         if not self._reveal:
@@ -399,8 +433,12 @@ class IslandModel:
         self._active = None
         self._spans = add_span(self._spans, self._shown, len(self._text), self._now)
         self._shown = len(self._text)
+        if self._look == "eyes":
+            self._emotions.trigger_event("speaking_done")
+        self._eye_expr_cache = None
 
     def tick(self, dt: float, now: float) -> None:
+        self._eye_expr_cache = None
         dt = min(max(dt, 0.0), MAX_TICK)
         self._now = now
         self._wave = ease_params(
@@ -426,8 +464,6 @@ class IslandModel:
         self._eq_phase += dt * (EQ_PHASE_BASE + EQ_PHASE_ENERGY * self._spectrum.energy)
         self._pulse_t += dt
         self._icon_t += dt
-        if self._icon_k < 1.0:
-            self._icon_k = min(1.0, self._icon_k + dt / ICON_BLEND_SECONDS)
         self._color_t = min(1.0, self._color_t + dt / COLOR_SECONDS)
         self._step_expand(dt)
         self._update_reveal(now)
@@ -441,7 +477,26 @@ class IslandModel:
             self._scroll, self._target_scroll, dt, SCROLL_EASE_RATE
         )
         self._gaze.tick(dt, now, active=self._gaze_active())
+        move_seq = self._gaze.move_count
+        if move_seq != self._last_gaze_move:
+            self._last_gaze_move = move_seq
+            if self._gaze_active():
+                self._emotions.interrupt_idle()
         self._groove.tick(dt, self._spectrum, active=self._groove_active())
+        gaze_active = self._gaze_active() and (
+            abs(self._gaze.offset[0]) > 0.02 or abs(self._gaze.offset[1]) > 0.02
+        )
+        music_active = self._groove_active() and (
+            self._target_spectrum.active or self._groove.blend > 0.05
+        )
+        expanded = self._expand > 0.05 or self._expand_target > 0.0
+        self._emotions.tick(
+            dt,
+            now,
+            gaze_active=gaze_active,
+            music_active=music_active,
+            expanded=expanded,
+        )
 
     # ---- inside ----
     def _gaze_active(self) -> bool:

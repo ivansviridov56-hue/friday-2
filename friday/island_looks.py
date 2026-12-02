@@ -10,6 +10,12 @@ from __future__ import annotations
 import math
 from typing import Callable
 
+from friday.eye_geometry import (
+    EyeExpression,
+    Point,
+    expression_to_shapes,
+    eye_outlines,
+)
 from friday.eye_groove import GroovePose
 
 Shape = tuple[float, float, float, float, float]
@@ -159,6 +165,18 @@ def _eyes(
     ]
 
 
+def eye_shapes_from_expression(expr: EyeExpression) -> list[Shape]:
+    """Convert an expressive `EyeExpression` into 2 bounding shapes."""
+    return expression_to_shapes(expr, EYE_W, EYE_HEIGHT_DEFAULT, EYE_GAP)
+
+
+def eye_polygons_from_expression(
+    expr: EyeExpression,
+) -> tuple[list[Point], list[Point]]:
+    """Convert an expressive `EyeExpression` into closed left/right polygons."""
+    return eye_outlines(expr, EYE_W, EYE_HEIGHT_DEFAULT, EYE_GAP)
+
+
 def _bar_level(state: str, t: float, i: int) -> float:
     base, swing = BAR_LEVEL.get(state, BAR_LEVEL_DEFAULT)
     if state in TRAVELLING:
@@ -225,9 +243,12 @@ def look_shapes(
     pulse: float = 0.0,
     gaze: tuple[float, float] = (0.0, 0.0),
     groove: GroovePose = GroovePose(),
+    expression: EyeExpression | None = None,
 ) -> list[Shape]:
     """The shapes of `look` for `state` at time `t` (seconds); pulse is 0..1."""
     if look == "eyes":
+        if expression is not None:
+            return eye_shapes_from_expression(expression)
         return _eyes(state, t, pulse, gaze, groove)
     function = _LOOK_FUNCTIONS.get(look)
     if function is None:

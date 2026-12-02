@@ -63,6 +63,8 @@ ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
 FPS_LOG = ROOT / "data" / "island_fps.txt"
 WINDOW_W = EXP_W + 2 * FLARE
+EYE_BOX_W = 96
+EYE_BOX_H = 56
 DOT_LEFT = 22  # dot position (from the body's left edge) when expanded
 FONT_PX = 13
 FONT_FAMILIES = ["Rubik", "Segoe UI", "sans-serif"]
@@ -104,6 +106,8 @@ class IslandBackend(QObject):
         self._icon: list[float] = []
         self._icon_n = 0
         self._origin: tuple[float, float] | None = None
+        self._eye_left: list[QPointF] = []
+        self._eye_right: list[QPointF] = []
         self._publish()
 
     def set_origin(self, x: float, y: float) -> None:
@@ -128,11 +132,24 @@ class IslandBackend(QObject):
         )
         self._outline = [QPointF(x, y) for x, y in out]
         self._line = [QPointF(x, y) for x, y in line]
-        shapes = m.icon_shapes
-        self._icon = [v for shape in shapes for v in shape]
-        if len(shapes) != self._icon_n:
-            self._icon_n = len(shapes)
-            self.iconCountChanged.emit()
+        if m.look == "eyes":
+            left_pts, right_pts = m.eye_outlines
+            cx = EYE_BOX_W / 2.0
+            cy = EYE_BOX_H / 2.0
+            self._eye_left = [QPointF(cx + x, cy + y) for x, y in left_pts]
+            self._eye_right = [QPointF(cx + x, cy + y) for x, y in right_pts]
+            self._icon = []
+            if self._icon_n != 0:
+                self._icon_n = 0
+                self.iconCountChanged.emit()
+        else:
+            self._eye_left = []
+            self._eye_right = []
+            shapes = m.icon_shapes
+            self._icon = [v for shape in shapes for v in shape]
+            if len(shapes) != self._icon_n:
+                self._icon_n = len(shapes)
+                self.iconCountChanged.emit()
         self.changed.emit()
 
     # ---- called by the page ----
@@ -173,6 +190,9 @@ class IslandBackend(QObject):
 
     def set_edge_sensitivity(self, percent: int) -> None:
         self._model.set_edge_sensitivity(percent)
+
+    def set_mic_level(self, level: float) -> None:
+        self._model.set_mic_level(level)
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._model.set_spectrum(frame)
@@ -275,6 +295,26 @@ class IslandBackend(QObject):
     def iconAngle(self) -> float:  # noqa: N802
         return self._model.icon_angle
 
+    @Property(bool, notify=changed)
+    def isEyes(self) -> bool:  # noqa: N802
+        return self._model.look == "eyes"
+
+    @Property(int, constant=True)
+    def eyeBoxW(self) -> int:  # noqa: N802
+        return EYE_BOX_W
+
+    @Property(int, constant=True)
+    def eyeBoxH(self) -> int:  # noqa: N802
+        return EYE_BOX_H
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def eyeLeft(self) -> list:  # noqa: N802
+        return self._eye_left
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def eyeRight(self) -> list:  # noqa: N802
+        return self._eye_right
+
     @Property(str, notify=changed)
     def markup(self) -> str:
         return self._model.markup
@@ -308,6 +348,7 @@ class _Commands(QObject):
     eye_bass = Signal(str)
     eye_sensitivity = Signal(int)
     edge_sensitivity = Signal(int)
+    mic_level = Signal(float)
     spectrum = Signal(object)
     text = Signal(str)
     clear = Signal()
@@ -362,6 +403,13 @@ def _read_stdin(commands: _Commands) -> None:
             frame = parse_spectrum_line(arg)
             if frame is not None:
                 commands.spectrum.emit(frame)
+        elif name == "level" and arg:
+            try:
+                level = float(arg)
+            except ValueError:
+                level = None
+            if level is not None and math.isfinite(level):
+                commands.mic_level.emit(min(max(level, 0.0), 1.0))
         elif name in ("text", "reveal") and arg:
             text = _decode(arg)
             if text is not None:
@@ -446,6 +494,7 @@ def main() -> None:
     commands.eye_bass.connect(backend.set_eye_bass)
     commands.eye_sensitivity.connect(backend.set_eye_sensitivity)
     commands.edge_sensitivity.connect(backend.set_edge_sensitivity)
+    commands.mic_level.connect(backend.set_mic_level)
     commands.spectrum.connect(backend.set_spectrum)
     commands.text.connect(backend.show_text)
     commands.clear.connect(backend.clear_text)

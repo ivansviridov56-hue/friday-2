@@ -29,6 +29,10 @@ class FakeIsland:
         self.eye_basses: list[str] = []
         self.eye_sensitivities: list[int] = []
         self.edge_sensitivities: list[int] = []
+        self.mic_levels: list[float] = []
+
+    def set_mic_level(self, level: float) -> None:
+        self.mic_levels.append(level)
 
     def set_eye_sensitivity(self, percent: int) -> None:
         self.eye_sensitivities.append(percent)
@@ -196,7 +200,6 @@ def test_other_events_are_ignored():
     bus, island, bridge = make()
     bridge.start()
     bus.publish(MessageAdded("user", "привет"))
-    bus.publish(LevelChanged(0.5))
     assert island.states == []
 
 
@@ -281,3 +284,11 @@ def test_sensitivities_are_forwarded_and_replayed_on_late_start():
     bus.publish(EdgeSensitivityChanged(15))
     assert island.eye_sensitivities == [75, 90]
     assert island.edge_sensitivities == [30, 15]
+
+
+def test_mic_level_is_forwarded():
+    bus, island, bridge = make()
+    bridge.start()
+    bus.publish(LevelChanged(0.42))
+    bus.publish(LevelChanged(0.0))
+    assert island.mic_levels == [0.42, 0.0]

@@ -8,8 +8,8 @@ def _measure(text: str) -> tuple[float, float]:
     return (min(len(text) * 8.0, 300.0), 18.0 if text else 0.0)
 
 
-def _make_model() -> IslandModel:
-    model = IslandModel(_measure, 18.0)
+def _make_model(eye_seed: int | None = 1) -> IslandModel:
+    model = IslandModel(_measure, 18.0, eye_seed=eye_seed)
     model.set_look("eyes")
     return model
 
@@ -34,24 +34,29 @@ def test_eyes_follow_cursor_in_idle():
 
 
 def test_eyes_return_to_centre_after_five_seconds_still():
-    model = _make_model()
-    model.set_cursor(1800.0, 500.0, 960.0, 17.0)
-    now = _advance(model, 1.0, 0.0)
-    left, right = model.icon_shapes
-    assert left[0] + right[0] > 5.0
+    right_gaze = _make_model(eye_seed=1)
+    left_gaze = _make_model(eye_seed=1)
+    right_gaze.set_cursor(1800.0, 500.0, 960.0, 17.0)
+    left_gaze.set_cursor(120.0, 500.0, 960.0, 17.0)
+    now = _advance(right_gaze, 1.0, 0.0)
+    _advance(left_gaze, 1.0, 0.0)
+    r_left, r_right = right_gaze.icon_shapes
+    l_left, l_right = left_gaze.icon_shapes
+    assert r_left[0] + r_right[0] > 5.0
+    assert l_left[0] + l_right[0] < -5.0
 
-    _advance(model, IDLE_RETURN_SECONDS + 2.0, now)
-    left, right = model.icon_shapes
-    assert left[0] == pytest.approx(-right[0])
-    assert left[1] == pytest.approx(0.0)
+    _advance(right_gaze, IDLE_RETURN_SECONDS + 2.0, now)
+    _advance(left_gaze, IDLE_RETURN_SECONDS + 2.0, now)
+    for a, b in zip(right_gaze.icon_shapes, left_gaze.icon_shapes):
+        assert a == pytest.approx(b, abs=1e-4)
 
 
 @pytest.mark.parametrize(
     "state", ["listening", "thinking", "speaking", "loading", "error"]
 )
 def test_eyes_do_not_follow_cursor_outside_idle(state):
-    gazed = _make_model()
-    control = _make_model()
+    gazed = _make_model(eye_seed=1)
+    control = _make_model(eye_seed=1)
 
     gazed.set_cursor(1800.0, 500.0, 960.0, 17.0)
     now = _advance(gazed, 1.0, 0.0)

@@ -13,6 +13,9 @@ from friday.island_logic import blend_factor
 
 SOFT_RADIUS = 45.0  # px around the eye centre for smooth transition across centre
 MOVE_THRESHOLD_PX = 2.0  # ignores 1-px mouse sensor jitter
+WAKE_MOVE_THRESHOLD_PX = (
+    5.0  # deliberate cursor movement that wakes/interrupts idle emotions
+)
 IDLE_RETURN_SECONDS = 5.0
 FOLLOW_RATE = 10.0  # 1/s, how fast eyes turn toward the cursor
 RETURN_RATE = 6.0  # 1/s, how gently eyes return to centre
@@ -43,10 +46,16 @@ class EyeGaze:
         self._cursor: tuple[float, float, float, float] | None = None
         self._last_pos: tuple[float, float] | None = None
         self._last_moved_at: float | None = None
+        self._wake_pos: tuple[float, float] | None = None
+        self._move_count = 0
 
     @property
     def offset(self) -> tuple[float, float]:
         return self._gx, self._gy
+
+    @property
+    def move_count(self) -> int:
+        return self._move_count
 
     def reset(self) -> None:
         """Return immediately to neutral centre and forget previous cursor position."""
@@ -55,6 +64,7 @@ class EyeGaze:
         self._cursor = None
         self._last_pos = None
         self._last_moved_at = None
+        self._wake_pos = None
 
     def set_cursor(
         self,
@@ -79,6 +89,15 @@ class EyeGaze:
             ):
                 self._last_pos = (cx, cy)
                 self._last_moved_at = now
+
+            if self._wake_pos is None:
+                self._wake_pos = (cx, cy)
+            elif (
+                math.hypot(cx - self._wake_pos[0], cy - self._wake_pos[1])
+                >= WAKE_MOVE_THRESHOLD_PX
+            ):
+                self._wake_pos = (cx, cy)
+                self._move_count += 1
             timed_out = (
                 self._last_moved_at is None
                 or (now - self._last_moved_at) >= IDLE_RETURN_SECONDS

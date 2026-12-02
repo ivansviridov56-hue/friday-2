@@ -105,6 +105,15 @@ class IslandProcess:
         """Send music-edge sensitivity 0..100%. Ignored when invalid or not running."""
         self._send_percent("edgesens", percent)
 
+    def set_mic_level(self, level: float) -> None:
+        """Send normalized microphone loudness 0..1 to the island."""
+        if isinstance(level, bool) or not isinstance(level, (int, float)):
+            return
+        if not math.isfinite(level):
+            return
+        clamped = min(max(float(level), 0.0), 1.0)
+        self._send(f"level {clamped:.3f}\n")
+
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         """Send the current music spectrum frame to the island."""
         line = format_spectrum_line(frame)

@@ -33,50 +33,76 @@ Item {
         x: backend.dotX
         y: backend.bodyH / 2
 
-        Repeater {
-            model: backend.iconCount
+        Shape {
+            visible: backend.isEyes
+            x: -backend.eyeBoxW / 2
+            y: -backend.eyeBoxH / 2
+            width: backend.eyeBoxW
+            height: backend.eyeBoxH
+            preferredRendererType: Shape.GeometryRenderer
+            layer.enabled: true
+            layer.samples: 4
 
-            Item {
-                id: blob
-                readonly property int base: index * 5
-                readonly property real sw: backend.iconData[base + 2] || 0
-                readonly property real sh: backend.iconData[base + 3] || 0
-                width: sw
-                height: sh
-                x: (backend.iconData[base] || 0) - sw / 2
-                y: (backend.iconData[base + 1] || 0) - sh / 2
-                rotation: backend.iconAngle
+            ShapePath {
+                fillColor: backend.dotColor
+                strokeColor: "transparent"
+                PathPolyline { path: backend.eyeLeft }
+            }
+            ShapePath {
+                fillColor: backend.dotColor
+                strokeColor: "transparent"
+                PathPolyline { path: backend.eyeRight }
+            }
+        }
 
-                Rectangle {
-                    anchors.fill: parent
-                    visible: !backend.iconSoft
-                    radius: backend.iconData[blob.base + 4] || 0
-                    color: backend.dotColor
-                }
+        Item {
+            visible: !backend.isEyes
 
-                Shape {
-                    anchors.fill: parent
-                    visible: backend.iconSoft
-                    preferredRendererType: Shape.GeometryRenderer
+            Repeater {
+                model: backend.iconCount
 
-                    ShapePath {
-                        strokeColor: "transparent"
-                        startX: 0
-                        startY: 0
-                        fillGradient: RadialGradient {
-                            centerX: blob.sw / 2
-                            centerY: blob.sh / 2
-                            centerRadius: blob.sw / 2
-                            focalX: blob.sw / 2
-                            focalY: blob.sh / 2
-                            GradientStop { position: 0.0; color: Qt.alpha(backend.dotColor, 0.9) }
-                            GradientStop { position: 0.55; color: Qt.alpha(backend.dotColor, 0.35) }
-                            GradientStop { position: 1.0; color: Qt.alpha(backend.dotColor, 0.0) }
+                Item {
+                    id: blob
+                    readonly property int base: index * 5
+                    readonly property real sw: backend.iconData[base + 2] || 0
+                    readonly property real sh: backend.iconData[base + 3] || 0
+                    width: sw
+                    height: sh
+                    x: (backend.iconData[base] || 0) - sw / 2
+                    y: (backend.iconData[base + 1] || 0) - sh / 2
+                    rotation: backend.iconAngle
+
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !backend.iconSoft
+                        radius: backend.iconData[blob.base + 4] || 0
+                        color: backend.dotColor
+                    }
+
+                    Shape {
+                        anchors.fill: parent
+                        visible: backend.iconSoft
+                        preferredRendererType: Shape.GeometryRenderer
+
+                        ShapePath {
+                            strokeColor: "transparent"
+                            startX: 0
+                            startY: 0
+                            fillGradient: RadialGradient {
+                                centerX: blob.sw / 2
+                                centerY: blob.sh / 2
+                                centerRadius: blob.sw / 2
+                                focalX: blob.sw / 2
+                                focalY: blob.sh / 2
+                                GradientStop { position: 0.0; color: Qt.alpha(backend.dotColor, 0.9) }
+                                GradientStop { position: 0.55; color: Qt.alpha(backend.dotColor, 0.35) }
+                                GradientStop { position: 1.0; color: Qt.alpha(backend.dotColor, 0.0) }
+                            }
+                            PathLine { x: blob.sw; y: 0 }
+                            PathLine { x: blob.sw; y: blob.sh }
+                            PathLine { x: 0; y: blob.sh }
+                            PathLine { x: 0; y: 0 }
                         }
-                        PathLine { x: blob.sw; y: 0 }
-                        PathLine { x: blob.sw; y: blob.sh }
-                        PathLine { x: 0; y: blob.sh }
-                        PathLine { x: 0; y: 0 }
                     }
                 }
             }
