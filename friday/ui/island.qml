@@ -8,6 +8,13 @@ Item {
         running: true
         onTriggered: backend.frame(frameTime)
     }
+    Image {
+        id: noiseTile
+        source: backend.noiseSource
+        fillMode: Image.Stretch
+        cache: false
+        visible: false
+    }
 
     Shape {
         anchors.fill: parent
@@ -25,6 +32,11 @@ Item {
                 GradientStop { position: 0.0; color: backend.bodyTop }
                 GradientStop { position: 1.0; color: backend.bodyBottom }
             }
+            PathPolyline { path: backend.outline }
+        }
+        ShapePath {
+            fillItem: backend.noiseOn ? noiseTile : null
+            strokeColor: "transparent"
             PathPolyline { path: backend.outline }
         }
         ShapePath {

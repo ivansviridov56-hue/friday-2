@@ -59,6 +59,7 @@ from friday.island_shape import FLARE, edge_geometry
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
 from friday.island_matte import edge_look_from_env, view_from_env
+from friday.island_noise import make_noise_png, noise_from_env, tile_size
 
 ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
@@ -100,6 +101,7 @@ class IslandBackend(QObject):
         line_h = metrics.lineSpacing()
         self._model = IslandModel(measure, line_h)
         self._model.set_view(view_from_env(os.environ), edge_look_from_env(os.environ))
+        self._noise_url = ""
         self._height = max(
             CAP_H + 24, math.ceil(max(CAP_H, line_h * MAX_LINES + 2 * PAD_V)) + WAVE_PAD
         )
@@ -340,6 +342,24 @@ class IslandBackend(QObject):
     def bodyTop(self) -> str:  # noqa: N802
         return self._model.body_top
 
+    def prepare_noise(self, width: float, height: float, dpr: float) -> None:
+        """Write the noise tile (physical pixels) when matte + noise are on."""
+        if not noise_from_env(os.environ) or view_from_env(os.environ) != "matte":
+            return
+        w, h = tile_size(width, height, dpr)
+        path = ROOT / "data" / "island_noise.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(make_noise_png(w, h))
+        self._noise_url = QUrl.fromLocalFile(str(path)).toString()
+
+    @Property(str, notify=changed)
+    def noiseSource(self) -> str:  # noqa: N802
+        return self._noise_url
+
+    @Property(bool, notify=changed)
+    def noiseOn(self) -> bool:  # noqa: N802
+        return bool(self._noise_url)
+
     @Property(str, notify=changed)
     def bodyBottom(self) -> str:  # noqa: N802
         return self._model.body_bottom
@@ -510,6 +530,7 @@ def main() -> None:
     x = screen.x() + (screen.width() - WINDOW_W) // 2
     view.setGeometry(x, screen.y(), WINDOW_W, backend.window_height())
     backend.set_origin(x + WINDOW_W / 2, screen.y() + CAP_H / 2)
+    backend.prepare_noise(WINDOW_W, backend.window_height(), view.devicePixelRatio())
     view.show()
     fps_timer = _count_frames(view)
 
