@@ -59,7 +59,7 @@ from friday.island_shape import FLARE, edge_geometry
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
 from friday.island_matte import edge_look_from_env, view_from_env
-from friday.island_noise import make_noise_png, noise_from_env, tile_size
+from friday.island_noise import make_noise_png, noise_level_from_env, tile_size
 
 ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
@@ -344,12 +344,13 @@ class IslandBackend(QObject):
 
     def prepare_noise(self, width: float, height: float, dpr: float) -> None:
         """Write the noise tile (physical pixels) when matte + noise are on."""
-        if not noise_from_env(os.environ) or view_from_env(os.environ) != "matte":
+        level = noise_level_from_env(os.environ)
+        if level is None or view_from_env(os.environ) != "matte":
             return
         w, h = tile_size(width, height, dpr)
         path = ROOT / "data" / "island_noise.png"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(make_noise_png(w, h))
+        path.write_bytes(make_noise_png(w, h, level=level))
         self._noise_url = QUrl.fromLocalFile(str(path)).toString()
 
     @Property(str, notify=changed)
