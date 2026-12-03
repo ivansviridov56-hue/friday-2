@@ -80,6 +80,7 @@ Stage 42a-42c done on branch `try-a` (checked live, 1996 tests): island transpar
 body colour gets an alpha, eyes, text and edge line stay opaque, words fade in by text alpha). Commits 2dc1b12,
 c79bc16, 388ac2d. Next: 42d "matte", 42e "glass" probe, 42f look choice. `try-b` is not started yet.
 Stage 42d done on `try-a` (checked live, 2017 tests): island view "matte" (soft gradient to a lighter bottom edge and a soft light rim, each switchable: `FRIDAY_ISLAND_VIEW=matte`, `FRIDAY_ISLAND_EDGE=gradient|rim|both`, default view `tint`; restart needed). Files: friday/island_matte.py, island_model.py, island_quick.py, ui/island.qml. Noise for matte is done (42d-3/4): `FRIDAY_ISLAND_NOISE=strong|light` (`1` = strong), texture in physical pixels via `fillItem`. Next: 42e glass probe, 42f look choice in the settings.
+Stage 42e done (probe only, glass NOT adopted: real blur works through acrylic + SetWindowRgn, but the wavy region edge is a staircase and each update costs avg 1.24 ms, max 14.4 ms). Next: 42f look choice in the settings (tint / matte, edge look, noise level), now chosen by env variables.
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
