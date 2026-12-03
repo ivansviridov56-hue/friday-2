@@ -1169,7 +1169,7 @@
   - Tests: `tests/test_eye_geometry.py`, `tests/test_eye_catalog.py`, `tests/test_eye_sleep.py`, `tests/test_eye_emotions.py`, `tests/test_island_eye_emotions.py`, plus updates to `test_island_gaze_model.py`, `test_island_groove_model.py`, `test_island_look_model.py`, `test_island_process.py`, `test_island_bridge.py`.
   - Checked live with `python -m friday.island_quick` and `python -m friday.voice`: smooth startup/state transitions, drowsy/sleep and smooth wake-up, instant cursor pickup during idle animations, live listening mic response, speaking chunk rhythm & end smile, and 165 Hz smoothness.
 
-## Stage 42: island transparency (a-d done on try-a, checked live, 2017 tests)
+## Stage 42: island transparency (a-d, f done on try-a, checked live, 2031 tests)
 Plan: an own transparency slider for the island, kept per theme like the window one. Three looks to
 compare: "tint" (42c, done), "matte" (42d), "glass" (42e, a probe first). 42f: a choice of the look in
 the settings if more than one stays. Branch `try-a` is the first attempt of an A/B comparison; `try-b`
@@ -1199,6 +1199,23 @@ is built later from a clean `main` with the same requirements (see HANDOFF.md).
   the wavy edge shows a visible staircase (the user checked). Cost of a region update at 6 ms ticks: avg 1.24 ms, max 14.4 ms
   (n=2440 in 15 s), too heavy next to the 165 Hz frame budget. Decision: "glass" is dropped for now; possible later ideas:
   blur by a plain rectangle under a Qt-drawn smooth wave, or blur only while the island is expanded.
+- 42f (look choice in the settings, checked live, 2031 tests): section "Вид острова" in the settings panel: view
+  (Прозрачный / Матовый), and only for "Матовый" the rows "Край матового" (Градиент / Кайма / Оба) and "Шум"
+  (Выкл / Лёгкий / Сильный). Keys `island_view`, `island_edge_look`, `island_noise` in `data/settings.json`
+  (`settings_store.CHOICES`, `NOISE_CHOICES` in `island_noise.py`); one event `IslandViewChanged(view, edge_look, noise)`
+  (remembered by the bus, ignored by `ui_bridge.py`), forwarded by `island_bridge.py` -> `IslandProcess.set_island_view`
+  -> stdin line `view <view> <edge> <noise>` -> `IslandBackend.set_island_view`. The env variables FRIDAY_ISLAND_VIEW /
+  FRIDAY_ISLAND_EDGE / FRIDAY_ISLAND_NOISE are now only starting values read by `SettingsService` (a saved choice wins);
+  `island_quick.py` no longer reads them. The noise tile is rebuilt on the fly under a new file name
+  (`data/island_noise_<n>.png`, old ones are deleted) so Qt never serves a cached picture; `set_noise_canvas` remembers
+  the window size and the screen's devicePixelRatio.
+- QML lessons (42f): `ShapePath` without `fillColor` is filled WHITE when `fillItem` is null, so the noise lives in its own
+  `Shape` with `visible: backend.noiseOn` (never nest a Shape inside a Shape; three layers at root level: body with
+  gradient, noise, rim + thin line). `fillColor: "transparent"` next to `fillItem` kills the noise.
+- IDEA, not done (user's wish to keep): in "Кайма" and "Оба" the wide rim (3.5 px, under the thin line) makes the edge
+  line look thicker than in "Прозрачный". If the user wants the line to never get thicker, make the rim a soft inner
+  light inside the body instead of a wide stroke under the line (e.g. a gradient along the lower edge). The user left it
+  as it is for now.
 
 - 42d-1 (commit 1e2dfff, logic): `friday/island_matte.py` (pure: `VIEWS` = tint / matte, `EDGE_LOOKS` = gradient / rim / both,
   `lighten`, `body_stops`, `rim_color`, constants `LIGHTEN_BOTTOM` 0.10 and `RIM_ALPHA` 0.22, env names
@@ -1226,4 +1243,4 @@ is built later from a clean `main` with the same requirements (see HANDOFF.md).
 
 
 ## Next
-Candidates (ask the user): FIRST: ask the user what is next.  Current work: stage 42f (look choice in the settings). Postponed: the empty taskbar thumbnail (stage 34). Stage 32 follow-ups: speed up the wave cards, 32d (search fallback). Island: settings for the island (text on/off, attachment style), a second colour for the blobs look (now one colour, like the other looks), then 19b and the rest. Also decide what the minimize button does once the island exists. tune each circles look one by one (size, position, brightness, speed, reaction to the voice; the blobs in the black theme are too bright); Stage 19b: control by the music circle (click = pause / resume through MusicController, name and artist on hover); more options in the settings panel (wake word on / off, voice, and others); animations of the music circle, the island and the settings panel; circles reacting to her own voice while she speaks; a window or area screenshot instead of the whole screen; shorter spoken answers (screen descriptions and "tell me about ..." take 17-45 s to speak; the user left it as is for now). X2 push-to-talk stays in any case.
+Candidates (ask the user): FIRST: ask the user what is next.  Current work: ask the user: compare with try-b (A/B plan) or merge try-a into main; the soft inner rim idea (see 42f). Postponed: the empty taskbar thumbnail (stage 34). Stage 32 follow-ups: speed up the wave cards, 32d (search fallback). Island: settings for the island (text on/off, attachment style), a second colour for the blobs look (now one colour, like the other looks), then 19b and the rest. Also decide what the minimize button does once the island exists. tune each circles look one by one (size, position, brightness, speed, reaction to the voice; the blobs in the black theme are too bright); Stage 19b: control by the music circle (click = pause / resume through MusicController, name and artist on hover); more options in the settings panel (wake word on / off, voice, and others); animations of the music circle, the island and the settings panel; circles reacting to her own voice while she speaks; a window or area screenshot instead of the whole screen; shorter spoken answers (screen descriptions and "tell me about ..." take 17-45 s to speak; the user left it as is for now). X2 push-to-talk stays in any case.

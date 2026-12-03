@@ -58,8 +58,7 @@ from friday.island_edges import parse_spectrum_line
 from friday.island_shape import FLARE, edge_geometry
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
-from friday.island_matte import edge_look_from_env, view_from_env
-from friday.island_noise import make_noise_png, noise_level_from_env, tile_size
+from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
 
 ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
@@ -100,8 +99,9 @@ class IslandBackend(QObject):
 
         line_h = metrics.lineSpacing()
         self._model = IslandModel(measure, line_h)
-        self._model.set_view(view_from_env(os.environ), edge_look_from_env(os.environ))
         self._noise_url = ""
+        self._noise_canvas = (WINDOW_W, 1.0, 1.0)  # width, height, device pixel ratio
+        self._noise_count = 0
         self._height = max(
             CAP_H + 24, math.ceil(max(CAP_H, line_h * MAX_LINES + 2 * PAD_V)) + WAVE_PAD
         )
@@ -342,16 +342,33 @@ class IslandBackend(QObject):
     def bodyTop(self) -> str:  # noqa: N802
         return self._model.body_top
 
-    def prepare_noise(self, width: float, height: float, dpr: float) -> None:
-        """Write the noise tile (physical pixels) when matte + noise are on."""
-        level = noise_level_from_env(os.environ)
-        if level is None or view_from_env(os.environ) != "matte":
-            return
-        w, h = tile_size(width, height, dpr)
-        path = ROOT / "data" / "island_noise.png"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(make_noise_png(w, h, level=level))
-        self._noise_url = QUrl.fromLocalFile(str(path)).toString()
+    def set_noise_canvas(self, width: float, height: float, dpr: float) -> None:
+        """Remember the window size; the noise texture must match it in physical pixels."""
+        self._noise_canvas = (width, height, dpr)
+
+    def set_island_view(self, view: str, edge_look: str, noise: str) -> None:
+        """Apply the view; the noise tile is rebuilt only for the matte view."""
+        self._model.set_view(view, edge_look)
+        level = noise_level_or_none(noise) if view == "matte" else None
+        folder = ROOT / "data"
+        if level is None:
+            self._noise_url = ""
+        else:
+            width, height, dpr = self._noise_canvas
+            w, h = tile_size(width, height, dpr)
+            self._noise_count += 1
+            # a new name every time, so Qt never serves the old picture from its cache
+            path = folder / f"island_noise_{self._noise_count}.png"
+            folder.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(make_noise_png(w, h, level=level))
+            self._noise_url = QUrl.fromLocalFile(str(path)).toString()
+        for old in folder.glob("island_noise*.png"):
+            if self._noise_url and old.name == Path(self._noise_url).name:
+                continue
+            try:
+                old.unlink()
+            except OSError:
+                pass
 
     @Property(str, notify=changed)
     def noiseSource(self) -> str:  # noqa: N802
@@ -391,6 +408,7 @@ class _Commands(QObject):
     eye_sensitivity = Signal(int)
     edge_sensitivity = Signal(int)
     island_transparency = Signal(int)
+    view = Signal(str, str, str)
     mic_level = Signal(float)
     spectrum = Signal(object)
     text = Signal(str)
@@ -449,6 +467,10 @@ def _read_stdin(commands: _Commands) -> None:
                 percent = None
             if percent is not None:
                 commands.island_transparency.emit(percent)
+        elif name == "view" and arg:
+            words = arg.split()
+            if len(words) == 3:
+                commands.view.emit(words[0], words[1], words[2])
         elif name == "eq" and arg:
             frame = parse_spectrum_line(arg)
             if frame is not None:
@@ -531,7 +553,9 @@ def main() -> None:
     x = screen.x() + (screen.width() - WINDOW_W) // 2
     view.setGeometry(x, screen.y(), WINDOW_W, backend.window_height())
     backend.set_origin(x + WINDOW_W / 2, screen.y() + CAP_H / 2)
-    backend.prepare_noise(WINDOW_W, backend.window_height(), view.devicePixelRatio())
+    backend.set_noise_canvas(
+        WINDOW_W, backend.window_height(), app.primaryScreen().devicePixelRatio()
+    )
     view.show()
     fps_timer = _count_frames(view)
 
@@ -546,6 +570,7 @@ def main() -> None:
     commands.eye_sensitivity.connect(backend.set_eye_sensitivity)
     commands.edge_sensitivity.connect(backend.set_edge_sensitivity)
     commands.island_transparency.connect(backend.set_island_transparency)
+    commands.view.connect(backend.set_island_view)
     commands.mic_level.connect(backend.set_mic_level)
     commands.spectrum.connect(backend.set_spectrum)
     commands.text.connect(backend.show_text)

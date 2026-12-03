@@ -115,3 +115,18 @@ class WindowApi:
         ):
             return False
         return self._settings.set_edge_sensitivity(percent, save=save)
+
+    def set_island_view(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_view(name)
+
+    def set_island_edge_look(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_edge_look(name)
+
+    def set_island_noise(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_noise(name)

@@ -402,6 +402,9 @@ const EYE_BASS_LABELS = {
   spring: "Пружинка",
   drop: "Вайб",
 };
+const ISLAND_VIEW_LABELS = { tint: "Прозрачный", matte: "Матовый" };
+const ISLAND_EDGE_LOOK_LABELS = { gradient: "Градиент", rim: "Кайма", both: "Оба" };
+const ISLAND_NOISE_LABELS = { off: "Выкл", light: "Лёгкий", strong: "Сильный" };
 
 const settingsPanel = document.getElementById("settings");
 const settingsButton = document.getElementById("btn-settings");
@@ -466,6 +469,18 @@ function renderSettings() {
                 settingsData.current.circles, "set_circles_style", "circles");
   renderOptions("opt-island", settingsData.island_looks || [], ISLAND_LABELS,
                 settingsData.current.island_look, "set_island_look", "island_look");
+  renderOptions("opt-island-view", settingsData.island_views || [], ISLAND_VIEW_LABELS,
+                settingsData.current.island_view, "set_island_view", "island_view");
+  const matteRows = document.getElementById("island-matte-rows");
+  if (matteRows) {
+    matteRows.hidden = settingsData.current.island_view !== "matte";
+  }
+  renderOptions("opt-island-edge-look", settingsData.island_edge_looks || [],
+                ISLAND_EDGE_LOOK_LABELS, settingsData.current.island_edge_look,
+                "set_island_edge_look", "island_edge_look");
+  renderOptions("opt-island-noise", settingsData.island_noises || [],
+                ISLAND_NOISE_LABELS, settingsData.current.island_noise,
+                "set_island_noise", "island_noise");
   renderOptions("opt-island-edge", settingsData.island_edges || [], ISLAND_EDGE_LABELS,
                 settingsData.current.island_edge, "set_island_edge", "island_edge");
   const edgeSensSection = document.getElementById("sec-edge-sensitivity");

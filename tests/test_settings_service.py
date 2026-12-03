@@ -45,6 +45,9 @@ def test_env_is_used_when_nothing_saved():
         "island_edge": "wave",
         "eye_music": "off",
         "eye_bass": "off",
+        "island_view": "tint",
+        "island_edge_look": "both",
+        "island_noise": "off",
     }
 
 
@@ -59,6 +62,9 @@ def test_saved_choice_wins_over_env():
         "island_edge": "wave",
         "eye_music": "off",
         "eye_bass": "off",
+        "island_view": "tint",
+        "island_edge_look": "both",
+        "island_noise": "off",
     }
 
 
@@ -71,6 +77,9 @@ def test_unknown_env_gives_defaults():
         "island_edge": "wave",
         "eye_music": "off",
         "eye_bass": "off",
+        "island_view": "tint",
+        "island_edge_look": "both",
+        "island_noise": "off",
     }
 
 
@@ -85,7 +94,7 @@ def test_publish_initial_sends_all_four():
     assert EyeBassChanged("off") in got
     assert EyeSensitivityChanged(50) in got
     assert EdgeSensitivityChanged(50) in got
-    assert len(got) == 10
+    assert len(got) == 11
 
 
 def test_set_theme_applies_and_saves():
@@ -120,6 +129,9 @@ def test_unknown_value_is_rejected():
         "island_edge": "wave",
         "eye_music": "off",
         "eye_bass": "off",
+        "island_view": "tint",
+        "island_edge_look": "both",
+        "island_noise": "off",
     }
 
 

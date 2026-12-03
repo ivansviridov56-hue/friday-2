@@ -34,11 +34,28 @@ Item {
             }
             PathPolyline { path: backend.outline }
         }
+    }
+
+    Shape {
+        anchors.fill: parent
+        visible: backend.noiseOn
+        preferredRendererType: Shape.GeometryRenderer
+        layer.enabled: true
+        layer.samples: 4
+
         ShapePath {
-            fillItem: backend.noiseOn ? noiseTile : null
+            fillItem: noiseTile
             strokeColor: "transparent"
             PathPolyline { path: backend.outline }
         }
+    }
+
+    Shape {
+        anchors.fill: parent
+        preferredRendererType: Shape.GeometryRenderer
+        layer.enabled: true
+        layer.samples: 4
+
         ShapePath {
             fillColor: "transparent"
             strokeColor: backend.rimColor

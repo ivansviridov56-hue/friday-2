@@ -56,6 +56,9 @@ def test_non_string_values_are_rejected():
         "island_edge": "wave",
         "eye_music": "off",
         "eye_bass": "off",
+        "island_view": "tint",
+        "island_edge_look": "both",
+        "island_noise": "off",
     }
 
 

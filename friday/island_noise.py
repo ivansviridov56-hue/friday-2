@@ -66,3 +66,15 @@ def make_noise_png(
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     return buf.getvalue()
+
+
+NOISE_CHOICES = ("off", "light", "strong")
+
+
+def noise_choice_from_env(env: Mapping[str, str]) -> str:
+    return noise_level_from_env(env) or "off"
+
+
+def noise_level_or_none(value: object) -> str | None:
+    """'light' / 'strong' -> itself, anything else (including 'off') -> None."""
+    return value if isinstance(value, str) and value in LEVELS else None

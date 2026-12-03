@@ -15,7 +15,7 @@ VIEW_ENV = "FRIDAY_ISLAND_VIEW"
 EDGE_ENV = "FRIDAY_ISLAND_EDGE"
 
 LIGHTEN_BOTTOM = 0.10  # how far the lower edge of the body moves toward white
-RIM_ALPHA = 0.22  # opacity of the soft light rim
+RIM_ALPHA = 0.14  # opacity of the soft light rim
 RIM_COLOR = "#ffffff"
 NO_RIM = "#00ffffff"
 

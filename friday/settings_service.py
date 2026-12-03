@@ -33,6 +33,7 @@ from friday.ui_events import (
     IslandEdgeChanged,
     IslandLookChanged,
     IslandTransparencyChanged,
+    IslandViewChanged,
     ThemeChanged,
     TransparencyChanged,
     UiEvent,
@@ -40,6 +41,15 @@ from friday.ui_events import (
 )
 from friday.transparency import clean_percents, parse_percent, percent_for
 from friday.island_transparency import default_percent as island_default_percent
+from friday.island_matte import (
+    DEFAULT_EDGE_LOOK,
+    DEFAULT_VIEW,
+    EDGE_LOOKS,
+    VIEWS,
+    edge_look_from_env,
+    view_from_env,
+)
+from friday.island_noise import NOISE_CHOICES, noise_choice_from_env
 
 log = logging.getLogger(__name__)
 
@@ -58,6 +68,7 @@ class SettingsService:
         self._store = store
         self._lock = threading.Lock()
         saved = store.load()
+        text_env = {k: v for k, v in env.items() if isinstance(v, str)}
         self._values: dict[str, str] = {
             "theme": saved.get("theme") or parse_theme(env.get("THEME")),
             "circles": saved.get("circles") or parse_circles_style(env.get("CIRCLES")),
@@ -65,6 +76,11 @@ class SettingsService:
             "island_edge": saved.get("island_edge") or DEFAULT_EDGE,
             "eye_music": saved.get("eye_music") or DEFAULT_EYE_MUSIC,
             "eye_bass": saved.get("eye_bass") or DEFAULT_EYE_BASS,
+            "island_view": saved.get("island_view") or view_from_env(text_env),
+            "island_edge_look": saved.get("island_edge_look")
+            or edge_look_from_env(text_env),
+            "island_noise": saved.get("island_noise")
+            or noise_choice_from_env(text_env),
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
         self._island_percents: dict[str, int] = clean_percents(
@@ -94,12 +110,39 @@ class SettingsService:
         self._bus.publish(ThemeChanged(values["theme"]))
         self._bus.publish(TransparencyChanged(percent))
         self._bus.publish(IslandTransparencyChanged(island_percent))
+        self._bus.publish(self._view_event(values))
         self._bus.publish(IslandLookChanged(values["island_look"]))
         self._bus.publish(IslandEdgeChanged(values["island_edge"]))
         self._bus.publish(EyeMusicChanged(values["eye_music"]))
         self._bus.publish(EyeBassChanged(values["eye_bass"]))
         self._bus.publish(EyeSensitivityChanged(sens["eye_sensitivity"]))
         self._bus.publish(EdgeSensitivityChanged(sens["edge_sensitivity"]))
+
+    @staticmethod
+    def _view_event(values: Mapping[str, str]) -> IslandViewChanged:
+        return IslandViewChanged(
+            values["island_view"], values["island_edge_look"], values["island_noise"]
+        )
+
+    def set_island_view(self, name: str) -> bool:
+        return self._set_view_key("island_view", name)
+
+    def set_island_edge_look(self, name: str) -> bool:
+        return self._set_view_key("island_edge_look", name)
+
+    def set_island_noise(self, name: str) -> bool:
+        return self._set_view_key("island_noise", name)
+
+    def _set_view_key(self, key: str, name: str) -> bool:
+        if name not in CHOICES[key]:
+            return False
+        with self._lock:
+            self._values[key] = name
+            values = self._to_save()
+            event = self._view_event(self._values)
+        self._bus.publish(event)
+        self._save(values)
+        return True
 
     def set_theme(self, name: str) -> bool:
         if not self._set("theme", name, ThemeChanged):
@@ -183,6 +226,9 @@ class SettingsService:
             "island_percents": island_percents,
             "eye_sensitivity": sens["eye_sensitivity"],
             "edge_sensitivity": sens["edge_sensitivity"],
+            "island_views": list(VIEWS),
+            "island_edge_looks": list(EDGE_LOOKS),
+            "island_noises": list(NOISE_CHOICES),
         }
 
     def _to_save(self) -> dict[str, Any]:

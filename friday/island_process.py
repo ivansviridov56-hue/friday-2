@@ -109,6 +109,13 @@ class IslandProcess:
         """Send island transparency 0..100%. Ignored when invalid or not running."""
         self._send_percent("islandtr", percent)
 
+    def set_island_view(self, view: str, edge_look: str, noise: str) -> None:
+        """Send the island view, edge look and noise level. Ignored when invalid or not running."""
+        for word in (view, edge_look, noise):
+            if not isinstance(word, str) or not word or any(c.isspace() for c in word):
+                return
+        self._send(f"view {view} {edge_look} {noise}\n")
+
     def set_mic_level(self, level: float) -> None:
         """Send normalized microphone loudness 0..1 to the island."""
         if isinstance(level, bool) or not isinstance(level, (int, float)):

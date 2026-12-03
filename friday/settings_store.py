@@ -15,6 +15,8 @@ from friday.island_edges import EDGES
 from friday.transparency import clean_percents, parse_percent
 from friday.circles_style import CIRCLE_STYLES
 from friday.theme import THEMES
+from friday.island_matte import EDGE_LOOKS, VIEWS
+from friday.island_noise import NOISE_CHOICES
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +30,9 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "island_edge": EDGES,
     "eye_music": EYE_MUSIC_CHOICES,
     "eye_bass": EYE_BASS_CHOICES,
+    "island_view": VIEWS,
+    "island_edge_look": EDGE_LOOKS,
+    "island_noise": NOISE_CHOICES,
 }
 
 
