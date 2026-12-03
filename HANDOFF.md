@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 2008 passed on try-a, 1963 on main).
+2. Ask the user to run `pytest` and paste the result (expect 2017 passed on try-a, 1963 on main).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -79,7 +79,7 @@ Stage 42a-42c done on branch `try-a` (checked live, 1996 tests): island transpar
 (default 0 %, saved in `data/settings.json` as `island_transparency`), live preview on drag, view "tint" (the
 body colour gets an alpha, eyes, text and edge line stay opaque, words fade in by text alpha). Commits 2dc1b12,
 c79bc16, 388ac2d. Next: 42d "matte", 42e "glass" probe, 42f look choice. `try-b` is not started yet.
-Stage 42d done on `try-a` (checked live, 2008 tests): island view "matte" (soft gradient to a lighter bottom edge and a soft light rim, each switchable: `FRIDAY_ISLAND_VIEW=matte`, `FRIDAY_ISLAND_EDGE=gradient|rim|both`, default view `tint`; restart needed). Files: friday/island_matte.py, island_model.py, island_quick.py, ui/island.qml. Next: 42d-3 noise (switchable, probe first), 42e glass probe, 42f look choice in the settings.
+Stage 42d done on `try-a` (checked live, 2017 tests): island view "matte" (soft gradient to a lighter bottom edge and a soft light rim, each switchable: `FRIDAY_ISLAND_VIEW=matte`, `FRIDAY_ISLAND_EDGE=gradient|rim|both`, default view `tint`; restart needed). Files: friday/island_matte.py, island_model.py, island_quick.py, ui/island.qml. Noise for matte is done (42d-3/4): `FRIDAY_ISLAND_NOISE=strong|light` (`1` = strong), texture in physical pixels via `fillItem`. Next: 42e glass probe, 42f look choice in the settings.
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
