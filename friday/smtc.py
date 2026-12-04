@@ -7,6 +7,7 @@ protocol from friday.music.
 from __future__ import annotations
 
 from friday.music import NowPlaying, PlaybackStatus
+from friday.track_position import TimelineSnapshot
 
 try:
     from winsdk.windows.media.control import (
@@ -34,6 +35,17 @@ class SmtcSession:
             title=props.title or "",
             artist=props.artist or "",
             status=_STATUS.get(code, PlaybackStatus.OTHER),
+        )
+
+    def timeline(self) -> TimelineSnapshot:
+        """Position, duration and the time of the reading (see track_position)."""
+        info = self._raw.get_timeline_properties()
+        code = int(self._raw.get_playback_info().playback_status)
+        return TimelineSnapshot(
+            position=info.position.total_seconds(),
+            updated_at=info.last_updated_time.timestamp(),
+            duration=info.end_time.total_seconds(),
+            playing=_STATUS.get(code) is PlaybackStatus.PLAYING,
         )
 
     async def thumbnail_bytes(self) -> bytes | None:
