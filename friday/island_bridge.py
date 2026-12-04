@@ -22,6 +22,7 @@ from friday.ui_events import (
     IslandGlassChanged,
     WallpaperChanging,
     LevelChanged,
+    LyricsFrameChanged,
     MessageAdded,
     SpeechChunkStarted,
     State,
@@ -58,6 +59,7 @@ class StateShower(Protocol):
     def set_island_view(self, view: str, edge_look: str, noise: str) -> None: ...
     def set_glass_mode(self, mode: str) -> None: ...
     def wallpaper_changing(self) -> None: ...
+    def set_lyrics(self, index: int, current: str, next_line: str) -> None: ...
     def set_mic_level(self, level: float) -> None: ...
     def show_text(self, text: str) -> None: ...
     def clear_text(self) -> None: ...
@@ -140,6 +142,8 @@ class IslandBridge:
             self._island.set_glass_mode(event.mode)
         elif isinstance(event, WallpaperChanging):
             self._island.wallpaper_changing()
+        elif isinstance(event, LyricsFrameChanged):
+            self._island.set_lyrics(event.index, event.current, event.next)
         elif isinstance(event, LevelChanged):
             self._island.set_mic_level(event.level)
         elif isinstance(event, MessageAdded) and event.role == "assistant":

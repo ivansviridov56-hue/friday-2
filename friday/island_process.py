@@ -32,6 +32,16 @@ def _spawn() -> Any:
     )
 
 
+MAX_LYRIC_CHARS = 300
+
+
+def _b64_or_dash(text: str) -> str:
+    """Base64 of the text, "-" for an empty one (the base64 alphabet has no dash)."""
+    if not text:
+        return "-"
+    return base64.b64encode(text[:MAX_LYRIC_CHARS].encode("utf-8")).decode("ascii")
+
+
 class IslandProcess:
     def __init__(self, spawn: Callable[[], Any] = _spawn) -> None:
         self._spawn = spawn
@@ -172,6 +182,14 @@ class IslandProcess:
     def finish_reveal(self) -> None:
         """The speech is over: show the whole text at once. Ignored when not running."""
         self._send("done\n")
+
+    def set_lyrics(self, index: int, current: str, next_line: str) -> None:
+        """Send the lyric line and the next one (base64, never logged). Ignored when invalid."""
+        if isinstance(index, bool) or not isinstance(index, int):
+            return
+        if not isinstance(current, str) or not isinstance(next_line, str):
+            return
+        self._send(f"lyric {index} {_b64_or_dash(current)} {_b64_or_dash(next_line)}\n")
 
     def _send_percent(self, command: str, percent: object) -> None:
         value = parse_percent(percent)

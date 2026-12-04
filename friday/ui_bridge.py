@@ -16,6 +16,7 @@ from friday.ui_events import (
     CoverChanged,
     IslandLookChanged,
     LevelChanged,
+    LyricsFrameChanged,
     MessageAdded,
     SpeechChunkStarted,
     StateChanged,
@@ -101,6 +102,7 @@ class UiBridge:
                 IslandTransparencyChanged,
                 IslandViewChanged,
                 IslandGlassChanged,
+                LyricsFrameChanged,
             ),
         ):
             return None  # only the island uses these events
