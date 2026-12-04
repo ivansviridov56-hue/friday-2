@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 2054 passed).
+2. Ask the user to run `pytest` and paste the result (expect 2154 passed on try-a (2054 on main)).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -84,6 +84,7 @@ Stage 42e done (probe only, glass NOT adopted: real blur works through acrylic +
 Stage 42f done on `try-a` (checked live, 2031 tests): "Вид острова" in the settings (Прозрачный / Матовый; for Матовый: edge Градиент / Кайма / Оба and noise Выкл / Лёгкий / Сильный), saved in data/settings.json, event IslandViewChanged, env variables are only starting values. Open idea: make the matte rim a soft inner light so the edge line never gets thicker (the user may ask for it). Next: ask the user (try-b comparison or merge).
 Stage 42g done (`merge-ab`, checked live, 2053 tests): combined `try-a` and `try-b` by adding a third island view `"glass"` (real Windows 11 desktop/wallpaper blur via companion `Windows.UI.Composition` window in `win_composition.py` + `island_backdrop.py`) alongside `"tint"` and `"matte"`. Conditional `"Режим стекла"` (`acrylic` / `mica` / `gloss`, default `acrylic`, `FRIDAY_ISLAND_GLASS` env fallback, `island_glass.py`, `IslandGlassChanged`), `inset_outline` (0.8 px inward clip in `island_shape.py`) eliminating the 1-px outer fringe, dedicated top `Shape` for `lightLine`, `WallpaperChanging` veil active only for transparent `"glass"`, `WS_EX_LAYERED` + `SetLayeredWindowAttributes` click-through, and `#0e0e0e` `black` body tint.
 Stage 42h done (checked live, 2054 tests): moved island body, glass gloss sheen, and wallpaper veil fills into a single QML `Canvas` (`id: bodyCanvas`) in `friday/ui/island.qml` (`tests/test_ui_island_glass.py`), fixing triangulation seams under high transparency / `WallpaperChanging` veil + music `contour` while keeping 165 fps; `noise` and `rim`/`lightLine` remain separate `Shape` layers on top.
+Stage 43 IN PROGRESS on branch `try-a` (lyrics on the island, see PROGRESS.md): 43a-43e-3a done (LRC parser, track position from SMTC, lyrics source, current line by time, publisher and event, wire up to the island process, slide animation logic). NOT done: the island does not understand the `lyric` stdin line yet, no QML rows, no setting, `voice.py` does not start `LyricsPublisher`. Do not merge `try-a` into `main` until it works live.
 
 
 
@@ -233,3 +234,4 @@ Stage 42h done (checked live, 2054 tests): moved island body, glass gloss sheen,
 42d (user): the matte edge has three switchable variants (gradient, rim, both) and the noise will be a separate switchable option; until 42f the look is chosen by env variables. 42f (user): one section with conditional rows (variant A); env variables stay as starting values, a saved choice wins. The user accepts the thicker line in "Кайма" / "Оба" for now.
 - Stage 42 merge (`merge-ab`, user): three views under "Вид острова" (Прозрачный / Матовый / Стекло); "Стекло" adds conditional "Режим стекла" (Акрил / Мика / Глянец); `black` island body uses `#0e0e0e` (matching main window tint); `WallpaperChanging` veil runs only when `"glass"` blur is visible (`transparency > 0`); composition clip is inset by 0.8 px to prevent edge fringing.
 - Island body/gloss/veil rendering (42h): moved from stacked `Shape.GeometryRenderer` layers to a single QML `Canvas` (`bodyCanvas`) in `friday/ui/island.qml` to eliminate triangulation seams under transparency/veil + music `contour` while keeping 165 fps; `noise` and `lightLine` stay in separate `Shape` layers above it.
+- Lyrics (43, user): compared between Claude and Gemini (not try-a / try-b by Claude). Two views in the settings: "Одна строка" and "Две строки" (current line bright, next dim), plus off. Lines slide up smoothly. Eyes keep dancing and move to the left of the text (variant A: smaller, text on the right, the island widens); no cursor gaze while lyrics are shown. Track without synced lyrics: the island stays quiet, only "Artist — Title" for 4 s at the start of the track (variant A); no third-party lyrics source (privacy). On pause the line stays 3 s and fades, then returns on the right line.
