@@ -51,6 +51,7 @@ from friday.cover_publisher import CoverPublisher
 from friday.cover_source import SmtcCoverSource
 from friday.level_publisher import LevelPublisher
 from friday.llm import LLMClient
+from friday.lyrics_setup import make_lyrics_publisher
 from friday.mouse_trigger import XBUTTON2, SideButtonTrigger
 from friday.music import MusicController
 from friday.music_handler import make_music_handler
@@ -111,6 +112,7 @@ def _start_assistant(
     recorder = None
     level_publisher = None
     cover_publisher = None
+    lyrics_publisher = None
     try:
         bus.publish(StateChanged(State.LOADING))
         tts_choice = choose_tts(os.environ.get("TTS_ENGINE"))
@@ -197,6 +199,9 @@ def _start_assistant(
         level_publisher.start()
         cover_publisher = CoverPublisher(bus, SmtcCoverSource())
         cover_publisher.start()
+        lyrics_publisher = make_lyrics_publisher(bus, os.environ)
+        if lyrics_publisher is not None:
+            lyrics_publisher.start()
         ptt = PushToTalk(recorder, submit)
         if env_flag(os.environ.get("WAKE_WORD")):
             wake_indicator = WakeIndicator(bus)
@@ -236,6 +241,8 @@ def _start_assistant(
             level_publisher.close()
         if cover_publisher is not None:
             cover_publisher.close()
+        if lyrics_publisher is not None:
+            lyrics_publisher.close()
         if recorder is not None:
             recorder.close()
 
