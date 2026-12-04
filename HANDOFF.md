@@ -1,6 +1,6 @@
 # Handoff (read this first in a new chat)
 
-1. Read CLAUDE.md, then PROGRESS.md.
+1. Read CLAUDE.md, then PROGRESS.md (old stages are in PROGRESS_ARCHIVE.md). Get push access to the repo and work as in CLAUDE.md rule 10.
 2. Ask the user to run `pytest` and paste the result (expect 2194 passed on try-a).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.

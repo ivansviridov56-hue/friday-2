@@ -15,9 +15,18 @@ commit messages and docs in English.
 7. No hardcoded absolute paths; resolve everything from the project root.
 8. Before finishing a stage: run `pytest`, update PROGRESS.md and HANDOFF.md.
 9. Give the user small steps with exact commands and ask for the output.
-10. Never send ready-made files (no present_files, no downloads): give code as text in the chat
-    to paste. The free plan has message limits, and unfinished work would lose the files.
-    Files with Windows line endings: give edits as text, never whole files.
+10. Deliver code by pushing it to a working branch; the user runs `git pull`, `pytest`
+    and checks it live. Do not paste whole files or patch scripts into the chat.
+    - Never push to `main`; merge into it only with the user's explicit consent. No force pushes.
+    - One small step = one commit with its tests, pushed at once, so nothing is lost
+      when the message limit ends.
+    - Before writing code, state a short plan and ask about real choices.
+    - Start the next step only after green `pytest` and the user's live check.
+    - Keep reports short. Never send files for download.
+    - If push access is missing, say so; then give code as text in the chat
+      (files with Windows line endings: edits only, never whole files).
+11. Save limits: one chat per stage. Read PROGRESS_ARCHIVE.md only when old details
+    are really needed, and search it instead of reading it whole.
 
 ## Comparing feature implementations (A/B branches)
 When the user wants to compare two implementations of a feature across chats:
