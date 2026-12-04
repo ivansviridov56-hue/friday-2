@@ -211,4 +211,33 @@ Item {
             text: backend.markup
         }
     }
+
+    Item {
+        x: (root.width - backend.bodyW) / 2 + backend.lyricLeft
+        width: Math.max(0, backend.bodyW - backend.lyricLeft - backend.lyricRight)
+        height: backend.bodyH
+        clip: true
+        opacity: backend.lyricAlpha
+        visible: backend.lyricAlpha > 0
+
+        Repeater {
+            model: 3
+
+            Text {
+                readonly property var row: backend.lyricRows[index]
+                visible: row !== undefined
+                text: row !== undefined ? row[0] : ""
+                y: (backend.bodyH - backend.lyricH) / 2 + (row !== undefined ? row[1] : 0)
+                opacity: row !== undefined ? row[2] : 0
+                width: backend.lyricWrapW
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                color: backend.textColor
+                font.pixelSize: 13
+                font.family: backend.fontFamily
+            }
+        }
+    }
 }

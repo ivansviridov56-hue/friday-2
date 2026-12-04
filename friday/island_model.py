@@ -54,6 +54,7 @@ from friday.eye_groove import (
     eye_music_or_default,
 )
 from friday.eye_sleep import EyeSleep
+from friday.island_lyrics import IslandLyrics
 from friday.island_looks import (
     DEFAULT_LOOK,
     Shape,
@@ -130,11 +131,13 @@ class IslandModel:
         *,
         eye_seed: int | None = None,
         eye_sleep: EyeSleep | None = None,
+        lyric_measure: Measure | None = None,
     ) -> None:
         if line_height <= 0:
             raise ValueError("line_height must be positive")
         self._measure = measure
         self._line_h = float(line_height)
+        self._lyrics = IslandLyrics(lyric_measure or measure, line_height)
         self._state = "idle"
         self._theme = DEFAULT_THEME
         self._accent: str | None = None
@@ -191,12 +194,21 @@ class IslandModel:
 
     @property
     def body_w(self) -> float:
-        return _lerp(CAP_W, self._open_w, self._expand)
+        return self._lyrics.body_w(_lerp(CAP_W, self._open_w, self._expand))
 
     @property
     def body_h(self) -> float:
         open_h = max(CAP_H, self._open_lines_h + 2 * PAD_V)
-        return _lerp(CAP_H, open_h, self._expand)
+        return self._lyrics.body_h(_lerp(CAP_H, open_h, self._expand))
+
+    @property
+    def lyrics(self) -> IslandLyrics:
+        return self._lyrics
+
+    @property
+    def icon_scale(self) -> float:
+        """The eyes get smaller to make room for a lyric line; other looks do not."""
+        return self._lyrics.icon_scale if self._look == "eyes" else 1.0
 
     @property
     def lines_h(self) -> float:
@@ -354,7 +366,9 @@ class IslandModel:
     def eye_outlines(self) -> tuple[list[Point], list[Point]]:
         if self._look != "eyes":
             return [], []
-        return eye_polygons_from_expression(self._composed_eye_expression())
+        k = self.icon_scale
+        left, right = eye_polygons_from_expression(self._composed_eye_expression())
+        return [(x * k, y * k) for x, y in left], [(x * k, y * k) for x, y in right]
 
     @property
     def active_emotion(self) -> str | None:
@@ -463,6 +477,12 @@ class IslandModel:
         self._gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
         self._eye_expr_cache = None
 
+    def set_lyric_mode(self, mode: object) -> None:
+        self._lyrics.set_mode(mode)
+
+    def set_lyrics(self, index: int, current: str, next_line: str) -> None:
+        self._lyrics.set_frame(index, current, next_line)
+
     def set_edge(self, name: str) -> None:
         self._edge = edge_or_default(name)
 
@@ -567,6 +587,7 @@ class IslandModel:
         self._icon_t += dt
         self._color_t = min(1.0, self._color_t + dt / COLOR_SECONDS)
         self._step_expand(dt)
+        self._lyrics.tick(dt, self._state == "idle" and not self._answer_open())
         self._update_reveal(now)
         self._spans = live_spans(self._spans, now)
         self._update_targets()
@@ -596,7 +617,7 @@ class IslandModel:
             dt,
             now,
             gaze_active=gaze_active,
-            music_active=music_active,
+            music_active=music_active or self._lyrics.active,
             expanded=expanded,
         )
 
@@ -604,16 +625,17 @@ class IslandModel:
     def _veil_enabled(self) -> bool:
         return self._view == "glass" and self._transparency > 0
 
+    def _answer_open(self) -> bool:
+        return self._expand > 0.0 or self._expand_target > 0.0
+
+    def _calm_eyes(self) -> bool:
+        return self._look == "eyes" and self._state == "idle" and not self._answer_open()
+
     def _gaze_active(self) -> bool:
-        return (
-            self._look == "eyes"
-            and self._state == "idle"
-            and self._expand == 0.0
-            and self._expand_target == 0.0
-        )
+        return self._calm_eyes() and not self._lyrics.active
 
     def _groove_active(self) -> bool:
-        return self._eye_music != "off" and self._gaze_active()
+        return self._eye_music != "off" and self._calm_eyes()
 
     def _step_expand(self, dt: float) -> None:
         if self._expand_p == self._expand_target:

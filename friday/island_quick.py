@@ -55,6 +55,15 @@ from friday.island_model import (
     IslandModel,
 )
 from friday.island_edges import parse_spectrum_line
+from friday.island_lyrics import (
+    LINE_ROWS,
+    LYRIC_ICON_X,
+    LYRIC_MAX_W,
+    LYRIC_TEXT_LEFT,
+    LYRIC_TEXT_RIGHT,
+    LYRIC_WRAP_W,
+)
+from friday.island_lyrics_wire import parse_lyric_line
 from friday.island_shape import FLARE, edge_geometry
 from friday.island_backdrop import IslandBackdrop
 from friday.music_spectrum import SpectrumFrame
@@ -64,7 +73,7 @@ from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
 ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
 FPS_LOG = ROOT / "data" / "island_fps.txt"
-WINDOW_W = EXP_W + 2 * FLARE
+WINDOW_W = max(EXP_W, LYRIC_MAX_W) + 2 * FLARE
 EYE_BOX_W = 96
 EYE_BOX_H = 56
 DOT_LEFT = 22  # dot position (from the body's left edge) when expanded
@@ -94,17 +103,22 @@ class IslandBackend(QObject):
         metrics = QFontMetricsF(font)
         flags = int(Qt.TextFlag.TextWordWrap | Qt.AlignmentFlag.AlignLeft)
 
-        def measure(text: str) -> tuple[float, float]:
-            rect = metrics.boundingRect(QRectF(0, 0, WRAP_W, 10000), flags, text)
+        def measure(text: str, wrap: int = WRAP_W) -> tuple[float, float]:
+            rect = metrics.boundingRect(QRectF(0, 0, wrap, 10000), flags, text)
             return rect.width(), rect.height()
 
         line_h = metrics.lineSpacing()
-        self._model = IslandModel(measure, line_h)
+        self._model = IslandModel(
+            measure, line_h, lyric_measure=lambda text: measure(text, LYRIC_WRAP_W)
+        )
+        # starting value until the setting exists (stage 43e-4)
+        self._model.set_lyric_mode(os.environ.get("FRIDAY_ISLAND_LYRICS"))
         self._noise_url = ""
         self._noise_canvas = (WINDOW_W, 1.0, 1.0)  # width, height, device pixel ratio
         self._noise_count = 0
+        rows = max(MAX_LINES, 2 * LINE_ROWS)  # two wrapped lyric lines are the tallest
         self._height = max(
-            CAP_H + 24, math.ceil(max(CAP_H, line_h * MAX_LINES + 2 * PAD_V)) + WAVE_PAD
+            CAP_H + 24, math.ceil(max(CAP_H, line_h * rows + 2 * PAD_V)) + WAVE_PAD
         )
         self._outline: list[QPointF] = []
         self._line: list[QPointF] = []
@@ -219,6 +233,9 @@ class IslandBackend(QObject):
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._model.set_spectrum(frame)
 
+    def set_lyrics(self, index: int, current: str, next_line: str) -> None:
+        self._model.set_lyrics(index, current, next_line)
+
     def show_text(self, text: str) -> None:
         self._model.show_text(text)
 
@@ -295,7 +312,32 @@ class IslandBackend(QObject):
     def dotX(self) -> float:  # noqa: N802
         m = self._model
         left = (WINDOW_W - m.body_w) / 2
-        return WINDOW_W / 2 + (left + DOT_LEFT - WINDOW_W / 2) * m.expand
+        x = WINDOW_W / 2 + (left + DOT_LEFT - WINDOW_W / 2) * m.expand
+        return x + (left + LYRIC_ICON_X - x) * m.lyrics.blend
+
+    @Property(int, constant=True)
+    def lyricLeft(self) -> int:  # noqa: N802
+        return LYRIC_TEXT_LEFT
+
+    @Property(int, constant=True)
+    def lyricRight(self) -> int:  # noqa: N802
+        return LYRIC_TEXT_RIGHT
+
+    @Property(int, constant=True)
+    def lyricWrapW(self) -> int:  # noqa: N802
+        return LYRIC_WRAP_W
+
+    @Property(float, notify=changed)
+    def lyricAlpha(self) -> float:  # noqa: N802
+        return self._model.lyrics.text_alpha
+
+    @Property(float, notify=changed)
+    def lyricH(self) -> float:  # noqa: N802
+        return self._model.lyrics.content_h
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def lyricRows(self) -> list:  # noqa: N802
+        return [[row.text, row.y, row.alpha] for row in self._model.lyrics.rows]
 
     @Property(str, notify=changed)
     def visibleText(self) -> str:  # noqa: N802
@@ -440,6 +482,7 @@ class _Commands(QObject):
     veil = Signal()
     mic_level = Signal(float)
     spectrum = Signal(object)
+    lyric = Signal(int, str, str)
     text = Signal(str)
     clear = Signal()
     reveal = Signal(str)
@@ -508,6 +551,10 @@ def _read_stdin(commands: _Commands) -> None:
             frame = parse_spectrum_line(arg)
             if frame is not None:
                 commands.spectrum.emit(frame)
+        elif name == "lyric" and arg:
+            lyric = parse_lyric_line(arg)
+            if lyric is not None:
+                commands.lyric.emit(*lyric)
         elif name == "level" and arg:
             try:
                 level = float(arg)
@@ -611,6 +658,7 @@ def main() -> None:
     commands.veil.connect(backend.wallpaper_changing)
     commands.mic_level.connect(backend.set_mic_level)
     commands.spectrum.connect(backend.set_spectrum)
+    commands.lyric.connect(backend.set_lyrics)
     commands.text.connect(backend.show_text)
     commands.clear.connect(backend.clear_text)
     commands.reveal.connect(backend.start_reveal)
