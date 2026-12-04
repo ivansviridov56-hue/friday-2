@@ -402,6 +402,7 @@ const EYE_BASS_LABELS = {
   spring: "Пружинка",
   drop: "Вайб",
 };
+const LYRICS_LABELS = { off: "Выкл", one: "Одна строка", two: "Две строки" };
 const ISLAND_VIEW_LABELS = { tint: "Прозрачный", matte: "Матовый", glass: "Стекло" };
 const ISLAND_EDGE_LOOK_LABELS = { gradient: "Градиент", rim: "Кайма", both: "Оба" };
 const ISLAND_NOISE_LABELS = { off: "Выкл", light: "Лёгкий", strong: "Сильный" };
@@ -517,6 +518,8 @@ function renderSettings() {
     "eye-sensitivity-value",
     settingsData.eye_sensitivity
   );
+  renderOptions("opt-lyrics", settingsData.lyrics_modes || [], LYRICS_LABELS,
+                settingsData.current.lyrics, "set_lyrics", "lyrics");
   const islandPercents = settingsData.island_percents || {};
   const islandPercent = islandPercents[settingsData.current.theme];
   updateSensitivityControl(

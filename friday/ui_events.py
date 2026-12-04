@@ -169,6 +169,13 @@ class LyricsFrameChanged:
     next: str
 
 
+@dataclass(frozen=True)
+class LyricsModeChanged:
+    """Lyrics on the island: 'off', 'one' or 'two' lines; remembered by the bus."""
+
+    mode: str
+
+
 UiEvent = (
     StateChanged
     | MessageAdded
@@ -190,6 +197,7 @@ UiEvent = (
     | WallpaperChanging
     | IslandGlassChanged
     | LyricsFrameChanged
+    | LyricsModeChanged
 )
 Listener = Callable[[UiEvent], None]
 
@@ -218,6 +226,7 @@ class UiEventBus:
         self._last_island_transparency: IslandTransparencyChanged | None = None
         self._last_island_view: IslandViewChanged | None = None
         self._last_island_glass: IslandGlassChanged | None = None
+        self._last_lyrics_mode: LyricsModeChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -237,6 +246,7 @@ class UiEventBus:
                     self._last_island_transparency,
                     self._last_island_view,
                     self._last_island_glass,
+                    self._last_lyrics_mode,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -284,6 +294,8 @@ class UiEventBus:
                 self._last_island_view = event
             elif isinstance(event, IslandGlassChanged):
                 self._last_island_glass = event
+            elif isinstance(event, LyricsModeChanged):
+                self._last_lyrics_mode = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

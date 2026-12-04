@@ -191,6 +191,10 @@ class IslandProcess:
             return
         self._send(f"lyric {index} {_b64_or_dash(current)} {_b64_or_dash(next_line)}\n")
 
+    def set_lyric_mode(self, mode: str) -> None:
+        """Lyrics view: 'off', 'one' or 'two'. Ignored when not running."""
+        self._send_word("lyricmode", mode)
+
     def _send_percent(self, command: str, percent: object) -> None:
         value = parse_percent(percent)
         if value is not None:

@@ -51,7 +51,7 @@ from friday.cover_publisher import CoverPublisher
 from friday.cover_source import SmtcCoverSource
 from friday.level_publisher import LevelPublisher
 from friday.llm import LLMClient
-from friday.lyrics_setup import make_lyrics_publisher
+from friday.lyrics_switch import LyricsSwitch, build_publisher
 from friday.mouse_trigger import XBUTTON2, SideButtonTrigger
 from friday.music import MusicController
 from friday.music_handler import make_music_handler
@@ -112,7 +112,6 @@ def _start_assistant(
     recorder = None
     level_publisher = None
     cover_publisher = None
-    lyrics_publisher = None
     try:
         bus.publish(StateChanged(State.LOADING))
         tts_choice = choose_tts(os.environ.get("TTS_ENGINE"))
@@ -199,9 +198,6 @@ def _start_assistant(
         level_publisher.start()
         cover_publisher = CoverPublisher(bus, SmtcCoverSource())
         cover_publisher.start()
-        lyrics_publisher = make_lyrics_publisher(bus, os.environ)
-        if lyrics_publisher is not None:
-            lyrics_publisher.start()
         ptt = PushToTalk(recorder, submit)
         if env_flag(os.environ.get("WAKE_WORD")):
             wake_indicator = WakeIndicator(bus)
@@ -241,8 +237,6 @@ def _start_assistant(
             level_publisher.close()
         if cover_publisher is not None:
             cover_publisher.close()
-        if lyrics_publisher is not None:
-            lyrics_publisher.close()
         if recorder is not None:
             recorder.close()
 
@@ -273,10 +267,15 @@ def main() -> None:
     island = IslandProcess()
     island_bridge = None
     ym_audio = None
+    lyrics = None
     on_edge = None
     if island.start():
         island_bridge = IslandBridge(bus, island)
         island_bridge.start()
+        lyrics = LyricsSwitch(
+            bus, lambda: build_publisher(bus, os.environ.get("YM_TOKEN"))
+        )
+        lyrics.start()
         watcher = YandexAudioWatcher(island.set_spectrum)
         watcher.start()
         ym_audio = watcher
@@ -324,6 +323,8 @@ def main() -> None:
             bus.unsubscribe(on_edge)
         if ym_audio is not None:
             ym_audio.close()
+        if lyrics is not None:
+            lyrics.close()
         if island_bridge is not None:
             island_bridge.close()
         island.stop()

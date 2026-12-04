@@ -23,6 +23,7 @@ from friday.ui_events import (
     WallpaperChanging,
     LevelChanged,
     LyricsFrameChanged,
+    LyricsModeChanged,
     MessageAdded,
     SpeechChunkStarted,
     State,
@@ -60,6 +61,7 @@ class StateShower(Protocol):
     def set_glass_mode(self, mode: str) -> None: ...
     def wallpaper_changing(self) -> None: ...
     def set_lyrics(self, index: int, current: str, next_line: str) -> None: ...
+    def set_lyric_mode(self, mode: str) -> None: ...
     def set_mic_level(self, level: float) -> None: ...
     def show_text(self, text: str) -> None: ...
     def clear_text(self) -> None: ...
@@ -142,6 +144,8 @@ class IslandBridge:
             self._island.set_glass_mode(event.mode)
         elif isinstance(event, WallpaperChanging):
             self._island.wallpaper_changing()
+        elif isinstance(event, LyricsModeChanged):
+            self._island.set_lyric_mode(event.mode)
         elif isinstance(event, LyricsFrameChanged):
             self._island.set_lyrics(event.index, event.current, event.next)
         elif isinstance(event, LevelChanged):

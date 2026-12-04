@@ -50,6 +50,7 @@ def test_env_is_used_when_nothing_saved():
         "island_edge_look": "both",
         "island_noise": "off",
         "island_glass": "acrylic",
+        "lyrics": "off",
     }
 
 
@@ -68,6 +69,7 @@ def test_saved_choice_wins_over_env():
         "island_edge_look": "both",
         "island_noise": "off",
         "island_glass": "acrylic",
+        "lyrics": "off",
     }
 
 
@@ -84,6 +86,7 @@ def test_unknown_env_gives_defaults():
         "island_edge_look": "both",
         "island_noise": "off",
         "island_glass": "acrylic",
+        "lyrics": "off",
     }
 
 
@@ -99,7 +102,7 @@ def test_publish_initial_sends_all_four():
     assert EyeSensitivityChanged(50) in got
     assert EdgeSensitivityChanged(50) in got
     assert IslandGlassChanged("acrylic") in got
-    assert len(got) == 12
+    assert len(got) == 13
 
 
 def test_set_theme_applies_and_saves():
@@ -138,6 +141,7 @@ def test_unknown_value_is_rejected():
         "island_edge_look": "both",
         "island_noise": "off",
         "island_glass": "acrylic",
+        "lyrics": "off",
     }
 
 

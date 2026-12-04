@@ -111,8 +111,6 @@ class IslandBackend(QObject):
         self._model = IslandModel(
             measure, line_h, lyric_measure=lambda text: measure(text, LYRIC_WRAP_W)
         )
-        # starting value until the setting exists (stage 43e-4)
-        self._model.set_lyric_mode(os.environ.get("FRIDAY_ISLAND_LYRICS"))
         self._noise_url = ""
         self._noise_canvas = (WINDOW_W, 1.0, 1.0)  # width, height, device pixel ratio
         self._noise_count = 0
@@ -232,6 +230,9 @@ class IslandBackend(QObject):
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._model.set_spectrum(frame)
+
+    def set_lyric_mode(self, mode: str) -> None:
+        self._model.set_lyric_mode(mode)
 
     def set_lyrics(self, index: int, current: str, next_line: str) -> None:
         self._model.set_lyrics(index, current, next_line)
@@ -483,6 +484,7 @@ class _Commands(QObject):
     mic_level = Signal(float)
     spectrum = Signal(object)
     lyric = Signal(int, str, str)
+    lyric_mode = Signal(str)
     text = Signal(str)
     clear = Signal()
     reveal = Signal(str)
@@ -551,6 +553,8 @@ def _read_stdin(commands: _Commands) -> None:
             frame = parse_spectrum_line(arg)
             if frame is not None:
                 commands.spectrum.emit(frame)
+        elif name == "lyricmode" and arg:
+            commands.lyric_mode.emit(arg)
         elif name == "lyric" and arg:
             lyric = parse_lyric_line(arg)
             if lyric is not None:
@@ -659,6 +663,7 @@ def main() -> None:
     commands.mic_level.connect(backend.set_mic_level)
     commands.spectrum.connect(backend.set_spectrum)
     commands.lyric.connect(backend.set_lyrics)
+    commands.lyric_mode.connect(backend.set_lyric_mode)
     commands.text.connect(backend.show_text)
     commands.clear.connect(backend.clear_text)
     commands.reveal.connect(backend.start_reveal)

@@ -66,6 +66,7 @@ def test_public_methods_are_the_whole_page_api():
         "set_island_edge_look",
         "set_island_noise",
         "set_island_glass",
+        "set_lyrics",
     }
 
 

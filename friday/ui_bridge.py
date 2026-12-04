@@ -12,6 +12,7 @@ from typing import Callable
 
 from friday.accent_logic import accent_vars
 from friday.ui_events import (
+    LyricsModeChanged,
     CirclesStyleChanged,
     CoverChanged,
     IslandLookChanged,
@@ -103,6 +104,7 @@ class UiBridge:
                 IslandViewChanged,
                 IslandGlassChanged,
                 LyricsFrameChanged,
+                LyricsModeChanged,
             ),
         ):
             return None  # only the island uses these events

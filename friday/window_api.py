@@ -84,6 +84,11 @@ class WindowApi:
             return False
         return self._settings.set_eye_bass(name)
 
+    def set_lyrics(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_lyrics(name)
+
     def set_transparency(self, percent: object) -> bool:
         if self._settings is None or not _is_number(percent):
             return False
