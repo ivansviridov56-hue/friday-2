@@ -159,6 +159,16 @@ class IslandGlassChanged:
     mode: str
 
 
+@dataclass(frozen=True)
+class LyricsFrameChanged:
+    """Lyric line for the island: number of the current line (-1 before the first),
+    its text and the next line's text ("" = nothing). Not remembered by the bus."""
+
+    index: int
+    current: str
+    next: str
+
+
 UiEvent = (
     StateChanged
     | MessageAdded
@@ -179,6 +189,7 @@ UiEvent = (
     | IslandViewChanged
     | WallpaperChanging
     | IslandGlassChanged
+    | LyricsFrameChanged
 )
 Listener = Callable[[UiEvent], None]
 
