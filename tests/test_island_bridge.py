@@ -32,9 +32,20 @@ class FakeIsland:
         self.edge_sensitivities: list[int] = []
         self.island_transparencies: list[int] = []
         self.mic_levels: list[float] = []
+        self.glass_modes: list[str] = []
+        self.veils = 0
 
     def set_mic_level(self, level: float) -> None:
         self.mic_levels.append(level)
+
+    def set_glass_mode(self, mode: str) -> None:
+        self.glass_modes.append(mode)
+
+    def set_island_view(self, view: str, edge_look: str, noise: str) -> None:
+        pass
+
+    def wallpaper_changing(self) -> None:
+        self.veils += 1
 
     def set_eye_sensitivity(self, percent: int) -> None:
         self.eye_sensitivities.append(percent)

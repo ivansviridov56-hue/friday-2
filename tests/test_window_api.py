@@ -65,6 +65,7 @@ def test_public_methods_are_the_whole_page_api():
         "set_island_view",
         "set_island_edge_look",
         "set_island_noise",
+        "set_island_glass",
     }
 
 
@@ -191,3 +192,21 @@ def test_set_sensitivity_methods_forward_and_validate():
         assert api.set_edge_sensitivity(bad) is False
     assert api.set_eye_sensitivity(50, "yes") is False
     assert api.set_edge_sensitivity(50, 1) is False
+
+
+def test_set_island_glass_forwards_and_rejects_non_strings():
+    from friday.settings_service import SettingsService
+    from friday.ui_events import UiEventBus
+
+    class Store:
+        def load(self):
+            return {}
+
+        def save(self, values):
+            pass
+
+    service = SettingsService(UiEventBus(), Store(), {})
+    api = WindowApi(TextInput(), WindowControls(), service)
+    assert api.set_island_glass("gloss") is True
+    assert service.snapshot()["current"]["island_glass"] == "gloss"
+    assert api.set_island_glass(123) is False

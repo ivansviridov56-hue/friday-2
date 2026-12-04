@@ -6,7 +6,7 @@ The window only draws these points; the rules of the shape live here, so tests c
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from friday.island_edges import (
     BAR_MIN_DROP,
@@ -259,3 +259,49 @@ def edge_geometry(
     return body_outline(window_w, body_w, body_h, *calm), light_line(
         window_w, body_w, body_h, *calm
     )
+
+
+def _signed_area(points: Sequence[Point]) -> float:
+    n = len(points)
+    total = 0.0
+    for i in range(n):
+        x1, y1 = points[i]
+        x2, y2 = points[(i + 1) % n]
+        total += x1 * y2 - x2 * y1
+    return 0.5 * total
+
+
+def inset_outline(points: Sequence[Point], inset: float = 0.8) -> list[Point]:
+    """Shrink a top-anchored outline inward by `inset` px, keeping y=0 flush."""
+    if inset <= 0.0 or len(points) < 3:
+        return list(points)
+    sign = 1.0 if _signed_area(points) < 0.0 else -1.0
+    n = len(points)
+
+    def edge_normal(a: Point, b: Point) -> Point:
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy)
+        if length <= 1e-6:
+            return (0.0, 0.0)
+        return (sign * dy / length, -sign * dx / length)
+
+    result: list[Point] = []
+    for i, (px, py) in enumerate(points):
+        if i == 0:
+            result.append((px + inset, 0.0))
+            continue
+        if i == n - 1:
+            result.append((px - inset, 0.0))
+            continue
+        n1 = edge_normal(points[i - 1], points[i])
+        n2 = edge_normal(points[i], points[i + 1])
+        nx, ny = n1[0] + n2[0], n1[1] + n2[1]
+        nlen = math.hypot(nx, ny)
+        if nlen <= 1e-6:
+            result.append((px, max(0.0, py)))
+            continue
+        ux, uy = nx / nlen, ny / nlen
+        dot = max(0.5, ux * n1[0] + uy * n1[1])
+        dist = min(inset / dot, inset * 1.5)
+        result.append((px + ux * dist, max(0.0, py + uy * dist)))
+    return result

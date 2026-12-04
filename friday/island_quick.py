@@ -56,6 +56,7 @@ from friday.island_model import (
 )
 from friday.island_edges import parse_spectrum_line
 from friday.island_shape import FLARE, edge_geometry
+from friday.island_backdrop import IslandBackdrop
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
 from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
@@ -112,7 +113,12 @@ class IslandBackend(QObject):
         self._origin: tuple[float, float] | None = None
         self._eye_left: list[QPointF] = []
         self._eye_right: list[QPointF] = []
+        self._raw_outline: list[tuple[float, float]] = []
+        self._backdrop: IslandBackdrop | None = None
         self._publish()
+
+    def set_backdrop_controller(self, backdrop: IslandBackdrop) -> None:
+        self._backdrop = backdrop
 
     def set_origin(self, x: float, y: float) -> None:
         self._origin = (x, y)
@@ -135,6 +141,7 @@ class IslandBackend(QObject):
             scale=m.edge_scale,
         )
         self._outline = [QPointF(x, y) for x, y in out]
+        self._raw_outline = out
         self._line = [QPointF(x, y) for x, y in line]
         if m.look == "eyes":
             left_pts, right_pts = m.eye_outlines
@@ -154,6 +161,8 @@ class IslandBackend(QObject):
             if len(shapes) != self._icon_n:
                 self._icon_n = len(shapes)
                 self.iconCountChanged.emit()
+        if self._backdrop is not None:
+            self._backdrop.update(m.backdrop_brush_kind, self._raw_outline)
         self.changed.emit()
 
     # ---- called by the page ----
@@ -197,6 +206,12 @@ class IslandBackend(QObject):
 
     def set_island_transparency(self, percent: int) -> None:
         self._model.set_transparency(percent)
+
+    def set_glass_mode(self, mode: str) -> None:
+        self._model.set_glass_mode(mode)
+
+    def wallpaper_changing(self) -> None:
+        self._model.wallpaper_changing()
 
     def set_mic_level(self, level: float) -> None:
         self._model.set_mic_level(level)
@@ -334,6 +349,18 @@ class IslandBackend(QObject):
     def bodyColor(self) -> str:  # noqa: N802
         return self._model.body_color
 
+    @Property(float, notify=changed)
+    def glossOpacity(self) -> float:  # noqa: N802
+        return self._model.gloss_opacity
+
+    @Property(str, notify=changed)
+    def veilColor(self) -> str:  # noqa: N802
+        return self._model.veil_color
+
+    @Property(float, notify=changed)
+    def veilAlpha(self) -> float:  # noqa: N802
+        return self._model.veil_alpha
+
     @Property(str, notify=changed)
     def bodyFill(self) -> str:  # noqa: N802
         return self._model.body_fill
@@ -393,7 +420,7 @@ class IslandBackend(QObject):
     @Property(str, notify=changed)
     def lineColor(self) -> str:  # noqa: N802
         color = QColor(self._model.text_color)
-        color.setAlpha(70)
+        color.setAlpha(round(70 + 25 * self._model.gloss_opacity))
         return color.name(QColor.NameFormat.HexArgb)
 
 
@@ -409,6 +436,8 @@ class _Commands(QObject):
     edge_sensitivity = Signal(int)
     island_transparency = Signal(int)
     view = Signal(str, str, str)
+    glass_mode = Signal(str)
+    veil = Signal()
     mic_level = Signal(float)
     spectrum = Signal(object)
     text = Signal(str)
@@ -471,6 +500,10 @@ def _read_stdin(commands: _Commands) -> None:
             words = arg.split()
             if len(words) == 3:
                 commands.view.emit(words[0], words[1], words[2])
+        elif name == "glass" and arg:
+            commands.glass_mode.emit(arg)
+        elif name == "veil":
+            commands.veil.emit()
         elif name == "eq" and arg:
             frame = parse_spectrum_line(arg)
             if frame is not None:
@@ -557,6 +590,9 @@ def main() -> None:
         WINDOW_W, backend.window_height(), app.primaryScreen().devicePixelRatio()
     )
     view.show()
+    backdrop = IslandBackdrop(int(view.winId()), WINDOW_W)
+    if backdrop.start():
+        backend.set_backdrop_controller(backdrop)
     fps_timer = _count_frames(view)
 
     commands = _Commands()
@@ -571,6 +607,8 @@ def main() -> None:
     commands.edge_sensitivity.connect(backend.set_edge_sensitivity)
     commands.island_transparency.connect(backend.set_island_transparency)
     commands.view.connect(backend.set_island_view)
+    commands.glass_mode.connect(backend.set_glass_mode)
+    commands.veil.connect(backend.wallpaper_changing)
     commands.mic_level.connect(backend.set_mic_level)
     commands.spectrum.connect(backend.set_spectrum)
     commands.text.connect(backend.show_text)
@@ -588,6 +626,9 @@ def main() -> None:
 
     print("ready", flush=True)
     app.exec()
+    del view
+    backdrop.close()
+    del backend
     del fps_timer
 
 

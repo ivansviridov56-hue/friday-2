@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from friday.island_logic import with_alpha
 
-VIEWS = ("tint", "matte")
+VIEWS = ("tint", "matte", "glass")
 DEFAULT_VIEW = "tint"
 EDGE_LOOKS = ("gradient", "rim", "both")
 DEFAULT_EDGE_LOOK = "both"

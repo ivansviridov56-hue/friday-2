@@ -34,6 +34,14 @@ from friday.island_matte import (
     rim_color,
     view_or_default,
 )
+from friday.island_glass import (
+    DEFAULT_GLASS_MODE,
+    WallpaperVeil,
+    backdrop_brush_kind,
+    glass_mode_or_default,
+    gloss_sheen_opacity,
+    veil_color_for,
+)
 from friday.eye_emotions import EyeEmotionEngine, compose_eye_expression
 from friday.eye_gaze import EyeGaze
 from friday.eye_geometry import EyeExpression, Point
@@ -168,6 +176,9 @@ class IslandModel:
         self._edge = DEFAULT_EDGE
         self._edge_sensitivity = DEFAULT_EDGE_SENSITIVITY
         self._transparency = DEFAULT_ISLAND_TRANSPARENCY
+        self._glass_mode = DEFAULT_GLASS_MODE
+        self._veil_color = veil_color_for(DEFAULT_THEME)
+        self._veil = WallpaperVeil()
         self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
         self._spectrum = self._target_spectrum
         self._eq_blend = 0.0
@@ -252,6 +263,11 @@ class IslandModel:
     def set_view(self, view: object, edge_look: object = None) -> None:
         self._view = view_or_default(view)
         self._edge_look = edge_look_or_default(edge_look)
+        if not self._veil_enabled():
+            self._veil.clear()
+
+    def set_glass_mode(self, mode: object) -> None:
+        self._glass_mode = glass_mode_or_default(mode)
 
     @property
     def body_top(self) -> str:
@@ -264,6 +280,26 @@ class IslandModel:
     @property
     def rim_color(self) -> str:
         return rim_color(self._view, self._edge_look)
+
+    @property
+    def glass_mode(self) -> str:
+        return self._glass_mode
+
+    @property
+    def backdrop_brush_kind(self) -> str | None:
+        return backdrop_brush_kind(self._view, self._glass_mode, self._transparency)
+
+    @property
+    def gloss_opacity(self) -> float:
+        return gloss_sheen_opacity(self._view, self._glass_mode, self._transparency)
+
+    @property
+    def veil_color(self) -> str:
+        return self._veil_color
+
+    @property
+    def veil_alpha(self) -> float:
+        return self._veil.alpha
 
     @property
     def text_color(self) -> str:
@@ -380,12 +416,14 @@ class IslandModel:
         self._theme = theme
         self._body = body_for(theme)
         self._text_color = text_color_for(theme)
+        self._veil_color = veil_color_for(theme)
         self.set_state(self._state)
 
     def set_accent(self, accent: str) -> None:
         """Windows accent colour; only the win11 theme uses it (see color_for)."""
         self._accent = accent
         self.set_state(self._state)
+        self._veil.on_accent(self._now)
 
     def set_look(self, name: str) -> None:
         new_look = look_or_default(name)
@@ -434,6 +472,11 @@ class IslandModel:
     def set_transparency(self, percent: object) -> None:
         value = parse_percent(percent)
         self._transparency = DEFAULT_ISLAND_TRANSPARENCY if value is None else value
+        if not self._veil_enabled():
+            self._veil.clear()
+
+    def wallpaper_changing(self) -> None:
+        self._veil.trigger(self._now, self._veil_enabled())
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._target_spectrum = frame
@@ -548,6 +591,7 @@ class IslandModel:
             self._target_spectrum.active or self._groove.blend > 0.05
         )
         expanded = self._expand > 0.05 or self._expand_target > 0.0
+        self._veil.tick(dt, now, self._veil_enabled())
         self._emotions.tick(
             dt,
             now,
@@ -557,6 +601,9 @@ class IslandModel:
         )
 
     # ---- inside ----
+    def _veil_enabled(self) -> bool:
+        return self._view == "glass" and self._transparency > 0
+
     def _gaze_active(self) -> bool:
         return (
             self._look == "eyes"

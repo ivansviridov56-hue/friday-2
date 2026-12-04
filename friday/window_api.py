@@ -130,3 +130,8 @@ class WindowApi:
         if self._settings is None or not isinstance(name, str):
             return False
         return self._settings.set_island_noise(name)
+
+    def set_island_glass(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_glass(name)

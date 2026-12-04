@@ -6,7 +6,12 @@ from friday.island_noise import noise_choice_from_env, noise_level_or_none
 from friday.island_process import IslandProcess
 from friday.settings_service import SettingsService
 from friday.settings_store import SettingsStore
-from friday.ui_events import IslandViewChanged, UiEventBus
+from friday.ui_events import (
+    IslandViewChanged,
+    UiEventBus,
+    IslandGlassChanged,
+    WallpaperChanging,
+)
 
 
 class MemStore:
@@ -70,7 +75,8 @@ def test_setters_publish_the_whole_triple_and_save():
 
 def test_bad_values_are_refused():
     service, events, store = make()
-    assert not service.set_island_view("glass")
+    assert not service.set_island_view("unknown")
+    assert not service.set_island_glass("blur")
     assert not service.set_island_edge_look("x")
     assert not service.set_island_noise("1")
     assert not views(events) and not store.writes
@@ -79,14 +85,15 @@ def test_bad_values_are_refused():
 def test_snapshot_lists_choices():
     service, _, _ = make()
     snap = service.snapshot()
-    assert snap["island_views"] == ["tint", "matte"]
+    assert snap["island_views"] == ["tint", "matte", "glass"]
     assert snap["island_noises"] == ["off", "light", "strong"]
+    assert snap["island_glass_modes"] == ["acrylic", "mica", "gloss"]
     assert snap["current"]["island_view"] == "tint"
 
 
 def test_store_drops_unknown_values(tmp_path):
     store = SettingsStore(tmp_path / "s.json")
-    store.save({"island_view": "glass", "island_noise": "light"})
+    store.save({"island_view": "unknown", "island_noise": "light"})
     assert store.load() == {"island_noise": "light"}
 
 
@@ -144,3 +151,30 @@ def test_noise_helpers():
     assert noise_level_or_none("off") is None
     assert noise_level_or_none("light") == "light"
     assert noise_level_or_none(3) is None
+
+
+def test_glass_mode_settings_bridge_and_process():
+    service, events, store = make(env={"FRIDAY_ISLAND_GLASS": "gloss"})
+    service.publish_initial()
+    assert IslandGlassChanged("gloss") in events
+    assert service.set_island_glass("mica") is True
+    assert events[-1] == IslandGlassChanged("mica")
+    assert store.writes[-1]["island_glass"] == "mica"
+
+    bus = UiEventBus()
+    bus.publish(IslandGlassChanged("gloss"))
+    late = []
+    bus.subscribe(late.append)
+    assert IslandGlassChanged("gloss") in late
+
+    island = MagicMock()
+    bridge = IslandBridge(UiEventBus(), island)
+    bridge._on_event(IslandGlassChanged("mica"))
+    bridge._on_event(WallpaperChanging())
+    island.set_glass_mode.assert_called_once_with("mica")
+    island.wallpaper_changing.assert_called_once_with()
+
+    proc, stdin = running_process()
+    proc.set_glass_mode("gloss")
+    proc.wallpaper_changing()
+    assert stdin.lines == ["glass gloss\n", "veil\n"]

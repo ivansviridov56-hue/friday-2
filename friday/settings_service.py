@@ -34,6 +34,7 @@ from friday.ui_events import (
     IslandLookChanged,
     IslandTransparencyChanged,
     IslandViewChanged,
+    IslandGlassChanged,
     ThemeChanged,
     TransparencyChanged,
     UiEvent,
@@ -50,6 +51,7 @@ from friday.island_matte import (
     view_from_env,
 )
 from friday.island_noise import NOISE_CHOICES, noise_choice_from_env
+from friday.island_glass import GLASS_MODES, glass_mode_from_env
 
 log = logging.getLogger(__name__)
 
@@ -81,6 +83,7 @@ class SettingsService:
             or edge_look_from_env(text_env),
             "island_noise": saved.get("island_noise")
             or noise_choice_from_env(text_env),
+            "island_glass": saved.get("island_glass") or glass_mode_from_env(text_env),
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
         self._island_percents: dict[str, int] = clean_percents(
@@ -111,6 +114,7 @@ class SettingsService:
         self._bus.publish(TransparencyChanged(percent))
         self._bus.publish(IslandTransparencyChanged(island_percent))
         self._bus.publish(self._view_event(values))
+        self._bus.publish(IslandGlassChanged(values["island_glass"]))
         self._bus.publish(IslandLookChanged(values["island_look"]))
         self._bus.publish(IslandEdgeChanged(values["island_edge"]))
         self._bus.publish(EyeMusicChanged(values["eye_music"]))
@@ -132,6 +136,9 @@ class SettingsService:
 
     def set_island_noise(self, name: str) -> bool:
         return self._set_view_key("island_noise", name)
+
+    def set_island_glass(self, name: str) -> bool:
+        return self._set("island_glass", name, IslandGlassChanged)
 
     def _set_view_key(self, key: str, name: str) -> bool:
         if name not in CHOICES[key]:
@@ -229,6 +236,7 @@ class SettingsService:
             "island_views": list(VIEWS),
             "island_edge_looks": list(EDGE_LOOKS),
             "island_noises": list(NOISE_CHOICES),
+            "island_glass_modes": list(GLASS_MODES),
         }
 
     def _to_save(self) -> dict[str, Any]:

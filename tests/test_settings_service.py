@@ -9,6 +9,7 @@ from friday.ui_events import (
     IslandTransparencyChanged,
     ThemeChanged,
     TransparencyChanged,
+    IslandGlassChanged,
     UiEventBus,
 )
 
@@ -48,6 +49,7 @@ def test_env_is_used_when_nothing_saved():
         "island_view": "tint",
         "island_edge_look": "both",
         "island_noise": "off",
+        "island_glass": "acrylic",
     }
 
 
@@ -65,6 +67,7 @@ def test_saved_choice_wins_over_env():
         "island_view": "tint",
         "island_edge_look": "both",
         "island_noise": "off",
+        "island_glass": "acrylic",
     }
 
 
@@ -80,6 +83,7 @@ def test_unknown_env_gives_defaults():
         "island_view": "tint",
         "island_edge_look": "both",
         "island_noise": "off",
+        "island_glass": "acrylic",
     }
 
 
@@ -94,7 +98,8 @@ def test_publish_initial_sends_all_four():
     assert EyeBassChanged("off") in got
     assert EyeSensitivityChanged(50) in got
     assert EdgeSensitivityChanged(50) in got
-    assert len(got) == 11
+    assert IslandGlassChanged("acrylic") in got
+    assert len(got) == 12
 
 
 def test_set_theme_applies_and_saves():
@@ -132,6 +137,7 @@ def test_unknown_value_is_rejected():
         "island_view": "tint",
         "island_edge_look": "both",
         "island_noise": "off",
+        "island_glass": "acrylic",
     }
 
 

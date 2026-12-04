@@ -34,6 +34,25 @@ Item {
             }
             PathPolyline { path: backend.outline }
         }
+        ShapePath {
+            fillGradient: LinearGradient {
+                x1: 0
+                y1: 0
+                x2: 0
+                y2: Math.max(1, backend.bodyH)
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.09 * backend.glossOpacity) }
+                GradientStop { position: 0.38; color: Qt.rgba(1, 1, 1, 0.01 * backend.glossOpacity) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04 * backend.glossOpacity) }
+            }
+            strokeColor: backend.glossOpacity > 0 ? Qt.rgba(1, 1, 1, 0.08 * backend.glossOpacity) : "transparent"
+            strokeWidth: 1.0
+            PathPolyline { path: backend.outline }
+        }
+        ShapePath {
+            fillColor: Qt.alpha(backend.veilColor, backend.veilAlpha)
+            strokeColor: "transparent"
+            PathPolyline { path: backend.outline }
+        }
     }
 
     Shape {

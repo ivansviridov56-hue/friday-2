@@ -1,7 +1,7 @@
 import pytest
 
 from friday.island_logic import LINE_GAP
-from friday.island_shape import FLARE, RADIUS, body_outline, light_line
+from friday.island_shape import FLARE, RADIUS, body_outline, light_line, inset_outline
 
 W, BODY_W, BODY_H = 480, 150, 34
 X0 = (W - (BODY_W + 2 * FLARE)) / 2
@@ -74,3 +74,15 @@ def test_window_must_fit_the_body_and_the_flares():
 def test_body_must_be_wider_than_its_corners():
     with pytest.raises(ValueError):
         body_outline(W, 20, BODY_H, 0.0, 1.0, 0.0)
+
+
+def test_inset_outline_shrinks_body_inward_and_keeps_top_flush():
+    pts = body_outline(460, 150, 34, 0.0, 1.0, 0.0)
+    shrunk = inset_outline(pts, 0.8)
+    assert len(shrunk) == len(pts)
+    assert shrunk[0][1] == 0.0 and shrunk[-1][1] == 0.0
+    assert shrunk[0][0] > pts[0][0]
+    assert shrunk[-1][0] < pts[-1][0]
+    assert max(y for _, y in shrunk) < max(y for _, y in pts)
+    assert min(x for x, _ in shrunk) > min(x for x, _ in pts)
+    assert max(x for x, _ in shrunk) < max(x for x, _ in pts)

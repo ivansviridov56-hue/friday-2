@@ -2,7 +2,7 @@
 
 An open-source, test-driven voice assistant for Windows, written in Python.
 
-**Status:** early development (stages 0-41 done). It already works as a voice
+**Status:** early development (stages 0-42 done). It already works as a voice
 chat with a desktop window: hold the mouse side button X2 (or say "Пятница"),
 speak, hear the answer. It can also control Yandex Music, remember facts and
 describe the screen. Not a finished product yet.
@@ -33,7 +33,7 @@ describe the screen. Not a finished product yet.
 - Colour themes: classic, windows, black and win11 (a real blurred window background, the accent follows Windows)
 - Window transparency slider, kept separately for each theme
 - Switchable look of the background circles (classic, blobs, equalizer, dots)
-- Settings panel (gear in the header): theme, transparency, circles look, island icon, music-reactive edge and edge sensitivity, eye dance style, bass effect and dance sensitivity, saved between runs (`THEME` and `CIRCLES` in `.env` are only the starting values)
+- Settings panel (gear in the header): theme, transparency (window and per-theme island transparency), circles look, island icon, island view (tint / matte with edge & noise / glass with Windows blur modes: acrylic, mica, gloss), music-reactive edge and edge sensitivity, eye dance style, bass effect and dance sensitivity, saved between runs (`THEME` and `CIRCLES` in `.env` are only the starting values)
 - Tray icon: closing the window hides it to the tray, voice keeps working; exit through the tray menu
 - Smooth window: it appears only when ready, fades in and out, and has its own minimize animation
 - Island at the top edge of the screen: shows her state and reveals the answer word by word in step with her voice; four icon looks (dot, expressive multi-emotion eyes across all states with organic blinking, sleep after 2 min of quiet, cursor following, live mic reaction and Yandex Music dance across 5 styles and 5 bass effects, equalizer, blobs) and optional music-reactive bottom-edge modes (smooth spectrum, contour, equalizer bars, beat pulse) driven by Yandex Music

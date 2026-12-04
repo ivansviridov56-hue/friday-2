@@ -55,7 +55,7 @@ STATE_COLORS_BY_THEME: dict[str, dict[str, str]] = {
 BODY_COLORS: dict[str, str] = {
     "classic": "#0c0f1d",
     "windows": "#202020",
-    "black": "#010101",
+    "black": "#0e0e0e",
     "win11": "#202020",
 }
 TEXT_COLORS: dict[str, str] = {

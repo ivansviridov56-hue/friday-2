@@ -402,9 +402,10 @@ const EYE_BASS_LABELS = {
   spring: "Пружинка",
   drop: "Вайб",
 };
-const ISLAND_VIEW_LABELS = { tint: "Прозрачный", matte: "Матовый" };
+const ISLAND_VIEW_LABELS = { tint: "Прозрачный", matte: "Матовый", glass: "Стекло" };
 const ISLAND_EDGE_LOOK_LABELS = { gradient: "Градиент", rim: "Кайма", both: "Оба" };
 const ISLAND_NOISE_LABELS = { off: "Выкл", light: "Лёгкий", strong: "Сильный" };
+const ISLAND_GLASS_LABELS = { acrylic: "Акрил", mica: "Мика", gloss: "Глянец" };
 
 const settingsPanel = document.getElementById("settings");
 const settingsButton = document.getElementById("btn-settings");
@@ -481,6 +482,13 @@ function renderSettings() {
   renderOptions("opt-island-noise", settingsData.island_noises || [],
                 ISLAND_NOISE_LABELS, settingsData.current.island_noise,
                 "set_island_noise", "island_noise");
+  const glassRows = document.getElementById("island-glass-rows");
+  if (glassRows) {
+    glassRows.hidden = settingsData.current.island_view !== "glass";
+  }
+  renderOptions("opt-island-glass", settingsData.island_glass_modes || [],
+                ISLAND_GLASS_LABELS, settingsData.current.island_glass,
+                "set_island_glass", "island_glass");
   renderOptions("opt-island-edge", settingsData.island_edges || [], ISLAND_EDGE_LABELS,
                 settingsData.current.island_edge, "set_island_edge", "island_edge");
   const edgeSensSection = document.getElementById("sec-edge-sensitivity");

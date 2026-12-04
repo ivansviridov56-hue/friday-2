@@ -17,6 +17,7 @@ from friday.circles_style import CIRCLE_STYLES
 from friday.theme import THEMES
 from friday.island_matte import EDGE_LOOKS, VIEWS
 from friday.island_noise import NOISE_CHOICES
+from friday.island_glass import GLASS_MODES
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +34,7 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "island_view": VIEWS,
     "island_edge_look": EDGE_LOOKS,
     "island_noise": NOISE_CHOICES,
+    "island_glass": GLASS_MODES,
 }
 
 

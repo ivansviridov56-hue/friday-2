@@ -9,6 +9,7 @@ from friday.ui_events import (
     EyeSensitivityChanged,
     IslandEdgeChanged,
     IslandLookChanged,
+    IslandGlassChanged,
     MessageAdded,
     State,
     StateChanged,
@@ -130,5 +131,16 @@ def test_edge_sensitivity_event_is_ignored_without_a_warning(caplog):
         bridge.on_event(EdgeSensitivityChanged(80))
         bridge.mark_ready()
         bridge.on_event(EdgeSensitivityChanged(10))
+    assert scripts == []
+    assert caplog.records == []
+
+
+def test_island_glass_event_is_ignored_without_a_warning(caplog):
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(IslandGlassChanged("gloss"))
+        bridge.mark_ready()
+        bridge.on_event(IslandGlassChanged("mica"))
     assert scripts == []
     assert caplog.records == []

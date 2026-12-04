@@ -116,6 +116,14 @@ class IslandProcess:
                 return
         self._send(f"view {view} {edge_look} {noise}\n")
 
+    def set_glass_mode(self, mode: str) -> None:
+        """Send the glass blur mode ('acrylic', 'mica', 'gloss'). Ignored when not running."""
+        self._send_word("glass", mode)
+
+    def wallpaper_changing(self) -> None:
+        """Cover the blurred island before a Windows blur snap on wallpaper change."""
+        self._send("veil\n")
+
     def set_mic_level(self, level: float) -> None:
         """Send normalized microphone loudness 0..1 to the island."""
         if isinstance(level, bool) or not isinstance(level, (int, float)):
