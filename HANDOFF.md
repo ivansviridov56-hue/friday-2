@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md.
-2. Ask the user to run `pytest` and paste the result (expect 2154 passed on try-a (2054 on main)).
+2. Ask the user to run `pytest` and paste the result (expect 2194 passed on try-a).
 3. Continue from the "Next" section of PROGRESS.md.
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -84,7 +84,7 @@ Stage 42e done (probe only, glass NOT adopted: real blur works through acrylic +
 Stage 42f done on `try-a` (checked live, 2031 tests): "Вид острова" in the settings (Прозрачный / Матовый; for Матовый: edge Градиент / Кайма / Оба and noise Выкл / Лёгкий / Сильный), saved in data/settings.json, event IslandViewChanged, env variables are only starting values. Open idea: make the matte rim a soft inner light so the edge line never gets thicker (the user may ask for it). Next: ask the user (try-b comparison or merge).
 Stage 42g done (`merge-ab`, checked live, 2053 tests): combined `try-a` and `try-b` by adding a third island view `"glass"` (real Windows 11 desktop/wallpaper blur via companion `Windows.UI.Composition` window in `win_composition.py` + `island_backdrop.py`) alongside `"tint"` and `"matte"`. Conditional `"Режим стекла"` (`acrylic` / `mica` / `gloss`, default `acrylic`, `FRIDAY_ISLAND_GLASS` env fallback, `island_glass.py`, `IslandGlassChanged`), `inset_outline` (0.8 px inward clip in `island_shape.py`) eliminating the 1-px outer fringe, dedicated top `Shape` for `lightLine`, `WallpaperChanging` veil active only for transparent `"glass"`, `WS_EX_LAYERED` + `SetLayeredWindowAttributes` click-through, and `#0e0e0e` `black` body tint.
 Stage 42h done (checked live, 2054 tests): moved island body, glass gloss sheen, and wallpaper veil fills into a single QML `Canvas` (`id: bodyCanvas`) in `friday/ui/island.qml` (`tests/test_ui_island_glass.py`), fixing triangulation seams under high transparency / `WallpaperChanging` veil + music `contour` while keeping 165 fps; `noise` and `rim`/`lightLine` remain separate `Shape` layers on top.
-Stage 43 IN PROGRESS on branch `try-a` (lyrics on the island, see PROGRESS.md): 43a-43e-3a done (LRC parser, track position from SMTC, lyrics source, current line by time, publisher and event, wire up to the island process, slide animation logic). NOT done: the island does not understand the `lyric` stdin line yet, no QML rows, no setting, `voice.py` does not start `LyricsPublisher`. Do not merge `try-a` into `main` until it works live.
+Stage 43 done on branch `try-a` (checked live, 2194 tests): song lyrics on the island, setting "Текст песни" (off by default). Details in PROGRESS.md. `try-a` is pushed; NOT merged into `main` yet: ask the user (the feature was meant to be compared with a Gemini version).
 
 
 
