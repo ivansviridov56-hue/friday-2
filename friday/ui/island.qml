@@ -16,42 +16,62 @@ Item {
         visible: false
     }
 
-    Shape {
+    Canvas {
+        id: bodyCanvas
         anchors.fill: parent
-        preferredRendererType: Shape.GeometryRenderer
-        layer.enabled: true
-        layer.samples: 4
+        readonly property color cTop: backend.bodyTop
+        readonly property color cBot: backend.bodyBottom
+        readonly property color cVeil: backend.veilColor
 
-        ShapePath {
-            strokeColor: "transparent"
-            fillGradient: LinearGradient {
-                x1: 0
-                y1: 0
-                x2: 0
-                y2: Math.max(1, backend.bodyH)
-                GradientStop { position: 0.0; color: backend.bodyTop }
-                GradientStop { position: 1.0; color: backend.bodyBottom }
-            }
-            PathPolyline { path: backend.outline }
+        function rgba(c, a) {
+            var alpha = (a === undefined) ? c.a : a;
+            return (
+                "rgba("
+                + Math.round(c.r * 255)
+                + ","
+                + Math.round(c.g * 255)
+                + ","
+                + Math.round(c.b * 255)
+                + ","
+                + alpha
+                + ")"
+            );
         }
-        ShapePath {
-            fillGradient: LinearGradient {
-                x1: 0
-                y1: 0
-                x2: 0
-                y2: Math.max(1, backend.bodyH)
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.09 * backend.glossOpacity) }
-                GradientStop { position: 0.38; color: Qt.rgba(1, 1, 1, 0.01 * backend.glossOpacity) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04 * backend.glossOpacity) }
-            }
-            strokeColor: backend.glossOpacity > 0 ? Qt.rgba(1, 1, 1, 0.08 * backend.glossOpacity) : "transparent"
-            strokeWidth: 1.0
-            PathPolyline { path: backend.outline }
+
+        Connections {
+            target: backend
+            function onChanged() { bodyCanvas.requestPaint() }
         }
-        ShapePath {
-            fillColor: Qt.alpha(backend.veilColor, backend.veilAlpha)
-            strokeColor: "transparent"
-            PathPolyline { path: backend.outline }
+
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+            var pts = backend.outline;
+            if (!pts || pts.length < 3) return;
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.closePath();
+
+            if (bodyCanvas.cTop.a > 0 || bodyCanvas.cBot.a > 0) {
+                var gb = ctx.createLinearGradient(0, 0, 0, Math.max(1, backend.bodyH));
+                gb.addColorStop(0.0, bodyCanvas.rgba(bodyCanvas.cTop));
+                gb.addColorStop(1.0, bodyCanvas.rgba(bodyCanvas.cBot));
+                ctx.fillStyle = gb;
+                ctx.fill();
+            }
+            if (backend.glossOpacity > 0) {
+                var gg = ctx.createLinearGradient(0, 0, 0, Math.max(1, backend.bodyH));
+                gg.addColorStop(0.0, "rgba(255,255,255," + (0.09 * backend.glossOpacity) + ")");
+                gg.addColorStop(0.38, "rgba(255,255,255," + (0.01 * backend.glossOpacity) + ")");
+                gg.addColorStop(1.0, "rgba(255,255,255," + (0.04 * backend.glossOpacity) + ")");
+                ctx.fillStyle = gg;
+                ctx.fill();
+            }
+            if (backend.veilAlpha > 0) {
+                ctx.fillStyle = bodyCanvas.rgba(bodyCanvas.cVeil, backend.veilAlpha);
+                ctx.fill();
+            }
         }
     }
 
