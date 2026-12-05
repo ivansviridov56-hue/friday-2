@@ -75,6 +75,7 @@ from friday.island_expand import (
     parse_expand_arg,
 )
 from friday.island_hotkey import HotkeyListener
+from friday.island_mouse import ClickWatcher, buttons_down
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
 from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
@@ -139,6 +140,7 @@ class IslandBackend(QObject):
         self._raw_outline: list[tuple[float, float]] = []
         self._backdrop: IslandBackdrop | None = None
         self._backdrop_lag = OutlineLag(lag_from_env(os.environ))
+        self._clicks = ClickWatcher()
         self._hotkey = HotkeyListener(self._hotkey_pressed.emit, _report_hotkey)
         self._hotkey_pressed.connect(
             self.toggle_panel_key, Qt.ConnectionType.QueuedConnection
@@ -208,6 +210,12 @@ class IslandBackend(QObject):
             self._model.set_pointer(cx, cy, ox, oy)
             if gaze:
                 self._model.set_cursor(cx, cy, ox, oy)
+        if self._origin is not None and self._model.keys_enabled:
+            if self._clicks.update(buttons_down()) and self._model.key_panel_open:
+                pos = QCursor.pos()
+                self._model.click_at(
+                    float(pos.x()), float(pos.y()), self._origin[0], self._origin[1]
+                )
         self._model.tick(dt, time.monotonic())
         self._publish()
 

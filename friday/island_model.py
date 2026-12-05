@@ -556,13 +556,38 @@ class IslandModel:
         centre of the collapsed island). Ignored unless hover is on."""
         if not self.hover_enabled:
             return
+        self._pointer_inside = self._in_zone(cursor_x, cursor_y, origin_x, origin_y)
+
+    def _in_zone(
+        self, cursor_x: float, cursor_y: float, origin_x: float, origin_y: float
+    ) -> bool:
+        """Is the cursor over the island: the panel while it is shown, else the body."""
         if self._panel.wanted_open and not self._answer_open():
             zone_w, zone_h = float(PANEL_W), float(PANEL_H)
         else:
             zone_w, zone_h = self.body_w, self.body_h
-        self._pointer_inside = pointer_in_zone(
+        return pointer_in_zone(
             cursor_x, cursor_y, origin_x, origin_y, CAP_H, zone_w, zone_h
         )
+
+    @property
+    def keys_enabled(self) -> bool:
+        return keys_enabled(self._expand_mode)
+
+    @property
+    def key_panel_open(self) -> bool:
+        """The panel was opened by the hotkey (hover does not close it)."""
+        return self._key_open
+
+    def click_at(
+        self, cursor_x: float, cursor_y: float, origin_x: float, origin_y: float
+    ) -> None:
+        """A mouse click at this place. It closes a hotkey-opened panel when it is outside
+        the island; a click inside, or any click while the panel was opened by hover, does
+        nothing (hover closes its own panel when the cursor leaves)."""
+        if self._key_open and not self._in_zone(cursor_x, cursor_y, origin_x, origin_y):
+            self._key_open = False
+            self._sync_panel()
 
     def set_lyric_mode(self, mode: object) -> None:
         self._lyrics.set_mode(mode)
