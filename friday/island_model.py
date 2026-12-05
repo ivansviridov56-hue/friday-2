@@ -63,6 +63,7 @@ from friday.island_expand import (
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_lyrics import IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
+from friday.island_player import content_alpha
 from friday.island_track import NO_TRACK, TrackInfo, position_after
 from friday.island_looks import (
     DEFAULT_LOOK,
@@ -502,10 +503,21 @@ class IslandModel:
         origin_x: float,
         origin_y: float,
     ) -> None:
-        if self._panel.active:  # the eyes slide down with the panel
-            origin_y += (self.body_h - CAP_H) / 2 * self._panel.blend
+        if self._panel.active:  # the eyes slide down with the panel (or stay on top)
+            origin_y += self.eye_y - CAP_H / 2
         self._gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
         self._eye_expr_cache = None
+
+    @property
+    def eye_y(self) -> float:
+        """Vertical centre of the icon: the middle of the body, but in the top strip while
+        the panel shows a player."""
+        middle = self.body_h / 2
+        return middle + (CAP_H / 2 - middle) * self._panel.player_blend
+
+    @property
+    def cover_alpha(self) -> float:
+        return content_alpha(self._panel.blend, self._panel.player_blend)
 
     @property
     def track(self) -> TrackInfo:
@@ -736,7 +748,7 @@ class IslandModel:
                 self._hover_blocked = False
             self._hover.tick(dt, self._pointer_inside and not self._hover_blocked)
         self._sync_panel()
-        self._panel.tick(dt, not self._answer_open())
+        self._panel.tick(dt, not self._answer_open(), self._track.present)
         lyrics_allowed = self._state == "idle" and not self._answer_open()
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)

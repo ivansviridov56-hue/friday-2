@@ -77,7 +77,9 @@ from friday.island_expand import (
 )
 from friday.island_hotkey import HotkeyListener
 from friday.island_input import InputGate, set_click_through
+from friday.island_player import COVER_PAD, COVER_RADIUS, COVER_SIZE, COVER_TOP
 from friday.island_track import TrackInfo, parse_track_arg
+from friday.panel_cover import cache_folder, safe_cover_path
 from friday.island_mouse import ClickWatcher, buttons_down
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
@@ -126,6 +128,7 @@ class IslandBackend(QObject):
             measure, line_h, lyric_measure=lambda text: measure(text, LYRIC_WRAP_W)
         )
         self._noise_url = ""
+        self._cover_url = ""
         self._noise_canvas = (WINDOW_W, 1.0, 1.0)  # width, height, device pixel ratio
         self._noise_count = 0
         rows = max(MAX_LINES, 2 * LINE_ROWS)  # two wrapped lyric lines are the tallest
@@ -157,6 +160,11 @@ class IslandBackend(QObject):
 
     def set_track(self, track: TrackInfo) -> None:
         self._model.set_track(track, time.monotonic())
+
+    def set_cover(self, path: str) -> None:
+        """The panel cover: only a file of the cache folder is shown, anything else clears it."""
+        found = safe_cover_path(path, cache_folder(ROOT)) if path else None
+        self._cover_url = QUrl.fromLocalFile(str(found)).toString() if found else ""
 
     def set_origin(self, x: float, y: float) -> None:
         self._origin = (x, y)
@@ -379,6 +387,34 @@ class IslandBackend(QObject):
         return self._model.text_alpha
 
     @Property(float, notify=changed)
+    def eyeY(self) -> float:  # noqa: N802
+        return self._model.eye_y
+
+    @Property(str, notify=changed)
+    def coverSource(self) -> str:  # noqa: N802
+        return self._cover_url
+
+    @Property(float, notify=changed)
+    def coverAlpha(self) -> float:  # noqa: N802
+        return self._model.cover_alpha
+
+    @Property(int, constant=True)
+    def coverSize(self) -> int:  # noqa: N802
+        return COVER_SIZE
+
+    @Property(int, constant=True)
+    def coverRadius(self) -> int:  # noqa: N802
+        return COVER_RADIUS
+
+    @Property(int, constant=True)
+    def coverPad(self) -> int:  # noqa: N802
+        return COVER_PAD
+
+    @Property(int, constant=True)
+    def coverTop(self) -> int:  # noqa: N802
+        return COVER_TOP
+
+    @Property(float, notify=changed)
     def dotX(self) -> float:  # noqa: N802
         m = self._model
         left = (WINDOW_W - m.body_w) / 2
@@ -556,6 +592,7 @@ class _Commands(QObject):
     lyric = Signal(int, str, str)
     lyric_mode = Signal(str)
     track = Signal(object)
+    cover = Signal(str)
     expand = Signal(str, str)
     text = Signal(str)
     clear = Signal()
@@ -639,6 +676,10 @@ def _read_stdin(commands: _Commands) -> None:
             track = parse_track_arg(arg)
             if track is not None:
                 commands.track.emit(track)
+        elif name == "cover" and arg:
+            path = "" if arg == "-" else _decode(arg)
+            if path is not None:
+                commands.cover.emit(path)
         elif name == "lyric" and arg:
             lyric = parse_lyric_line(arg)
             if lyric is not None:
@@ -749,6 +790,7 @@ def main() -> None:
     commands.spectrum.connect(backend.set_spectrum)
     commands.lyric.connect(backend.set_lyrics)
     commands.track.connect(backend.set_track)
+    commands.cover.connect(backend.set_cover)
     commands.lyric_mode.connect(backend.set_lyric_mode)
     commands.expand.connect(backend.set_island_expand)
     commands.text.connect(backend.show_text)

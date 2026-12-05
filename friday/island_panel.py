@@ -15,6 +15,7 @@ from friday.island_logic import WAVE_PAD, smoothstep, step_toward
 PANEL_W = 460
 PANEL_H = 220
 OPEN_SECONDS = 0.4
+PLAYER_SECONDS = 0.25  # how fast the eyes move up when a track starts or stops
 # Room under the open panel for the music edge at full sensitivity (+1 px for smoothing).
 EDGE_ROOM = max(WAVE_PAD, math.ceil(max_edge_reach()) + 1)
 
@@ -29,6 +30,7 @@ class IslandPanel:
         self._wanted = False
         self._allowed = True
         self._p = 0.0
+        self._pl = 0.0
 
     @property
     def wanted_open(self) -> bool:
@@ -40,16 +42,29 @@ class IslandPanel:
         return smoothstep(self._p)
 
     @property
+    def player_blend(self) -> float:
+        """0 = no player (the eyes sit in the middle of the panel), 1 = the player is shown
+        (the eyes stay in the top strip)."""
+        return smoothstep(self._pl)
+
+    @property
     def active(self) -> bool:
         return self._wanted or self._p > 0.0
 
     def set_open(self, value: bool) -> None:
         self._wanted = bool(value)
 
-    def tick(self, dt: float, allowed: bool) -> None:
-        """`allowed` is False while the island shows something that replaces the panel."""
+    def tick(self, dt: float, allowed: bool, player: bool = False) -> None:
+        """`allowed` is False while the island shows something that replaces the panel;
+        `player` says there is a track to show."""
         target = 1.0 if self._wanted and allowed else 0.0
+        was_closed = self._p <= 0.0
         self._p = step_toward(self._p, target, dt, OPEN_SECONDS)
+        want_player = 1.0 if player and self._wanted and allowed else 0.0
+        if was_closed:  # nothing is visible yet: no need to animate
+            self._pl = want_player
+        else:
+            self._pl = step_toward(self._pl, want_player, dt, PLAYER_SECONDS)
 
     def body_w(self, base: float) -> float:
         return base + (PANEL_W - base) * self.blend

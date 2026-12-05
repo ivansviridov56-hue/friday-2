@@ -53,6 +53,7 @@ from friday.level_publisher import LevelPublisher
 from friday.llm import LLMClient
 from friday.lyrics_music_source import SmtcMusicSource
 from friday.lyrics_switch import LyricsSwitch, build_publisher
+from friday.panel_cover import PanelCoverWriter, cache_folder
 from friday.track_publisher import TrackPublisher
 from friday.mouse_trigger import XBUTTON2, SideButtonTrigger
 from friday.music import MusicController
@@ -271,6 +272,7 @@ def main() -> None:
     ym_audio = None
     lyrics = None
     track_publisher = None
+    panel_cover = None
     on_edge = None
     if island.start():
         island_bridge = IslandBridge(bus, island)
@@ -281,6 +283,8 @@ def main() -> None:
         lyrics.start()
         track_publisher = TrackPublisher(bus, SmtcMusicSource())
         track_publisher.start()
+        panel_cover = PanelCoverWriter(island.set_cover, cache_folder(PROJECT_ROOT))
+        bus.subscribe(panel_cover.on_event)
         watcher = YandexAudioWatcher(island.set_spectrum)
         watcher.start()
         ym_audio = watcher
@@ -332,6 +336,9 @@ def main() -> None:
             lyrics.close()
         if track_publisher is not None:
             track_publisher.close()
+        if panel_cover is not None:
+            bus.unsubscribe(panel_cover.on_event)
+            panel_cover.close()
         if island_bridge is not None:
             island_bridge.close()
         island.stop()

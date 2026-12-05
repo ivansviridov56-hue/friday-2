@@ -113,8 +113,35 @@ Item {
     }
 
     Item {
+        id: cover
+        readonly property color tc: backend.textColor
+        visible: backend.coverAlpha > 0
+        opacity: backend.coverAlpha
+        x: (root.width - backend.bodyW) / 2 + backend.coverPad
+        y: backend.coverTop
+        width: backend.coverSize
+        height: backend.coverSize
+
+        Rectangle {
+            anchors.fill: parent
+            radius: backend.coverRadius
+            visible: backend.coverSource === ""
+            color: Qt.rgba(cover.tc.r, cover.tc.g, cover.tc.b, 0.12)
+        }
+        Image {
+            anchors.fill: parent
+            visible: backend.coverSource !== ""
+            source: backend.coverSource
+            fillMode: Image.PreserveAspectFit
+            cache: false
+            smooth: true
+            mipmap: true
+        }
+    }
+
+    Item {
         x: backend.dotX
-        y: backend.bodyH / 2
+        y: backend.eyeY
 
         Shape {
             visible: backend.isEyes
