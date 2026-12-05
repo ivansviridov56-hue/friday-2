@@ -56,7 +56,10 @@ CASES = [
     {"code": "PageDown", "altKey": True},
     {"code": "KeyF"},  # no modifier
     {"code": "ControlLeft", "ctrlKey": True},  # modifier alone
-    {"code": "Backquote", "ctrlKey": True},  # key the spec does not know
+    {"code": "Backquote", "ctrlKey": True},
+    {"code": "Backslash", "ctrlKey": True},
+    {"code": "Slash", "altKey": True},
+    {"code": "IntlBackslash", "ctrlKey": True},  # key the spec does not know
 ]
 
 
@@ -80,4 +83,8 @@ def test_js_combinations_are_accepted_by_python_spec():
     assert results[0] == "ctrl+alt+f"
     assert results[1] == "shift+win+a"
     assert results[5] is None  # F25
-    assert results[10] is None and results[11] is None and results[12] is None
+    assert results[10] is None and results[11] is None
+    assert results[12] == "ctrl+`"
+    assert results[13] == "ctrl+\\"
+    assert results[14] == "alt+/"
+    assert results[15] is None

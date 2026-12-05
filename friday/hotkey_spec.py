@@ -24,10 +24,13 @@ _NAMED_KEYS = (
     "insert",
     "delete",
 )
+# Punctuation keys are written as the character itself ("ctrl+`"). They are matched by the
+# physical key (the page uses event.code), so "`" is also the key that types "ё" in Russian.
+_PUNCTUATION = tuple("`-=[]\\;',./")
 _LETTERS = tuple("abcdefghijklmnopqrstuvwxyz")
 _DIGITS = tuple("0123456789")
 _FUNCTION_KEYS = tuple(f"f{n}" for n in range(1, 25))
-MAIN_KEYS = frozenset(_NAMED_KEYS + _LETTERS + _DIGITS + _FUNCTION_KEYS)
+MAIN_KEYS = frozenset(_NAMED_KEYS + _LETTERS + _DIGITS + _FUNCTION_KEYS + _PUNCTUATION)
 
 _LABELS = {"ctrl": "Ctrl", "alt": "Alt", "shift": "Shift", "win": "Win"}
 

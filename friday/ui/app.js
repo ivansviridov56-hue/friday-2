@@ -544,6 +544,8 @@ const HOTKEY_CODES = {
   ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
   Home: "home", End: "end", PageUp: "pageup", PageDown: "pagedown",
   Insert: "insert", Delete: "delete",
+  Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]",
+  Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
 };
 const hotkeyField = document.getElementById("hotkey-field");
 let hotkeyCapturing = false;
