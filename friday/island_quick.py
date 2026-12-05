@@ -69,12 +69,14 @@ from friday.island_shape import FLARE, edge_geometry
 from friday.backdrop_lag import LAGGED_KINDS, OutlineLag, lag_from_env
 from friday.island_backdrop import IslandBackdrop
 from friday.island_expand import (
+    PANEL_CLICK_LINE,
     format_hotkey_result,
     keys_enabled,
     mode_or_default,
     parse_expand_arg,
 )
 from friday.island_hotkey import HotkeyListener
+from friday.island_input import InputGate, set_click_through
 from friday.island_mouse import ClickWatcher, buttons_down
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
@@ -141,6 +143,8 @@ class IslandBackend(QObject):
         self._backdrop: IslandBackdrop | None = None
         self._backdrop_lag = OutlineLag(lag_from_env(os.environ))
         self._clicks = ClickWatcher()
+        self._panel_clicks = ClickWatcher()
+        self._input_gate: InputGate | None = None
         self._hotkey = HotkeyListener(self._hotkey_pressed.emit, _report_hotkey)
         self._hotkey_pressed.connect(
             self.toggle_panel_key, Qt.ConnectionType.QueuedConnection
@@ -152,6 +156,10 @@ class IslandBackend(QObject):
 
     def set_origin(self, x: float, y: float) -> None:
         self._origin = (x, y)
+
+    def set_input_window(self, hwnd: int) -> None:
+        """The island window that catches the mouse over the open panel (else click-through)."""
+        self._input_gate = InputGate(lambda through: set_click_through(hwnd, through))
 
     def window_height(self) -> int:
         return self._height
@@ -216,8 +224,23 @@ class IslandBackend(QObject):
                 self._model.click_at(
                     float(pos.x()), float(pos.y()), self._origin[0], self._origin[1]
                 )
+        self._update_panel_input()
         self._model.tick(dt, time.monotonic())
         self._publish()
+
+    def _update_panel_input(self) -> None:
+        """Solid over the shown panel (clicks stay in it), click-through everywhere else."""
+        gate = self._input_gate
+        if gate is None or self._origin is None:
+            return
+        solid = False
+        if self._model.panel_shown:
+            pos = QCursor.pos()
+            ox, oy = self._origin
+            solid = self._model.solid_at(float(pos.x()), float(pos.y()), ox, oy)
+        gate.update(solid)
+        if self._panel_clicks.update(solid and buttons_down()):
+            print(PANEL_CLICK_LINE, flush=True)
 
     # ---- commands from stdin ----
     def set_state(self, state: str) -> None:
@@ -693,6 +716,7 @@ def main() -> None:
         WINDOW_W, backend.window_height(), app.primaryScreen().devicePixelRatio()
     )
     view.show()
+    backend.set_input_window(int(view.winId()))
     backdrop = IslandBackdrop(int(view.winId()), WINDOW_W)
     if backdrop.start():
         backend.set_backdrop_controller(backdrop)

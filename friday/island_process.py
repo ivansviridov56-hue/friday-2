@@ -13,6 +13,7 @@ from typing import Any
 from friday.island_edges import format_spectrum_line
 from friday.music_spectrum import SpectrumFrame
 from friday.island_expand import (
+    PANEL_CLICK_LINE,
     describe_hotkey_error,
     format_expand_arg,
     parse_hotkey_result,
@@ -255,6 +256,8 @@ class IslandProcess:
                 if text == "ready" and not self._ready_seen:
                     self._ready_seen = True
                     self._reader_done.set()
+                elif text == PANEL_CLICK_LINE:
+                    log.info("island: click in panel")
                 else:
                     self._log_hotkey_result(text)
         except (OSError, ValueError):

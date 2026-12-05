@@ -45,6 +45,9 @@ def format_hotkey_result(ok: bool, code: int, hotkey: str) -> str:
     return f"hotkey ok {hotkey}" if ok else f"hotkey fail {code} {hotkey}"
 
 
+PANEL_CLICK_LINE = "panel click"  # printed by the island when the open panel is clicked
+
+
 def parse_hotkey_result(line: str) -> tuple[bool, int, str] | None:
     """(ok, Windows error code, hotkey) from such a line, None for any other line."""
     parts = line.split()

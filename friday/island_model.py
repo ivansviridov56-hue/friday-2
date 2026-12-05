@@ -571,6 +571,22 @@ class IslandModel:
         )
 
     @property
+    def panel_shown(self) -> bool:
+        """The panel is open (or opening) and not giving way to an answer."""
+        return self._panel.wanted_open and not self._answer_open()
+
+    def solid_at(
+        self, cursor_x: float, cursor_y: float, origin_x: float, origin_y: float
+    ) -> bool:
+        """Should the island window catch the mouse here? Only over the shown panel's body
+        (as big as it is drawn right now); everywhere else the mouse goes through."""
+        if not self.panel_shown or self._panel.blend <= 0.0:
+            return False
+        return pointer_in_zone(
+            cursor_x, cursor_y, origin_x, origin_y, CAP_H, self.body_w, self.body_h
+        )
+
+    @property
     def keys_enabled(self) -> bool:
         return keys_enabled(self._expand_mode)
 
