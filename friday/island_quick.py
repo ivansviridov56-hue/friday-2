@@ -68,6 +68,13 @@ from friday.island_panel import panel_window_height
 from friday.island_shape import FLARE, edge_geometry
 from friday.backdrop_lag import LAGGED_KINDS, OutlineLag, lag_from_env
 from friday.island_backdrop import IslandBackdrop
+from friday.island_expand import (
+    format_hotkey_result,
+    keys_enabled,
+    mode_or_default,
+    parse_expand_arg,
+)
+from friday.island_hotkey import HotkeyListener
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
 from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
@@ -98,6 +105,7 @@ class IslandBackend(QObject):
 
     changed = Signal()
     iconCountChanged = Signal()  # noqa: N815
+    _hotkey_pressed = Signal()  # emitted by the hotkey thread, handled on the Qt thread
 
     def __init__(self, font: QFont) -> None:
         super().__init__()
@@ -131,6 +139,10 @@ class IslandBackend(QObject):
         self._raw_outline: list[tuple[float, float]] = []
         self._backdrop: IslandBackdrop | None = None
         self._backdrop_lag = OutlineLag(lag_from_env(os.environ))
+        self._hotkey = HotkeyListener(self._hotkey_pressed.emit, _report_hotkey)
+        self._hotkey_pressed.connect(
+            self.toggle_panel_key, Qt.ConnectionType.QueuedConnection
+        )
         self._publish()
 
     def set_backdrop_controller(self, backdrop: IslandBackdrop) -> None:
@@ -245,8 +257,16 @@ class IslandBackend(QObject):
     def set_lyric_mode(self, mode: str) -> None:
         self._model.set_lyric_mode(mode)
 
-    def set_island_expand(self, mode: str) -> None:
+    def set_island_expand(self, mode: str, hotkey: str) -> None:
         self._model.set_expand_mode(mode)
+        keys = keys_enabled(mode_or_default(mode))
+        self._hotkey.set_hotkey(hotkey if keys else "")
+
+    def toggle_panel_key(self) -> None:
+        self._model.toggle_panel()
+
+    def close_hotkey(self) -> None:
+        self._hotkey.close()
 
     def set_lyrics(self, index: int, current: str, next_line: str) -> None:
         self._model.set_lyrics(index, current, next_line)
@@ -500,13 +520,19 @@ class _Commands(QObject):
     spectrum = Signal(object)
     lyric = Signal(int, str, str)
     lyric_mode = Signal(str)
-    expand = Signal(str)
+    expand = Signal(str, str)
     text = Signal(str)
     clear = Signal()
     reveal = Signal(str)
     chunk = Signal(int, int, float)
     done = Signal()
     quit_ = Signal()
+
+
+def _report_hotkey(hotkey: str, ok: bool, code: int) -> None:
+    """Tell the main program whether the hotkey could be registered (e.g. error 1409:
+    another program already uses the combination)."""
+    print(format_hotkey_result(ok, code, hotkey), flush=True)
 
 
 def _decode(payload: str) -> str | None:
@@ -572,7 +598,7 @@ def _read_stdin(commands: _Commands) -> None:
         elif name == "lyricmode" and arg:
             commands.lyric_mode.emit(arg)
         elif name == "expand" and arg:
-            commands.expand.emit(arg)
+            commands.expand.emit(*parse_expand_arg(arg))
         elif name == "lyric" and arg:
             lyric = parse_lyric_line(arg)
             if lyric is not None:
@@ -698,6 +724,7 @@ def main() -> None:
 
     print("ready", flush=True)
     app.exec()
+    backend.close_hotkey()
     del view
     backdrop.close()
     del backend

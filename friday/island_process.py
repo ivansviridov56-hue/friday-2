@@ -12,6 +12,11 @@ from collections.abc import Callable
 from typing import Any
 from friday.island_edges import format_spectrum_line
 from friday.music_spectrum import SpectrumFrame
+from friday.island_expand import (
+    describe_hotkey_error,
+    format_expand_arg,
+    parse_hotkey_result,
+)
 from friday.transparency import parse_percent
 
 log = logging.getLogger(__name__)
@@ -195,9 +200,10 @@ class IslandProcess:
         """Lyrics view: 'off', 'one' or 'two'. Ignored when not running."""
         self._send_word("lyricmode", mode)
 
-    def set_island_expand(self, mode: str) -> None:
-        """How the panel opens: 'off', 'hover', 'keys' or 'both'. Ignored when not running."""
-        self._send_word("expand", mode)
+    def set_island_expand(self, mode: str, hotkey: str) -> None:
+        """How the panel opens ('off', 'hover', 'keys', 'both') and the hotkey text ("" =
+        none). Ignored when not running."""
+        self._send(f"expand {format_expand_arg(mode, hotkey)}\n")
 
     def _send_percent(self, command: str, percent: object) -> None:
         value = parse_percent(percent)
@@ -245,13 +251,31 @@ class IslandProcess:
         """Reads the child's output; "ready" ends the wait in start(), EOF ends it too."""
         try:
             for line in proc.stdout:
-                if line.strip() == "ready" and not self._ready_seen:
+                text = line.strip()
+                if text == "ready" and not self._ready_seen:
                     self._ready_seen = True
                     self._reader_done.set()
+                else:
+                    self._log_hotkey_result(text)
         except (OSError, ValueError):
             pass
         finally:
             self._reader_done.set()
+
+    @staticmethod
+    def _log_hotkey_result(line: str) -> None:
+        result = parse_hotkey_result(line)
+        if result is None:
+            return
+        ok, code, hotkey = result
+        if ok:
+            log.info("island: hotkey %s registered", hotkey)
+        else:
+            log.warning(
+                "island: hotkey %s was not registered: %s",
+                hotkey,
+                describe_hotkey_error(code),
+            )
 
     @staticmethod
     def _kill(proc: Any) -> None:

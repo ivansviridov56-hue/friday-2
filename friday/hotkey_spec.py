@@ -58,3 +58,58 @@ def hotkey_label(hotkey: str) -> str:
     if not hotkey:
         return ""
     return "+".join(_LABELS.get(part, part.capitalize()) for part in hotkey.split("+"))
+
+
+# RegisterHotKey modifier bits and virtual-key codes (Windows). Punctuation keys are the
+# OEM codes of the physical keys, which is also what the settings page records.
+_MOD_BITS = {"alt": 0x1, "ctrl": 0x2, "shift": 0x4, "win": 0x8}
+_VK_NAMED = {
+    "space": 0x20,
+    "enter": 0x0D,
+    "tab": 0x09,
+    "up": 0x26,
+    "down": 0x28,
+    "left": 0x25,
+    "right": 0x27,
+    "home": 0x24,
+    "end": 0x23,
+    "pageup": 0x21,
+    "pagedown": 0x22,
+    "insert": 0x2D,
+    "delete": 0x2E,
+}
+_VK_PUNCTUATION = {
+    "`": 0xC0,
+    "-": 0xBD,
+    "=": 0xBB,
+    "[": 0xDB,
+    "]": 0xDD,
+    "\\": 0xDC,
+    ";": 0xBA,
+    "'": 0xDE,
+    ",": 0xBC,
+    ".": 0xBE,
+    "/": 0xBF,
+}
+_VK_F1 = 0x70
+
+
+def hotkey_to_win(hotkey: object) -> tuple[int, int] | None:
+    """(RegisterHotKey modifier bits, virtual-key code) of a hotkey text, None if it is
+    empty or not valid."""
+    text = normalize_hotkey(hotkey)
+    if not text:
+        return None
+    *modifiers, key = text.split("+")
+    bits = 0
+    for name in modifiers:
+        bits |= _MOD_BITS[name]
+    if key in _VK_NAMED:
+        code = _VK_NAMED[key]
+    elif key in _VK_PUNCTUATION:
+        code = _VK_PUNCTUATION[key]
+    elif key.startswith("f") and key[1:].isdigit():
+        code = _VK_F1 + int(key[1:]) - 1
+    else:  # a letter or a digit: the virtual-key code is the upper-case character
+        code = ord(key.upper())
+    return bits, code

@@ -54,7 +54,12 @@ from friday.eye_groove import (
     eye_music_or_default,
 )
 from friday.eye_sleep import EyeSleep
-from friday.island_expand import DEFAULT_MODE, hover_enabled, mode_or_default
+from friday.island_expand import (
+    DEFAULT_MODE,
+    hover_enabled,
+    keys_enabled,
+    mode_or_default,
+)
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_lyrics import IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
@@ -145,6 +150,9 @@ class IslandModel:
         self._expand_mode = DEFAULT_MODE
         self._hover = HoverTracker()
         self._pointer_inside = False
+        self._key_open = False  # opened by the hotkey: only the hotkey closes it
+        self._hover_blocked = False  # after a hotkey close, until the cursor leaves
+        self._sources_want_open = False  # what the hotkey / hover decided last
         self._state = "idle"
         self._theme = DEFAULT_THEME
         self._accent: str | None = None
@@ -510,7 +518,32 @@ class IslandModel:
         if not self.hover_enabled:
             self._hover.reset()
             self._pointer_inside = False
-            self.set_panel(False)
+        if not keys_enabled(self._expand_mode):
+            self._key_open = False
+        self._hover_blocked = False
+        self._sync_panel()
+
+    def toggle_panel(self) -> None:
+        """The hotkey: open the panel, or close it however it was opened. Ignored unless
+        the mode allows keys. After a close the cursor must leave the island before
+        hover can open the panel again, or it would reopen at once."""
+        if not keys_enabled(self._expand_mode):
+            return
+        if self._key_open or self._hover.wants_open:
+            self._key_open = False
+            self._hover.reset()
+            self._hover_blocked = True
+        else:
+            self._key_open = True
+        self._sync_panel()
+
+    def _sync_panel(self) -> None:
+        """Open or close the panel when the hotkey / hover decision changes (not every
+        frame, so a panel set directly with set_panel is left alone)."""
+        wanted = self._key_open or self._hover.wants_open
+        if wanted != self._sources_want_open:
+            self._sources_want_open = wanted
+            self.set_panel(wanted)
 
     def set_pointer(
         self,
@@ -642,8 +675,10 @@ class IslandModel:
         self._color_t = min(1.0, self._color_t + dt / COLOR_SECONDS)
         self._step_expand(dt)
         if self.hover_enabled:
-            self._hover.tick(dt, self._pointer_inside)
-            self.set_panel(self._hover.wants_open)
+            if self._hover_blocked and not self._pointer_inside:
+                self._hover_blocked = False
+            self._hover.tick(dt, self._pointer_inside and not self._hover_blocked)
+        self._sync_panel()
         self._panel.tick(dt, not self._answer_open())
         lyrics_allowed = self._state == "idle" and not self._answer_open()
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)

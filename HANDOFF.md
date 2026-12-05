@@ -86,7 +86,7 @@ Stage 42g done (`merge-ab`, checked live, 2053 tests): combined `try-a` and `try
 Stage 42h done (checked live, 2054 tests): moved island body, glass gloss sheen, and wallpaper veil fills into a single QML `Canvas` (`id: bodyCanvas`) in `friday/ui/island.qml` (`tests/test_ui_island_glass.py`), fixing triangulation seams under high transparency / `WallpaperChanging` veil + music `contour` while keeping 165 fps; `noise` and `rim`/`lightLine` remain separate `Shape` layers on top.
 Stage 43 done (checked live, 2194 tests): song lyrics on the island, setting "Текст песни" (off by default). Details in PROGRESS.md. try-a was fast-forward merged intomain(ed9a7e9) with the user's consent; the localtry-a is deleted.
 
-Stage 44 in progress on branch `stage-44` (island panel that opens by hover / hotkey): 44a-1 done (settings, checked live), 44a-2 and 44a-2b done (panel size and animation, demo `FRIDAY_ISLAND_PANEL=1`, Mica backdrop lag fix; checked live). 44a-3 done (hover; checked live). The plan and the decisions are in PROGRESS.md "Stage 44". Do not merge into main without the user's consent.
+Stage 44 in progress on branch `stage-44` (island panel that opens by hover / hotkey): 44a-1 done (settings, checked live), 44a-2 and 44a-2b done (panel size and animation, Mica backdrop lag fix; checked live). 44a-3 done (hover; checked live). 44a-4a done (hotkey toggles the panel; waiting for the live check; 4b click outside and 4c settings warning follow). The plan and the decisions are in PROGRESS.md "Stage 44". Do not merge into main without the user's consent.
 
 
 ## Decisions made
