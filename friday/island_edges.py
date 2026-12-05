@@ -57,6 +57,20 @@ def edge_sensitivity_or_default(value: object) -> int:
     return parsed if parsed is not None else DEFAULT_EDGE_SENSITIVITY
 
 
+MAX_EDGE_SCALE = 2.0  # edge_scale(100)
+
+
+def max_edge_reach() -> float:
+    """The farthest the music edge can move below the island body (px), at 100 % sensitivity."""
+    deepest = max(
+        SMOOTH_MAX_DROP + SMOOTH_RIPPLE,
+        BAR_MAX_DROP,
+        CONTOUR_AMPLITUDE,
+        PULSE_BASE_AMP + PULSE_BASS_AMP,
+    )
+    return deepest * MAX_EDGE_SCALE
+
+
 def edge_scale(percent: int) -> float:
     """Map 0..100 edge sensitivity percent to amplitude scale (50 -> 1.0)."""
     return min(max(int(percent), 0), 100) / 50.0

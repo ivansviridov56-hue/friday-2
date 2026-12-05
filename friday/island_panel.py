@@ -7,16 +7,21 @@ decided elsewhere.
 
 from __future__ import annotations
 
+import math
+
+from friday.island_edges import max_edge_reach
 from friday.island_logic import WAVE_PAD, smoothstep, step_toward
 
 PANEL_W = 460
 PANEL_H = 220
 OPEN_SECONDS = 0.4
+# Room under the open panel for the music edge at full sensitivity (+1 px for smoothing).
+EDGE_ROOM = max(WAVE_PAD, math.ceil(max_edge_reach()) + 1)
 
 
 def panel_window_height(other: int) -> int:
-    """Window height that fits the panel with its wavy edge, and anything `other` needs."""
-    return max(other, PANEL_H + WAVE_PAD)
+    """Window height that fits the panel with its moving edge, and anything `other` needs."""
+    return max(other, PANEL_H + EDGE_ROOM)
 
 
 class IslandPanel:

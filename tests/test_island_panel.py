@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from friday.island_edges import edge_scale, max_edge_reach
 from friday.island_logic import WAVE_PAD
 from friday.island_panel import (
+    EDGE_ROOM,
     PANEL_H,
     PANEL_W,
     IslandPanel,
@@ -62,5 +64,13 @@ def test_it_yields_while_not_allowed_and_comes_back() -> None:
 
 
 def test_window_is_tall_enough_for_the_panel_and_the_wave() -> None:
-    assert panel_window_height(60) == PANEL_H + WAVE_PAD
+    assert panel_window_height(60) == PANEL_H + EDGE_ROOM
     assert panel_window_height(500) == 500
+
+
+def test_window_leaves_room_for_the_music_edge_under_the_open_panel() -> None:
+    # Regression (44a-4b known issue): the edge was cut off by the window bottom.
+    assert EDGE_ROOM >= WAVE_PAD
+    assert EDGE_ROOM > max_edge_reach()
+    assert max_edge_reach() >= 10.5 * edge_scale(100)  # the deepest style, bars, at 100 %
+    assert panel_window_height(60) - PANEL_H > max_edge_reach()
