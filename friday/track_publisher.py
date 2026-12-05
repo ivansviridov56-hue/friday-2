@@ -1,0 +1,101 @@
+"""Watches the Yandex Music session and tells the island panel about the track."""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+
+from friday.lyrics_publisher import MusicSource
+from friday.track_position import current_position
+from friday.ui_events import TrackChanged, UiEventBus
+
+log = logging.getLogger(__name__)
+
+POLL_SECONDS = 1.0
+RESEND_SECONDS = 5.0  # an unchanged track is repeated this often (the island may have started late)
+SEEK_TOLERANCE = 1.5  # seconds the position may differ from the expected one before it is a seek
+
+NOTHING = TrackChanged("", "", False, 0.0, 0.0)
+
+
+class TrackPublisher:
+    """Publishes TrackChanged when the track, the pause state or the position jumps."""
+
+    def __init__(
+        self,
+        bus: UiEventBus,
+        source: MusicSource,
+        interval: float = POLL_SECONDS,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self._bus = bus
+        self._source = source
+        self._interval = interval
+        self._clock = clock
+        self._last: TrackChanged | None = None
+        self._last_at = 0.0
+        self._failing = False
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def poll_once(self) -> None:
+        try:
+            self._poll()
+            self._failing = False
+        except Exception:
+            if not self._failing:
+                log.exception("track polling failed")
+            self._failing = True
+
+    def _poll(self) -> None:
+        now = self._clock()
+        sample = self._source.sample()
+        if sample is None or not sample.title:
+            event = NOTHING
+        else:
+            timeline = sample.timeline
+            event = TrackChanged(
+                sample.title,
+                sample.artist,
+                timeline.playing,
+                current_position(timeline, now),
+                max(0.0, timeline.duration),
+            )
+        if self._same(event, now):
+            return
+        self._last, self._last_at = event, now
+        self._bus.publish(event)
+
+    def _same(self, event: TrackChanged, now: float) -> bool:
+        last = self._last
+        if last is None:
+            return False
+        if (event.title, event.artist, event.playing, event.duration) != (
+            last.title,
+            last.artist,
+            last.playing,
+            last.duration,
+        ):
+            return False
+        if now - self._last_at >= RESEND_SECONDS:
+            return False
+        expected = last.position + (now - self._last_at if last.playing else 0.0)
+        return abs(event.position - expected) <= SEEK_TOLERANCE
+
+    def start(self) -> None:
+        self._thread = threading.Thread(
+            target=self._run, name="track-publisher", daemon=True
+        )
+        self._thread.start()
+
+    def close(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=3.0)
+
+    def _run(self) -> None:
+        self.poll_once()
+        while not self._stop.wait(self._interval):
+            self.poll_once()

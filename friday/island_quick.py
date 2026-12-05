@@ -77,6 +77,7 @@ from friday.island_expand import (
 )
 from friday.island_hotkey import HotkeyListener
 from friday.island_input import InputGate, set_click_through
+from friday.island_track import TrackInfo, parse_track_arg
 from friday.island_mouse import ClickWatcher, buttons_down
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
@@ -153,6 +154,9 @@ class IslandBackend(QObject):
 
     def set_backdrop_controller(self, backdrop: IslandBackdrop) -> None:
         self._backdrop = backdrop
+
+    def set_track(self, track: TrackInfo) -> None:
+        self._model.set_track(track, time.monotonic())
 
     def set_origin(self, x: float, y: float) -> None:
         self._origin = (x, y)
@@ -551,6 +555,7 @@ class _Commands(QObject):
     spectrum = Signal(object)
     lyric = Signal(int, str, str)
     lyric_mode = Signal(str)
+    track = Signal(object)
     expand = Signal(str, str)
     text = Signal(str)
     clear = Signal()
@@ -630,6 +635,10 @@ def _read_stdin(commands: _Commands) -> None:
             commands.lyric_mode.emit(arg)
         elif name == "expand" and arg:
             commands.expand.emit(*parse_expand_arg(arg))
+        elif name == "track" and arg:
+            track = parse_track_arg(arg)
+            if track is not None:
+                commands.track.emit(track)
         elif name == "lyric" and arg:
             lyric = parse_lyric_line(arg)
             if lyric is not None:
@@ -739,6 +748,7 @@ def main() -> None:
     commands.mic_level.connect(backend.set_mic_level)
     commands.spectrum.connect(backend.set_spectrum)
     commands.lyric.connect(backend.set_lyrics)
+    commands.track.connect(backend.set_track)
     commands.lyric_mode.connect(backend.set_lyric_mode)
     commands.expand.connect(backend.set_island_expand)
     commands.text.connect(backend.show_text)

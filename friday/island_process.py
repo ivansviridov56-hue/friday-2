@@ -18,6 +18,7 @@ from friday.island_expand import (
     format_expand_arg,
     parse_hotkey_result,
 )
+from friday.island_track import TrackInfo, format_track_arg
 from friday.transparency import parse_percent
 
 log = logging.getLogger(__name__)
@@ -196,6 +197,10 @@ class IslandProcess:
         if not isinstance(current, str) or not isinstance(next_line, str):
             return
         self._send(f"lyric {index} {_b64_or_dash(current)} {_b64_or_dash(next_line)}\n")
+
+    def set_track(self, track: TrackInfo) -> None:
+        """Send the current track for the panel (base64, never logged). Ignored when not running."""
+        self._send(f"track {format_track_arg(track)}\n")
 
     def set_lyric_mode(self, mode: str) -> None:
         """Lyrics view: 'off', 'one' or 'two'. Ignored when not running."""

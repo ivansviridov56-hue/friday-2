@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from friday.island_expand import ISLAND_HOTKEY
 from friday.island_logic import clip_text
+from friday.island_track import TrackInfo
 from friday.text_reveal import locate_chunk
 from friday.ui_events import (
     AccentChanged,
@@ -31,6 +32,7 @@ from friday.ui_events import (
     State,
     StateChanged,
     ThemeChanged,
+    TrackChanged,
     UiEvent,
     UiEventBus,
 )
@@ -154,6 +156,16 @@ class IslandBridge:
             self._island.set_island_expand(event.mode, ISLAND_HOTKEY)
         elif isinstance(event, LyricsFrameChanged):
             self._island.set_lyrics(event.index, event.current, event.next)
+        elif isinstance(event, TrackChanged):
+            self._island.set_track(
+                TrackInfo(
+                    event.title,
+                    event.artist,
+                    event.playing,
+                    event.position,
+                    event.duration,
+                )
+            )
         elif isinstance(event, LevelChanged):
             self._island.set_mic_level(event.level)
         elif isinstance(event, MessageAdded) and event.role == "assistant":

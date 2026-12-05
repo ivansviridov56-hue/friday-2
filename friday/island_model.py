@@ -63,6 +63,7 @@ from friday.island_expand import (
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_lyrics import IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
+from friday.island_track import NO_TRACK, TrackInfo, position_after
 from friday.island_looks import (
     DEFAULT_LOOK,
     Shape,
@@ -147,6 +148,8 @@ class IslandModel:
         self._line_h = float(line_height)
         self._lyrics = IslandLyrics(lyric_measure or measure, line_height)
         self._panel = IslandPanel()
+        self._track = NO_TRACK
+        self._track_at = 0.0
         self._expand_mode = DEFAULT_MODE
         self._hover = HoverTracker()
         self._pointer_inside = False
@@ -503,6 +506,19 @@ class IslandModel:
             origin_y += (self.body_h - CAP_H) / 2 * self._panel.blend
         self._gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
         self._eye_expr_cache = None
+
+    @property
+    def track(self) -> TrackInfo:
+        return self._track
+
+    def set_track(self, track: TrackInfo, now: float) -> None:
+        """The track for the panel; `now` is the island's own clock (seconds)."""
+        self._track = track
+        self._track_at = now
+
+    def track_position(self, now: float) -> float:
+        """Where the track is now: the last known position plus the time that passed."""
+        return position_after(self._track, now - self._track_at)
 
     def set_panel(self, is_open: bool) -> None:
         self._panel.set_open(is_open)

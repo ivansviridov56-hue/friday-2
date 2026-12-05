@@ -170,6 +170,21 @@ class LyricsFrameChanged:
 
 
 @dataclass(frozen=True)
+class TrackChanged:
+    """The Yandex Music track for the island panel (title and artist are never logged).
+
+    An empty title means nothing is playing. `position` is the playback position in
+    seconds at the moment of the event, `duration` 0 means unknown. Not remembered by the bus.
+    """
+
+    title: str
+    artist: str
+    playing: bool
+    position: float
+    duration: float
+
+
+@dataclass(frozen=True)
 class LyricsModeChanged:
     """Lyrics on the island: 'off', 'one' or 'two' lines; remembered by the bus."""
 
@@ -187,6 +202,7 @@ class IslandExpandChanged:
 
 UiEvent = (
     StateChanged
+    | TrackChanged
     | MessageAdded
     | SpeechChunkStarted
     | LevelChanged
