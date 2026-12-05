@@ -12,18 +12,11 @@ from friday.island_logic import WAVE_PAD, smoothstep, step_toward
 PANEL_W = 460
 PANEL_H = 220
 OPEN_SECONDS = 0.4
-DEMO_ENV = "FRIDAY_ISLAND_PANEL"  # temporary, for checking before hover and hotkey
-DEMO_PERIOD_S = 5.0
 
 
 def panel_window_height(other: int) -> int:
     """Window height that fits the panel with its wavy edge, and anything `other` needs."""
     return max(other, PANEL_H + WAVE_PAD)
-
-
-def demo_open(elapsed: float) -> bool:
-    """Demo mode: closed for one period, open for the next, and so on."""
-    return int(elapsed // DEMO_PERIOD_S) % 2 == 1
 
 
 class IslandPanel:

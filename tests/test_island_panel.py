@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from friday.island_logic import WAVE_PAD
 from friday.island_panel import (
-    DEMO_PERIOD_S,
     PANEL_H,
     PANEL_W,
     IslandPanel,
-    demo_open,
     panel_window_height,
 )
 
@@ -66,9 +64,3 @@ def test_it_yields_while_not_allowed_and_comes_back() -> None:
 def test_window_is_tall_enough_for_the_panel_and_the_wave() -> None:
     assert panel_window_height(60) == PANEL_H + WAVE_PAD
     assert panel_window_height(500) == 500
-
-
-def test_demo_starts_closed_and_alternates() -> None:
-    assert demo_open(0.0) is False
-    assert demo_open(DEMO_PERIOD_S + 0.1) is True
-    assert demo_open(2 * DEMO_PERIOD_S + 0.1) is False

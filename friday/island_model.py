@@ -54,8 +54,10 @@ from friday.eye_groove import (
     eye_music_or_default,
 )
 from friday.eye_sleep import EyeSleep
+from friday.island_expand import DEFAULT_MODE, hover_enabled, mode_or_default
+from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_lyrics import IslandLyrics
-from friday.island_panel import IslandPanel
+from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
 from friday.island_looks import (
     DEFAULT_LOOK,
     Shape,
@@ -140,6 +142,9 @@ class IslandModel:
         self._line_h = float(line_height)
         self._lyrics = IslandLyrics(lyric_measure or measure, line_height)
         self._panel = IslandPanel()
+        self._expand_mode = DEFAULT_MODE
+        self._hover = HoverTracker()
+        self._pointer_inside = False
         self._state = "idle"
         self._theme = DEFAULT_THEME
         self._accent: str | None = None
@@ -495,6 +500,37 @@ class IslandModel:
         self._panel.set_open(is_open)
         self._eye_expr_cache = None
 
+    @property
+    def hover_enabled(self) -> bool:
+        return hover_enabled(self._expand_mode)
+
+    def set_expand_mode(self, mode: object) -> None:
+        """How the panel opens: 'off', 'hover', 'keys' or 'both' (anything else = 'off')."""
+        self._expand_mode = mode_or_default(mode)
+        if not self.hover_enabled:
+            self._hover.reset()
+            self._pointer_inside = False
+            self.set_panel(False)
+
+    def set_pointer(
+        self,
+        cursor_x: float,
+        cursor_y: float,
+        origin_x: float,
+        origin_y: float,
+    ) -> None:
+        """Where the cursor is, for hover (raw screen coordinates; `origin` is the
+        centre of the collapsed island). Ignored unless hover is on."""
+        if not self.hover_enabled:
+            return
+        if self._panel.wanted_open and not self._answer_open():
+            zone_w, zone_h = float(PANEL_W), float(PANEL_H)
+        else:
+            zone_w, zone_h = self.body_w, self.body_h
+        self._pointer_inside = pointer_in_zone(
+            cursor_x, cursor_y, origin_x, origin_y, CAP_H, zone_w, zone_h
+        )
+
     def set_lyric_mode(self, mode: object) -> None:
         self._lyrics.set_mode(mode)
 
@@ -605,6 +641,9 @@ class IslandModel:
         self._icon_t += dt
         self._color_t = min(1.0, self._color_t + dt / COLOR_SECONDS)
         self._step_expand(dt)
+        if self.hover_enabled:
+            self._hover.tick(dt, self._pointer_inside)
+            self.set_panel(self._hover.wants_open)
         self._panel.tick(dt, not self._answer_open())
         lyrics_allowed = self._state == "idle" and not self._answer_open()
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)

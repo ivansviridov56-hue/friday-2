@@ -195,6 +195,10 @@ class IslandProcess:
         """Lyrics view: 'off', 'one' or 'two'. Ignored when not running."""
         self._send_word("lyricmode", mode)
 
+    def set_island_expand(self, mode: str) -> None:
+        """How the panel opens: 'off', 'hover', 'keys' or 'both'. Ignored when not running."""
+        self._send_word("expand", mode)
+
     def _send_percent(self, command: str, percent: object) -> None:
         value = parse_percent(percent)
         if value is not None:

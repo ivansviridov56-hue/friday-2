@@ -64,7 +64,7 @@ from friday.island_lyrics import (
     LYRIC_WRAP_W,
 )
 from friday.island_lyrics_wire import parse_lyric_line
-from friday.island_panel import DEMO_ENV, demo_open, panel_window_height
+from friday.island_panel import panel_window_height
 from friday.island_shape import FLARE, edge_geometry
 from friday.backdrop_lag import LAGGED_KINDS, OutlineLag, lag_from_env
 from friday.island_backdrop import IslandBackdrop
@@ -189,13 +189,14 @@ class IslandBackend(QObject):
     # ---- called by the page ----
     @Slot(float)
     def frame(self, dt: float) -> None:
-        if self._origin is not None and self._model.look == "eyes":
+        gaze = self._model.look == "eyes"
+        if self._origin is not None and (gaze or self._model.hover_enabled):
             pos = QCursor.pos()
-            self._model.set_cursor(
-                float(pos.x()), float(pos.y()), self._origin[0], self._origin[1]
-            )
-        if self._demo_start is not None:
-            self._model.set_panel(demo_open(time.monotonic() - self._demo_start))
+            cx, cy = float(pos.x()), float(pos.y())
+            ox, oy = self._origin
+            self._model.set_pointer(cx, cy, ox, oy)
+            if gaze:
+                self._model.set_cursor(cx, cy, ox, oy)
         self._model.tick(dt, time.monotonic())
         self._publish()
 
@@ -244,6 +245,9 @@ class IslandBackend(QObject):
 
     def set_lyric_mode(self, mode: str) -> None:
         self._model.set_lyric_mode(mode)
+
+    def set_island_expand(self, mode: str) -> None:
+        self._model.set_expand_mode(mode)
 
     def set_lyrics(self, index: int, current: str, next_line: str) -> None:
         self._model.set_lyrics(index, current, next_line)
@@ -497,6 +501,7 @@ class _Commands(QObject):
     spectrum = Signal(object)
     lyric = Signal(int, str, str)
     lyric_mode = Signal(str)
+    expand = Signal(str)
     text = Signal(str)
     clear = Signal()
     reveal = Signal(str)
@@ -567,6 +572,8 @@ def _read_stdin(commands: _Commands) -> None:
                 commands.spectrum.emit(frame)
         elif name == "lyricmode" and arg:
             commands.lyric_mode.emit(arg)
+        elif name == "expand" and arg:
+            commands.expand.emit(arg)
         elif name == "lyric" and arg:
             lyric = parse_lyric_line(arg)
             if lyric is not None:
@@ -676,6 +683,7 @@ def main() -> None:
     commands.spectrum.connect(backend.set_spectrum)
     commands.lyric.connect(backend.set_lyrics)
     commands.lyric_mode.connect(backend.set_lyric_mode)
+    commands.expand.connect(backend.set_island_expand)
     commands.text.connect(backend.show_text)
     commands.clear.connect(backend.clear_text)
     commands.reveal.connect(backend.start_reveal)
