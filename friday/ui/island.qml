@@ -125,18 +125,61 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: backend.coverRadius
-            visible: backend.coverSource === ""
+            visible: coverShown.source.toString() === ""
             color: Qt.rgba(cover.tc.r, cover.tc.g, cover.tc.b, 0.12)
         }
+        // A new cover is loaded in the background and fades in over the old one
+        // (300 ms); the old one is then replaced by it. An empty source clears at once.
         Image {
+            id: coverShown
             anchors.fill: parent
-            visible: backend.coverSource !== ""
-            source: backend.coverSource
             fillMode: Image.PreserveAspectFit
             cache: false
             smooth: true
             mipmap: true
         }
+        Image {
+            id: coverIncoming
+            anchors.fill: parent
+            opacity: 0
+            asynchronous: true
+            fillMode: Image.PreserveAspectFit
+            cache: false
+            smooth: true
+            mipmap: true
+            onStatusChanged: {
+                if (status === Image.Ready && source.toString() !== "") {
+                    coverFade.restart()
+                }
+            }
+        }
+        NumberAnimation {
+            id: coverFade
+            target: coverIncoming
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 300
+            easing.type: Easing.InOutQuad
+            onFinished: {
+                coverShown.source = coverIncoming.source
+                coverIncoming.opacity = 0
+            }
+        }
+        Connections {
+            target: backend
+            function onCoverChanged() {
+                coverFade.stop()
+                coverIncoming.opacity = 0
+                if (backend.coverSource === "") {
+                    coverShown.source = ""
+                    coverIncoming.source = ""
+                } else {
+                    coverIncoming.source = backend.coverSource
+                }
+            }
+        }
+        Component.onCompleted: coverShown.source = backend.coverSource
     }
 
     Item {

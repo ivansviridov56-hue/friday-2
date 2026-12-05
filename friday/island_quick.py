@@ -111,6 +111,7 @@ class IslandBackend(QObject):
 
     changed = Signal()
     iconCountChanged = Signal()  # noqa: N815
+    coverChanged = Signal()  # noqa: N815  (only when the cover file changes, not per frame)
     _hotkey_pressed = Signal()  # emitted by the hotkey thread, handled on the Qt thread
 
     def __init__(self, font: QFont) -> None:
@@ -164,7 +165,10 @@ class IslandBackend(QObject):
     def set_cover(self, path: str) -> None:
         """The panel cover: only a file of the cache folder is shown, anything else clears it."""
         found = safe_cover_path(path, cache_folder(ROOT)) if path else None
-        self._cover_url = QUrl.fromLocalFile(str(found)).toString() if found else ""
+        url = QUrl.fromLocalFile(str(found)).toString() if found else ""
+        if url != self._cover_url:
+            self._cover_url = url
+            self.coverChanged.emit()
 
     def set_origin(self, x: float, y: float) -> None:
         self._origin = (x, y)
@@ -390,7 +394,7 @@ class IslandBackend(QObject):
     def eyeY(self) -> float:  # noqa: N802
         return self._model.eye_y
 
-    @Property(str, notify=changed)
+    @Property(str, notify=coverChanged)
     def coverSource(self) -> str:  # noqa: N802
         return self._cover_url
 
