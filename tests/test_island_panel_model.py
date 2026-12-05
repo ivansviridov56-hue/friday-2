@@ -89,3 +89,31 @@ def test_gaze_starts_from_the_eyes_in_the_middle_of_the_panel() -> None:
     gx, gy = model.gaze_offset
     assert gx > 0.8
     assert abs(gy) < 0.05
+
+
+def test_eyes_do_not_dip_while_the_panel_closes() -> None:
+    from friday.island_track import TrackInfo
+
+    model = make()
+    model.set_track(TrackInfo("title", "artist", True, 0.0, 200.0), 0.0)
+    model.set_panel(True)
+    now = run(model, 1.0)
+    top = model.eye_y
+    model.set_panel(False)
+    for _ in range(40):
+        now += 0.02
+        model.tick(0.02, now)
+        assert model.eye_y <= top + 0.01  # never lower than the top strip
+    assert model.eye_y == CAP_H / 2
+
+
+def test_eyes_still_slide_to_the_middle_when_the_track_goes_while_open() -> None:
+    from friday.island_track import NO_TRACK, TrackInfo
+
+    model = make()
+    model.set_track(TrackInfo("title", "artist", True, 0.0, 200.0), 0.0)
+    model.set_panel(True)
+    now = run(model, 1.0)
+    model.set_track(NO_TRACK, now)
+    run(model, 1.0, start=now)
+    assert abs(model.eye_y - PANEL_H / 2) < 0.01

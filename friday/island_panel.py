@@ -63,6 +63,12 @@ class IslandPanel:
         want_player = 1.0 if player and self._wanted and allowed else 0.0
         if was_closed:  # nothing is visible yet: no need to animate
             self._pl = want_player
+        elif target == 0.0:
+            # The panel is closing: the eyes stay in the top strip while the body shrinks
+            # around them. Sliding them to the middle of a still tall body made them dip
+            # down and jump back up.
+            if self._p <= 0.0:
+                self._pl = 0.0
         else:
             self._pl = step_toward(self._pl, want_player, dt, PLAYER_SECONDS)
 
