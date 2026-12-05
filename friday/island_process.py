@@ -208,13 +208,13 @@ class IslandProcess:
         """Send the current track for the panel (base64, never logged). Ignored when not running."""
         self._send(f"track {format_track_arg(track)}\n")
 
-    def set_cover(self, path: str) -> None:
+    def set_cover(self, path: str, tag: str = "") -> None:
         """The panel cover file (\"\" = no cover). The island opens only its own cache folder.
         Ignored when not running."""
         if not isinstance(path, str):
             return
         encoded = base64.b64encode(path.encode("utf-8")).decode("ascii") if path else "-"
-        self._send(f"cover {encoded}\n")
+        self._send(f"cover {encoded} {tag}\n" if tag else f"cover {encoded}\n")
 
     def set_lyric_mode(self, mode: str) -> None:
         """Lyrics view: 'off', 'one' or 'two'. Ignored when not running."""

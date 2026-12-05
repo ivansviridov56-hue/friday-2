@@ -18,6 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, UnidentifiedImageError
 
 from friday.island_player import COVER_RADIUS, COVER_SIZE
+from friday.track_swap import track_tag
 from friday.ui_events import CoverChanged
 
 log = logging.getLogger(__name__)
@@ -87,19 +88,22 @@ class PanelCoverWriter:
     """Listens to CoverChanged, writes the panel cover and passes its path on."""
 
     def __init__(
-        self, send: Callable[[str], None], folder: Path, keep: Path | None = None
+        self, send: Callable[..., None], folder: Path, keep: Path | None = None
     ) -> None:
         self._send = send
         self._folder = folder
         self._keep = keep
         self._count = 0
         self._last: str | None = None
+        self._last_tag = ""
+        self._path = ""
         self._lock = threading.Lock()
 
     def on_event(self, event: object) -> None:
         # idle = no track at all: the panel keeps showing the last cover
         if isinstance(event, CoverChanged) and not event.idle:
-            self.update(event.image)
+            tag = track_tag(*event.track) if event.track else ""
+            self.update(event.image, tag)
 
     def restore(self) -> None:
         """Show the cover kept from the last run, if there is one."""
@@ -113,16 +117,28 @@ class PanelCoverWriter:
             path = self._save(png)
             if path is not None:
                 self._last = "kept"  # so that "this track has no cover" still clears it
-                self._send(str(path))
+                self._path = str(path)
+                self._send(self._path)
 
-    def update(self, image: str | None) -> None:
+    def update(self, image: str | None, tag: str = "") -> None:
+        """`tag` says which track the cover belongs to (see track_swap.py)."""
         with self._lock:
             if image == self._last:
+                if tag != self._last_tag:  # the next track has the very same cover
+                    self._last_tag = tag
+                    self._announce(self._path, tag)
                 return
-            self._last = image
+            self._last, self._last_tag = image, tag
             path = self._write(image)
-            self._send(str(path) if path is not None else "")
+            self._path = str(path) if path is not None else ""
+            self._announce(self._path, tag)
             self._clean(keep=path)
+
+    def _announce(self, path: str, tag: str) -> None:
+        if tag:
+            self._send(path, tag)
+        else:
+            self._send(path)
 
     def _write(self, image: str | None) -> Path | None:
         data = data_url_bytes(image)

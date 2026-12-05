@@ -58,11 +58,13 @@ class CoverChanged:
     """Cover of the current track as a data URL; None hides the music circle.
 
     `idle` says there is no track at all (not just a track without a cover): the island
-    panel then keeps the last cover.
+    panel then keeps the last cover. `track` is the (title, artist) the cover belongs
+    to (never logged).
     """
 
     image: str | None
     idle: bool = field(default=False, compare=False)
+    track: tuple[str, str] | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

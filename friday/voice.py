@@ -202,6 +202,7 @@ def _start_assistant(
         level_publisher = LevelPublisher(bus, recorder)
         level_publisher.start()
         cover_publisher = CoverPublisher(bus, SmtcCoverSource())
+        bus.subscribe(cover_publisher.on_event)
         cover_publisher.start()
         ptt = PushToTalk(recorder, submit)
         if env_flag(os.environ.get("WAKE_WORD")):
@@ -241,6 +242,7 @@ def _start_assistant(
         if level_publisher is not None:
             level_publisher.close()
         if cover_publisher is not None:
+            bus.unsubscribe(cover_publisher.on_event)
             cover_publisher.close()
         if recorder is not None:
             recorder.close()

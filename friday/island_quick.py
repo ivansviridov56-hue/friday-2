@@ -107,6 +107,7 @@ from friday.island_player import (
     progress_view,
 )
 from friday.island_track import TrackInfo, parse_track_arg
+from friday.track_swap import MAX_TAG_CHARS, TrackSwap
 from friday.panel_cover import cache_folder, safe_cover_path
 from friday.island_mouse import ClickWatcher, buttons_down, left_down
 from friday.music_spectrum import SpectrumFrame
@@ -159,6 +160,8 @@ class IslandBackend(QObject):
         )
         self._noise_url = ""
         self._cover_url = ""
+        self._swap = TrackSwap()
+        self._applied = (self._swap.track, self._swap.received_at)
         self._track_texts = ("", "")
         self._track_view = (-1.0, "0:00", "")
         self._noise_canvas = (WINDOW_W, 1.0, 1.0)  # width, height, device pixel ratio
@@ -190,19 +193,29 @@ class IslandBackend(QObject):
         self._backdrop = backdrop
 
     def set_track(self, track: TrackInfo) -> None:
-        self._model.set_track(track, time.monotonic())
-        texts = (track.title, track.artist)
+        self._swap.set_track(track, time.monotonic())
+        self._apply_swap()
+
+    def _apply_swap(self) -> None:
+        """Hand the page what TrackSwap lets through: title and cover change together."""
+        swap = self._swap
+        if (swap.track, swap.received_at) != self._applied:
+            self._applied = (swap.track, swap.received_at)
+            self._model.set_track(swap.track, swap.received_at)
+        if swap.cover != self._cover_url:
+            self._cover_url = swap.cover
+            self.coverChanged.emit()
+        texts = (swap.track.title, swap.track.artist)
         if texts != self._track_texts:
             self._track_texts = texts
             self.trackChanged.emit()
 
-    def set_cover(self, path: str) -> None:
+    def set_cover(self, path: str, tag: str = "") -> None:
         """The panel cover: only a file of the cache folder is shown, anything else clears it."""
         found = safe_cover_path(path, cache_folder(ROOT)) if path else None
         url = QUrl.fromLocalFile(str(found)).toString() if found else ""
-        if url != self._cover_url:
-            self._cover_url = url
-            self.coverChanged.emit()
+        self._swap.set_cover(url, tag)
+        self._apply_swap()
 
     def set_origin(self, x: float, y: float) -> None:
         self._origin = (x, y)
@@ -279,6 +292,8 @@ class IslandBackend(QObject):
                 )
         self._update_panel_input()
         self._update_buttons()
+        self._swap.tick(time.monotonic())
+        self._apply_swap()
         self._model.tick(dt, time.monotonic())
         self._publish()
 
@@ -705,7 +720,7 @@ class _Commands(QObject):
     lyric = Signal(int, str, str)
     lyric_mode = Signal(str)
     track = Signal(object)
-    cover = Signal(str)
+    cover = Signal(str, str)
     expand = Signal(str, str)
     text = Signal(str)
     clear = Signal()
@@ -790,9 +805,10 @@ def _read_stdin(commands: _Commands) -> None:
             if track is not None:
                 commands.track.emit(track)
         elif name == "cover" and arg:
-            path = "" if arg == "-" else _decode(arg)
-            if path is not None:
-                commands.cover.emit(path)
+            encoded, _, tag = arg.partition(" ")
+            path = "" if encoded == "-" else _decode(encoded)
+            if path is not None and len(tag) <= MAX_TAG_CHARS:
+                commands.cover.emit(path, tag)
         elif name == "lyric" and arg:
             lyric = parse_lyric_line(arg)
             if lyric is not None:
