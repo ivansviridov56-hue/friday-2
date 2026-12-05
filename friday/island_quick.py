@@ -121,7 +121,6 @@ class IslandBackend(QObject):
             CAP_H + 24, math.ceil(max(CAP_H, line_h * rows + 2 * PAD_V)) + WAVE_PAD
         )
         self._height = panel_window_height(self._height)
-        self._demo_start = time.monotonic() if os.environ.get(DEMO_ENV) == "1" else None
         self._outline: list[QPointF] = []
         self._line: list[QPointF] = []
         self._icon: list[float] = []
