@@ -55,6 +55,7 @@ from friday.eye_groove import (
 )
 from friday.eye_sleep import EyeSleep
 from friday.island_lyrics import IslandLyrics
+from friday.island_panel import IslandPanel
 from friday.island_looks import (
     DEFAULT_LOOK,
     Shape,
@@ -138,6 +139,7 @@ class IslandModel:
         self._measure = measure
         self._line_h = float(line_height)
         self._lyrics = IslandLyrics(lyric_measure or measure, line_height)
+        self._panel = IslandPanel()
         self._state = "idle"
         self._theme = DEFAULT_THEME
         self._accent: str | None = None
@@ -194,16 +196,26 @@ class IslandModel:
 
     @property
     def body_w(self) -> float:
-        return self._lyrics.body_w(_lerp(CAP_W, self._open_w, self._expand))
+        base = _lerp(CAP_W, self._open_w, self._expand)
+        return self._panel.body_w(self._lyrics.body_w(base))
 
     @property
     def body_h(self) -> float:
         open_h = max(CAP_H, self._open_lines_h + 2 * PAD_V)
-        return self._lyrics.body_h(_lerp(CAP_H, open_h, self._expand))
+        base = _lerp(CAP_H, open_h, self._expand)
+        return self._panel.body_h(self._lyrics.body_h(base))
 
     @property
     def lyrics(self) -> IslandLyrics:
         return self._lyrics
+
+    @property
+    def panel(self) -> IslandPanel:
+        return self._panel
+
+    @property
+    def gaze_offset(self) -> tuple[float, float]:
+        return self._gaze.offset
 
     @property
     def icon_scale(self) -> float:
@@ -474,7 +486,13 @@ class IslandModel:
         origin_x: float,
         origin_y: float,
     ) -> None:
+        if self._panel.active:  # the eyes slide down with the panel
+            origin_y += (self.body_h - CAP_H) / 2 * self._panel.blend
         self._gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
+        self._eye_expr_cache = None
+
+    def set_panel(self, is_open: bool) -> None:
+        self._panel.set_open(is_open)
         self._eye_expr_cache = None
 
     def set_lyric_mode(self, mode: object) -> None:
@@ -587,7 +605,9 @@ class IslandModel:
         self._icon_t += dt
         self._color_t = min(1.0, self._color_t + dt / COLOR_SECONDS)
         self._step_expand(dt)
-        self._lyrics.tick(dt, self._state == "idle" and not self._answer_open())
+        self._panel.tick(dt, not self._answer_open())
+        lyrics_allowed = self._state == "idle" and not self._answer_open()
+        self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)
         self._spans = live_spans(self._spans, now)
         self._update_targets()

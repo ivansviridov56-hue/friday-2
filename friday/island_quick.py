@@ -64,6 +64,7 @@ from friday.island_lyrics import (
     LYRIC_WRAP_W,
 )
 from friday.island_lyrics_wire import parse_lyric_line
+from friday.island_panel import DEMO_ENV, demo_open, panel_window_height
 from friday.island_shape import FLARE, edge_geometry
 from friday.island_backdrop import IslandBackdrop
 from friday.music_spectrum import SpectrumFrame
@@ -117,6 +118,10 @@ class IslandBackend(QObject):
         rows = max(MAX_LINES, 2 * LINE_ROWS)  # two wrapped lyric lines are the tallest
         self._height = max(
             CAP_H + 24, math.ceil(max(CAP_H, line_h * rows + 2 * PAD_V)) + WAVE_PAD
+        )
+        self._height = panel_window_height(self._height)
+        self._demo_start = (
+            time.monotonic() if os.environ.get(DEMO_ENV) == "1" else None
         )
         self._outline: list[QPointF] = []
         self._line: list[QPointF] = []
@@ -185,6 +190,8 @@ class IslandBackend(QObject):
             self._model.set_cursor(
                 float(pos.x()), float(pos.y()), self._origin[0], self._origin[1]
             )
+        if self._demo_start is not None:
+            self._model.set_panel(demo_open(time.monotonic() - self._demo_start))
         self._model.tick(dt, time.monotonic())
         self._publish()
 
@@ -314,7 +321,8 @@ class IslandBackend(QObject):
         m = self._model
         left = (WINDOW_W - m.body_w) / 2
         x = WINDOW_W / 2 + (left + DOT_LEFT - WINDOW_W / 2) * m.expand
-        return x + (left + LYRIC_ICON_X - x) * m.lyrics.blend
+        x += (left + LYRIC_ICON_X - x) * m.lyrics.blend
+        return m.panel.center_x(x, WINDOW_W / 2)
 
     @Property(int, constant=True)
     def lyricLeft(self) -> int:  # noqa: N802
