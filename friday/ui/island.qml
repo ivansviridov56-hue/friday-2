@@ -186,6 +186,125 @@ Item {
     }
 
     Item {
+        id: playerText
+        readonly property var layout: backend.playerLayout
+        readonly property color tc: backend.textColor
+        // Shown texts are set by hand (not bound) so a new track can fade out and in.
+        property string shownTitle: ""
+        property string shownArtist: ""
+        visible: backend.coverAlpha > 0
+        opacity: backend.coverAlpha
+        x: (root.width - backend.bodyW) / 2 + backend.textColumnLeft
+        y: backend.coverTop
+        width: Math.max(0, backend.bodyW - backend.textColumnLeft - backend.textColumnRight)
+        height: backend.coverSize
+        clip: true
+
+        Item {
+            id: textFade
+            anchors.fill: parent
+
+            Text {
+                width: parent.width
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                textFormat: Text.PlainText
+                color: playerText.tc
+                font.pixelSize: playerText.layout[0]
+                font.weight: Font.DemiBold
+                font.family: backend.fontFamily
+                text: playerText.shownTitle
+            }
+            Text {
+                y: playerText.layout[3]
+                width: parent.width
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                textFormat: Text.PlainText
+                color: Qt.rgba(playerText.tc.r, playerText.tc.g, playerText.tc.b, playerText.layout[7])
+                font.pixelSize: playerText.layout[1]
+                font.family: backend.fontFamily
+                text: playerText.shownArtist
+            }
+        }
+        Rectangle {
+            y: playerText.layout[4]
+            width: parent.width
+            height: playerText.layout[5]
+            radius: height / 2
+            visible: backend.trackProgress >= 0
+            color: Qt.rgba(playerText.tc.r, playerText.tc.g, playerText.tc.b, playerText.layout[9])
+        }
+        Rectangle {
+            y: playerText.layout[4]
+            width: parent.width * Math.max(0, backend.trackProgress)
+            height: playerText.layout[5]
+            radius: height / 2
+            visible: backend.trackProgress >= 0
+            color: playerText.tc
+        }
+        Text {
+            y: playerText.layout[6]
+            color: Qt.rgba(playerText.tc.r, playerText.tc.g, playerText.tc.b, playerText.layout[8])
+            font.pixelSize: playerText.layout[2]
+            font.family: backend.fontFamily
+            text: backend.trackElapsed
+        }
+        Text {
+            y: playerText.layout[6]
+            anchors.right: parent.right
+            color: Qt.rgba(playerText.tc.r, playerText.tc.g, playerText.tc.b, playerText.layout[8])
+            font.pixelSize: playerText.layout[2]
+            font.family: backend.fontFamily
+            text: backend.trackTotal
+        }
+
+        // A new track: the old title fades out, then the new one fades in, at the pace of
+        // the cover. Without a visible panel (or the first title) it is set at once.
+        SequentialAnimation {
+            id: textSwap
+            NumberAnimation {
+                target: textFade
+                property: "opacity"
+                to: 0
+                duration: playerText.layout[10]
+                easing.type: Easing.InOutQuad
+            }
+            ScriptAction {
+                script: {
+                    playerText.shownTitle = backend.trackTitle
+                    playerText.shownArtist = backend.trackArtist
+                }
+            }
+            NumberAnimation {
+                target: textFade
+                property: "opacity"
+                to: 1
+                duration: playerText.layout[11]
+                easing.type: Easing.InOutQuad
+            }
+        }
+        Connections {
+            target: backend
+            function onTrackChanged() {
+                textSwap.stop()
+                if (backend.coverAlpha < 0.05 || playerText.shownTitle === ""
+                        || backend.trackTitle === "") {
+                    playerText.shownTitle = backend.trackTitle
+                    playerText.shownArtist = backend.trackArtist
+                    textFade.opacity = 1
+                } else {
+                    textSwap.restart()
+                }
+            }
+        }
+        Component.onCompleted: {
+            shownTitle = backend.trackTitle
+            shownArtist = backend.trackArtist
+        }
+    }
+
+    Item {
         x: backend.dotX
         y: backend.eyeY
 

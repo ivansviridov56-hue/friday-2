@@ -77,7 +77,27 @@ from friday.island_expand import (
 )
 from friday.island_hotkey import HotkeyListener
 from friday.island_input import InputGate, set_click_through
-from friday.island_player import COVER_PAD, COVER_RADIUS, COVER_SIZE, COVER_TOP
+from friday.island_player import (
+    ARTIST_ALPHA,
+    ARTIST_PX,
+    ARTIST_Y,
+    BAR_H,
+    BAR_TRACK_ALPHA,
+    BAR_Y,
+    COVER_PAD,
+    COVER_RADIUS,
+    COVER_SIZE,
+    COVER_TOP,
+    TEXT_FADE_IN,
+    TEXT_FADE_OUT,
+    TEXT_LEFT,
+    TEXT_RIGHT,
+    TIME_ALPHA,
+    TIME_PX,
+    TIME_Y,
+    TITLE_PX,
+    progress_view,
+)
 from friday.island_track import TrackInfo, parse_track_arg
 from friday.panel_cover import cache_folder, safe_cover_path
 from friday.island_mouse import ClickWatcher, buttons_down
@@ -111,6 +131,7 @@ class IslandBackend(QObject):
 
     changed = Signal()
     iconCountChanged = Signal()  # noqa: N815
+    trackChanged = Signal()  # noqa: N815  (only when the title or the artist changes)
     coverChanged = Signal()  # noqa: N815  (only when the cover file changes, not per frame)
     _hotkey_pressed = Signal()  # emitted by the hotkey thread, handled on the Qt thread
 
@@ -130,6 +151,8 @@ class IslandBackend(QObject):
         )
         self._noise_url = ""
         self._cover_url = ""
+        self._track_texts = ("", "")
+        self._track_view = (-1.0, "0:00", "")
         self._noise_canvas = (WINDOW_W, 1.0, 1.0)  # width, height, device pixel ratio
         self._noise_count = 0
         rows = max(MAX_LINES, 2 * LINE_ROWS)  # two wrapped lyric lines are the tallest
@@ -161,6 +184,10 @@ class IslandBackend(QObject):
 
     def set_track(self, track: TrackInfo) -> None:
         self._model.set_track(track, time.monotonic())
+        texts = (track.title, track.artist)
+        if texts != self._track_texts:
+            self._track_texts = texts
+            self.trackChanged.emit()
 
     def set_cover(self, path: str) -> None:
         """The panel cover: only a file of the cache folder is shown, anything else clears it."""
@@ -215,6 +242,9 @@ class IslandBackend(QObject):
             if len(shapes) != self._icon_n:
                 self._icon_n = len(shapes)
                 self.iconCountChanged.emit()
+        self._track_view = progress_view(
+            m.track, m.track_position(time.monotonic())
+        )
         delayed = self._backdrop_lag.push(self._raw_outline)
         if self._backdrop is not None:
             kind = m.backdrop_brush_kind
@@ -417,6 +447,43 @@ class IslandBackend(QObject):
     @Property(int, constant=True)
     def coverTop(self) -> int:  # noqa: N802
         return COVER_TOP
+
+    @Property(str, notify=trackChanged)
+    def trackTitle(self) -> str:  # noqa: N802
+        return self._track_texts[0]
+
+    @Property(str, notify=trackChanged)
+    def trackArtist(self) -> str:  # noqa: N802
+        return self._track_texts[1]
+
+    @Property(float, notify=changed)
+    def trackProgress(self) -> float:  # noqa: N802
+        return self._track_view[0]
+
+    @Property(str, notify=changed)
+    def trackElapsed(self) -> str:  # noqa: N802
+        return self._track_view[1]
+
+    @Property(str, notify=changed)
+    def trackTotal(self) -> str:  # noqa: N802
+        return self._track_view[2]
+
+    @Property(int, constant=True)
+    def textColumnLeft(self) -> int:  # noqa: N802
+        return TEXT_LEFT
+
+    @Property(int, constant=True)
+    def textColumnRight(self) -> int:  # noqa: N802
+        return TEXT_RIGHT
+
+    @Property("QVariantList", constant=True)  # type: ignore[arg-type]
+    def playerLayout(self) -> list:  # noqa: N802
+        """Numbers for the text column: sizes, positions and dimming, see island_player.py."""
+        return [
+            TITLE_PX, ARTIST_PX, TIME_PX, ARTIST_Y, BAR_Y, BAR_H, TIME_Y,
+            ARTIST_ALPHA, TIME_ALPHA, BAR_TRACK_ALPHA,
+            int(TEXT_FADE_OUT * 1000), int(TEXT_FADE_IN * 1000),
+        ]  # fmt: skip
 
     @Property(float, notify=changed)
     def dotX(self) -> float:  # noqa: N802
