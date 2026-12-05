@@ -66,6 +66,7 @@ from friday.island_lyrics import (
 from friday.island_lyrics_wire import parse_lyric_line
 from friday.island_panel import DEMO_ENV, demo_open, panel_window_height
 from friday.island_shape import FLARE, edge_geometry
+from friday.backdrop_lag import LAGGED_KINDS, OutlineLag, lag_from_env
 from friday.island_backdrop import IslandBackdrop
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
@@ -120,9 +121,7 @@ class IslandBackend(QObject):
             CAP_H + 24, math.ceil(max(CAP_H, line_h * rows + 2 * PAD_V)) + WAVE_PAD
         )
         self._height = panel_window_height(self._height)
-        self._demo_start = (
-            time.monotonic() if os.environ.get(DEMO_ENV) == "1" else None
-        )
+        self._demo_start = time.monotonic() if os.environ.get(DEMO_ENV) == "1" else None
         self._outline: list[QPointF] = []
         self._line: list[QPointF] = []
         self._icon: list[float] = []
@@ -132,6 +131,7 @@ class IslandBackend(QObject):
         self._eye_right: list[QPointF] = []
         self._raw_outline: list[tuple[float, float]] = []
         self._backdrop: IslandBackdrop | None = None
+        self._backdrop_lag = OutlineLag(lag_from_env(os.environ))
         self._publish()
 
     def set_backdrop_controller(self, backdrop: IslandBackdrop) -> None:
@@ -178,8 +178,12 @@ class IslandBackend(QObject):
             if len(shapes) != self._icon_n:
                 self._icon_n = len(shapes)
                 self.iconCountChanged.emit()
+        delayed = self._backdrop_lag.push(self._raw_outline)
         if self._backdrop is not None:
-            self._backdrop.update(m.backdrop_brush_kind, self._raw_outline)
+            kind = m.backdrop_brush_kind
+            self._backdrop.update(
+                kind, delayed if kind in LAGGED_KINDS else self._raw_outline
+            )
         self.changed.emit()
 
     # ---- called by the page ----

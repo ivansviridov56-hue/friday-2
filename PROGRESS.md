@@ -244,11 +244,12 @@ User decisions: the panel opens by hover and / or a hotkey, chosen in the settin
 - 44a-1 done: setting `island_expand` (off / hover / keys / both, default off) and `island_hotkey` (text like `ctrl+alt+f`, empty = none): `friday/island_expand.py`, `friday/hotkey_spec.py` (`normalize_hotkey`: modifiers in the fixed order ctrl, alt, shift, win plus ONE main key; a modifier is required; main keys: letters, digits, F1-F24, named keys and the punctuation keys ` - = [ ] \ ; ' , . /, matched by the physical key), event `IslandExpandChanged(mode, hotkey)` (remembered by the bus; the page ignores it, the island does not use it yet), `SettingsService.set_island_expand / set_island_hotkey`, `WindowApi` methods, settings section "Раскрытие острова" with the hotkey field (click, press the combination; Esc cancels, Backspace / Delete clears). Nothing opens yet.
 - 44a-1 checked live by the user (2240 passed on Windows; a combination that "did not work" was already taken by another
   program: RegisterHotKey error 1409; 44a-4 must handle a failed registration).
-- 44a-2 done (not yet checked live): `friday/island_panel.py` (`IslandPanel`, 460 x 220, 0.4 s) wired into
+- 44a-2 done (checked live; Mica fix in 44a-2b): `friday/island_panel.py` (`IslandPanel`, 460 x 220, 0.4 s) wired into
   `island_model.py` (`set_panel`) and `island_quick.py`. User choices: eyes keep their size, behave as in the collapsed
   island (gaze, dance, blink), lyrics are hidden while the panel is open. The panel gives way to an answer and comes back.
   The island window is now always tall enough for the panel. Temporary demo: `FRIDAY_ISLAND_PANEL=1` opens and closes
   it every 5 s (remove in 44a-3/4).
+- 44a-2b done (checked live, 2258 passed): in Mica the blurred wallpaper ran ahead of the island body while the panel opened. The Windows composition clip lands a frame earlier than the Qt drawing, so the backdrop now gets the outline from 2 frames ago, for the wallpaper (Mica) brush only; Acrylic and Gloss are untouched. `friday/backdrop_lag.py` (`OutlineLag`, `lag_from_env`), env `FRIDAY_ISLAND_BACKDROP_LAG` (0-6, default 2), wired in `IslandBackend._publish`.
 - Next: 44a-3 hover detection, 44a-4 global hotkey and click outside, then 44b clickable + on top while open, 44c player, 44d lyrics in the panel, 44e buttons.
 
 ## Next
