@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable, Literal
 
@@ -55,9 +55,14 @@ class LevelChanged:
 
 @dataclass(frozen=True)
 class CoverChanged:
-    """Cover of the current track as a data URL; None hides the music circle."""
+    """Cover of the current track as a data URL; None hides the music circle.
+
+    `idle` says there is no track at all (not just a track without a cover): the island
+    panel then keeps the last cover.
+    """
 
     image: str | None
+    idle: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -174,7 +179,8 @@ class TrackChanged:
     """The Yandex Music track for the island panel (title and artist are never logged).
 
     An empty title means nothing is playing. `position` is the playback position in
-    seconds at the moment of the event, `duration` 0 means unknown. Not remembered by the bus.
+    seconds at the moment of the event, `duration` 0 means unknown. `live` False means
+    Music no longer shows a track and this is the last one seen. Not remembered by the bus.
     """
 
     title: str
@@ -182,6 +188,7 @@ class TrackChanged:
     playing: bool
     position: float
     duration: float
+    live: bool = True
 
 
 @dataclass(frozen=True)

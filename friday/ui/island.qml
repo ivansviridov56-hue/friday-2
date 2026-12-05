@@ -266,6 +266,7 @@ Item {
             Item {
                 id: playerButton
                 readonly property var box: backend.buttonLayout
+                opacity: backend.buttonOpacity
                 readonly property real lit: backend.buttonHover[index] || 0
                 readonly property real down: backend.buttonPress[index] || 0
                 width: box[0]

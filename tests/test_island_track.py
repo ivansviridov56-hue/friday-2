@@ -43,7 +43,7 @@ def test_broken_lines_are_refused() -> None:
     for arg in (
         "",
         "1 2 3",
-        f"2 1.0 5.0 {b64} {b64}",  # bad playing flag
+        f"3 1.0 5.0 {b64} {b64}",  # bad playing flag
         f"1 abc 5.0 {b64} {b64}",
         f"1 nan 5.0 {b64} {b64}",
         f"1 -1.0 5.0 {b64} {b64}",

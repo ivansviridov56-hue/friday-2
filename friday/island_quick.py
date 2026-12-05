@@ -515,6 +515,10 @@ class IslandBackend(QObject):
     def buttonPress(self) -> list:  # noqa: N802
         return self._model.button_press
 
+    @Property(float, notify=changed)
+    def buttonOpacity(self) -> float:  # noqa: N802
+        return self._model.button_opacity
+
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def buttonIcons(self) -> list:  # noqa: N802
         return self._model.button_icons

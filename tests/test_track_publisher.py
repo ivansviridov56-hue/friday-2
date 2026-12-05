@@ -6,7 +6,7 @@ import threading
 
 from friday.lyrics_publisher import MusicSample
 from friday.track_position import TimelineSnapshot
-from friday.track_publisher import RESEND_SECONDS, TrackPublisher
+from friday.track_publisher import GONE_AFTER, RESEND_SECONDS, TrackPublisher
 from friday.ui_events import TrackChanged, UiEventBus
 
 
@@ -91,16 +91,43 @@ def test_a_paused_track_does_not_drift_into_repeats() -> None:
     assert len(events) == 1
 
 
-def test_closed_music_publishes_an_empty_track_once() -> None:
+def test_with_nothing_ever_seen_the_empty_track_is_published_once() -> None:
+    pub, _source, clock, events = make()
+    pub.poll_once()
+    clock[0] += 1.0
+    pub.poll_once()
+    assert [e.title for e in events] == [""]
+
+
+def test_a_short_gap_between_tracks_publishes_nothing() -> None:
     pub, source, clock, events = make()
     source.sample_now = playing()
     pub.poll_once()
     source.sample_now = None
-    clock[0] += 1.0
+    clock[0] += 0.2
+    pub.poll_once()
+    clock[0] += GONE_AFTER - 0.5
+    pub.poll_once()
+    source.sample_now = playing(title="Previous", position=0.0, at=clock[0])
+    pub.poll_once()
+    assert [(e.title, e.live) for e in events] == [("Song", True), ("Previous", True)]
+
+
+def test_closed_music_leaves_the_last_track_stopped_and_not_live() -> None:
+    pub, source, clock, events = make()
+    source.sample_now = playing(position=10.0, at=1000.0)
+    pub.poll_once()
+    clock[0] = 1003.0
+    pub.poll_once()
+    source.sample_now = None
+    clock[0] = 1004.0
+    pub.poll_once()
+    clock[0] += GONE_AFTER
     pub.poll_once()
     clock[0] += 1.0
     pub.poll_once()
-    assert [e.title for e in events] == ["Song", ""]
+    assert events[-1] == TrackChanged("Song", "Artist", False, 14.0, 200.0, live=False)
+    assert len(events) == 2
 
 
 def test_a_failing_source_does_not_kill_the_publisher() -> None:

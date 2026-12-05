@@ -6,8 +6,10 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 
 from friday.lyrics_publisher import MusicSource
+from friday.track_memory import TrackMemory
 from friday.track_position import current_position
 from friday.ui_events import TrackChanged, UiEventBus
 
@@ -18,12 +20,17 @@ RESEND_SECONDS = 5.0  # an unchanged track is repeated this often (the island ma
 SEEK_TOLERANCE = 1.5  # seconds the position may differ from the expected one before it is a seek
 FAST_SECONDS = 0.15  # the pause between polls right after a command ...
 FAST_FOR = 2.0  # ... for this long: Music applies a command with a small delay
+GONE_AFTER = 2.0  # seconds without a track before it counts as gone (a track switch
+# can leave Music empty for a moment)
 
 NOTHING = TrackChanged("", "", False, 0.0, 0.0)
 
 
 class TrackPublisher:
-    """Publishes TrackChanged when the track, the pause state or the position jumps."""
+    """Publishes TrackChanged when the track, the pause state or the position jumps.
+
+    When Music stops showing a track, the last one is published again as not live and
+    stopped, so the panel never empties. With a `memory` it survives a restart."""
 
     def __init__(
         self,
@@ -31,6 +38,7 @@ class TrackPublisher:
         source: MusicSource,
         interval: float = POLL_SECONDS,
         clock: Callable[[], float] = time.time,
+        memory: TrackMemory | None = None,
     ) -> None:
         self._bus = bus
         self._source = source
@@ -38,6 +46,10 @@ class TrackPublisher:
         self._clock = clock
         self._last: TrackChanged | None = None
         self._last_at = 0.0
+        self._memory = memory
+        self._held = memory.load() if memory is not None else None
+        self._held_at = 0.0
+        self._gone_since: float | None = None
         self._failing = False
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -67,7 +79,10 @@ class TrackPublisher:
         now = self._clock()
         sample = self._source.sample()
         if sample is None or not sample.title:
-            event = NOTHING
+            gone = self._without_track(now)
+            if gone is None:
+                return
+            event = gone
         else:
             timeline = sample.timeline
             event = TrackChanged(
@@ -77,20 +92,44 @@ class TrackPublisher:
                 current_position(timeline, now),
                 max(0.0, timeline.duration),
             )
+            self._remember(event, now)
         if self._same(event, now):
             return
         self._last, self._last_at = event, now
         self._bus.publish(event)
 
+    def _remember(self, event: TrackChanged, now: float) -> None:
+        self._held, self._held_at, self._gone_since = event, now, None
+        if self._memory is not None:
+            self._memory.save(event)
+
+    def _without_track(self, now: float) -> TrackChanged | None:
+        """What to publish when Music shows nothing; None = wait a little first."""
+        held = self._held
+        if held is None:
+            return NOTHING
+        if self._gone_since is None:
+            self._gone_since = now
+        if self._last is not None and self._last.live:
+            if now - self._gone_since < GONE_AFTER:
+                return None
+        position = held.position
+        if held.playing:  # it played on until it disappeared
+            position += max(0.0, self._gone_since - self._held_at)
+        if held.duration > 0.0:
+            position = min(position, held.duration)
+        return replace(held, playing=False, position=position, live=False)
+
     def _same(self, event: TrackChanged, now: float) -> bool:
         last = self._last
         if last is None:
             return False
-        if (event.title, event.artist, event.playing, event.duration) != (
+        if (event.title, event.artist, event.playing, event.duration, event.live) != (
             last.title,
             last.artist,
             last.playing,
             last.duration,
+            last.live,
         ):
             return False
         if now - self._last_at >= RESEND_SECONDS:

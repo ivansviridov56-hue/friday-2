@@ -54,7 +54,7 @@ class CoverPublisher:
         if key == self._last_key and url == self._last_url:
             return
         self._last_key, self._last_url = key, url
-        self._bus.publish(CoverChanged(url))
+        self._bus.publish(CoverChanged(url, idle=key is None))
 
     def start(self) -> None:
         self._thread = threading.Thread(

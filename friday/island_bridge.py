@@ -164,6 +164,7 @@ class IslandBridge:
                     event.playing,
                     event.position,
                     event.duration,
+                    event.live,
                 )
             )
         elif isinstance(event, LevelChanged):

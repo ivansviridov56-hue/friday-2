@@ -55,6 +55,7 @@ from friday.lyrics_music_source import SmtcMusicSource
 from friday.lyrics_switch import LyricsSwitch, build_publisher
 from friday.panel_cover import PanelCoverWriter, cache_folder
 from friday.track_publisher import TrackPublisher
+from friday.track_memory import TrackMemory
 from friday.player_control import PlayerControl
 from friday.mouse_trigger import XBUTTON2, SideButtonTrigger
 from friday.music import MusicController
@@ -283,12 +284,21 @@ def main() -> None:
             bus, lambda: build_publisher(bus, os.environ.get("YM_TOKEN"))
         )
         lyrics.start()
-        track_publisher = TrackPublisher(bus, SmtcMusicSource())
+        track_publisher = TrackPublisher(
+            bus,
+            SmtcMusicSource(),
+            memory=TrackMemory(PROJECT_ROOT / "data" / "last_track.json"),
+        )
         track_publisher.start()
         player = PlayerControl(MusicController(list_sessions), track_publisher.refresh)
         player.start()
         island.set_button_handler(player.press)
-        panel_cover = PanelCoverWriter(island.set_cover, cache_folder(PROJECT_ROOT))
+        panel_cover = PanelCoverWriter(
+            island.set_cover,
+            cache_folder(PROJECT_ROOT),
+            keep=PROJECT_ROOT / "data" / "last_cover.png",
+        )
+        panel_cover.restore()
         bus.subscribe(panel_cover.on_event)
         watcher = YandexAudioWatcher(island.set_spectrum)
         watcher.start()

@@ -543,8 +543,17 @@ class IslandModel:
     def button_press(self) -> list[float]:
         return self._buttons.press_blends
 
+    @property
+    def button_opacity(self) -> float:
+        return self._buttons.opacity
+
     def _buttons_ready(self) -> bool:
-        return self.panel_shown and self._panel.blend >= 1.0 and self._track.present
+        return (
+            self.panel_shown
+            and self._panel.blend >= 1.0
+            and self._track.present
+            and self._track.live
+        )
 
     @property
     def button_hover(self) -> list[float]:
@@ -786,7 +795,7 @@ class IslandModel:
         self._panel.tick(dt, not self._answer_open(), self._track.present)
         if not self._buttons_ready():
             self._buttons.point(None)
-        self._buttons.tick(dt)
+        self._buttons.tick(dt, self._track.live, animate=self._panel.blend > 0.0)
         lyrics_allowed = self._state == "idle" and not self._answer_open()
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)

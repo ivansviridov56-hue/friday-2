@@ -22,6 +22,8 @@ HOVER_SECONDS = 0.15
 PRESS_ALPHA = 0.28  # the circle while the button is held down
 PRESS_SCALE = 0.88  # the icon while the button is held down
 PRESS_SECONDS = 0.08
+OFF_ALPHA = 0.35  # the buttons while the shown track is not live: dimmed, not clickable
+ENABLE_SECONDS = 0.25
 _LINE_PREFIX = "panel button "
 
 # SVG paths in a BUTTON_D x BUTTON_D box.
@@ -73,6 +75,7 @@ class ButtonState:
         self._down = False
         self._armed: int | None = None  # the button the current press started on
         self._q = [0.0] * len(BUTTONS)
+        self._on = 1.0
 
     @property
     def target(self) -> int | None:
@@ -98,7 +101,16 @@ class ButtonState:
         self._down = down
         return clicked
 
-    def tick(self, dt: float) -> None:
+    @property
+    def opacity(self) -> float:
+        """1 = usable buttons, OFF_ALPHA = dimmed."""
+        return OFF_ALPHA + (1.0 - OFF_ALPHA) * smoothstep(self._on)
+
+    def tick(self, dt: float, enabled: bool = True, animate: bool = True) -> None:
+        """`enabled` dims the row when False; without `animate` (nothing is on screen)
+        it changes at once."""
+        target = 1.0 if enabled else 0.0
+        self._on = step_toward(self._on, target, dt, ENABLE_SECONDS) if animate else target
         self._p = [
             step_toward(p, 1.0 if i == self._target else 0.0, dt, HOVER_SECONDS)
             for i, p in enumerate(self._p)

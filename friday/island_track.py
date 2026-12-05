@@ -21,6 +21,7 @@ class TrackInfo:
     playing: bool
     position: float  # seconds, at the moment the line arrived
     duration: float  # seconds, 0 = unknown
+    live: bool = True  # False: Music shows nothing now, this is the last track seen
 
     @property
     def present(self) -> bool:
@@ -57,11 +58,13 @@ def _decode(payload: str) -> str | None:
 
 def format_track_arg(track: TrackInfo) -> str:
     """The argument of the `track` stdin line: \"-\" for no track, else
-    \"<1|0 playing> <position> <duration> <title> <artist>\" (texts in base64)."""
+    \"<flag> <position> <duration> <title> <artist>\" (texts in base64); the flag is
+    1 = playing, 0 = paused, 2 = not live (the last track seen)."""
     if not track.present:
         return "-"
+    flag = (1 if track.playing else 0) if track.live else 2
     return (
-        f"{1 if track.playing else 0} {track.position:.1f} {track.duration:.1f} "
+        f"{flag} {track.position:.1f} {track.duration:.1f} "
         f"{_encode(track.title)} {_encode(track.artist)}"
     )
 
@@ -79,10 +82,12 @@ def parse_track_arg(arg: str) -> TrackInfo | None:
     parts = arg.split()
     if parts == ["-"]:
         return NO_TRACK
-    if len(parts) != 5 or parts[0] not in ("0", "1"):
+    if len(parts) != 5 or parts[0] not in ("0", "1", "2"):
         return None
     position, duration = _seconds(parts[1]), _seconds(parts[2])
     title, artist = _decode(parts[3]), _decode(parts[4])
     if position is None or duration is None or not title or artist is None:
         return None
-    return TrackInfo(title, artist, parts[0] == "1", position, duration)
+    return TrackInfo(
+        title, artist, parts[0] == "1", position, duration, live=parts[0] != "2"
+    )

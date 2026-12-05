@@ -2,6 +2,7 @@
 
 The main program makes the file from the cover the window already gets (`CoverChanged`)
 and tells the island its path. The island only opens files from the cache folder.
+A copy of the last cover is kept outside the cache, to be shown after a restart.
 """
 
 from __future__ import annotations
@@ -85,16 +86,34 @@ def safe_cover_path(path: str, folder: Path) -> Path | None:
 class PanelCoverWriter:
     """Listens to CoverChanged, writes the panel cover and passes its path on."""
 
-    def __init__(self, send: Callable[[str], None], folder: Path) -> None:
+    def __init__(
+        self, send: Callable[[str], None], folder: Path, keep: Path | None = None
+    ) -> None:
         self._send = send
         self._folder = folder
+        self._keep = keep
         self._count = 0
         self._last: str | None = None
         self._lock = threading.Lock()
 
     def on_event(self, event: object) -> None:
-        if isinstance(event, CoverChanged):
+        # idle = no track at all: the panel keeps showing the last cover
+        if isinstance(event, CoverChanged) and not event.idle:
             self.update(event.image)
+
+    def restore(self) -> None:
+        """Show the cover kept from the last run, if there is one."""
+        if self._keep is None:
+            return
+        try:
+            png = self._keep.read_bytes()
+        except OSError:
+            return
+        with self._lock:
+            path = self._save(png)
+            if path is not None:
+                self._last = "kept"  # so that "this track has no cover" still clears it
+                self._send(str(path))
 
     def update(self, image: str | None) -> None:
         with self._lock:
@@ -108,8 +127,22 @@ class PanelCoverWriter:
     def _write(self, image: str | None) -> Path | None:
         data = data_url_bytes(image)
         png = render_cover(data) if data is not None else None
-        if png is None:
-            return None
+        self._remember(png)
+        return None if png is None else self._save(png)
+
+    def _remember(self, png: bytes | None) -> None:
+        if self._keep is None:
+            return
+        try:
+            if png is None:
+                self._keep.unlink(missing_ok=True)
+            else:
+                self._keep.parent.mkdir(parents=True, exist_ok=True)
+                self._keep.write_bytes(png)
+        except OSError:
+            log.warning("the last panel cover could not be kept")
+
+    def _save(self, png: bytes) -> Path | None:
         self._count += 1
         # a new name every time, so Qt never serves the old picture from its cache
         path = self._folder / f"{FILE_PREFIX}{self._count}.png"
