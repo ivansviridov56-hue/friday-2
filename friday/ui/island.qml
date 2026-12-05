@@ -128,8 +128,10 @@ Item {
             visible: coverShown.source.toString() === ""
             color: Qt.rgba(cover.tc.r, cover.tc.g, cover.tc.b, 0.12)
         }
-        // A new cover is loaded in the background and fades in over the old one
-        // (300 ms); the old one is then replaced by it. An empty source clears at once.
+        // A new cover is loaded in the background; the old one fades out, then the new one
+        // fades in (COVER_OUT_MS + COVER_IN_MS). Only one picture is ever visible: two rounded
+        // pictures drawn over each other add up their soft edges and flash a light outline.
+        // An empty source clears at once.
         Image {
             id: coverShown
             anchors.fill: parent
@@ -140,38 +142,39 @@ Item {
         }
         Image {
             id: coverIncoming
-            anchors.fill: parent
-            opacity: 0
+            visible: false
             asynchronous: true
-            fillMode: Image.PreserveAspectFit
             cache: false
-            smooth: true
-            mipmap: true
             onStatusChanged: {
                 if (status === Image.Ready && source.toString() !== "") {
-                    coverFade.restart()
+                    coverSwap.restart()
                 }
             }
         }
-        NumberAnimation {
-            id: coverFade
-            target: coverIncoming
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: 300
-            easing.type: Easing.InOutQuad
-            onFinished: {
-                coverShown.source = coverIncoming.source
-                coverIncoming.opacity = 0
+        SequentialAnimation {
+            id: coverSwap
+            NumberAnimation {
+                target: coverShown
+                property: "opacity"
+                to: coverShown.source.toString() === "" ? 1 : 0
+                duration: coverShown.source.toString() === "" ? 0 : 250
+                easing.type: Easing.InOutQuad
+            }
+            ScriptAction { script: coverShown.source = coverIncoming.source }
+            NumberAnimation {
+                target: coverShown
+                property: "opacity"
+                to: 1
+                duration: 350
+                easing.type: Easing.InOutQuad
             }
         }
         Connections {
             target: backend
             function onCoverChanged() {
-                coverFade.stop()
-                coverIncoming.opacity = 0
+                coverSwap.stop()
                 if (backend.coverSource === "") {
+                    coverShown.opacity = 1
                     coverShown.source = ""
                     coverIncoming.source = ""
                 } else {
