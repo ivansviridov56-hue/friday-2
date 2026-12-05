@@ -463,3 +463,7 @@ body { transition: opacity 0.5s ease; }
 /* One column width for the chat and the dock, so the chat is centered on the input field */
 :root { --column-width: 640px; }
 #dock { width: min(var(--column-width), 100%); }
+/* Island panel hotkey field in the settings */
+#island-hotkey-row { margin-top: 12px; }
+.hotkey-field { min-width: 140px; text-align: center; }
+.hotkey-field.capturing { border-style: dashed; border-color: var(--stroke-open); background: var(--hover); }

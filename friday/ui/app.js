@@ -403,6 +403,7 @@ const EYE_BASS_LABELS = {
   drop: "Вайб",
 };
 const LYRICS_LABELS = { off: "Выкл", one: "Одна строка", two: "Две строки" };
+const EXPAND_LABELS = { off: "Выкл", hover: "Наведение", keys: "Клавиши", both: "Оба" };
 const ISLAND_VIEW_LABELS = { tint: "Прозрачный", matte: "Матовый", glass: "Стекло" };
 const ISLAND_EDGE_LOOK_LABELS = { gradient: "Градиент", rim: "Кайма", both: "Оба" };
 const ISLAND_NOISE_LABELS = { off: "Выкл", light: "Лёгкий", strong: "Сильный" };
@@ -520,6 +521,12 @@ function renderSettings() {
   );
   renderOptions("opt-lyrics", settingsData.lyrics_modes || [], LYRICS_LABELS,
                 settingsData.current.lyrics, "set_lyrics", "lyrics");
+  renderOptions("opt-island-expand", settingsData.island_expand_modes || [], EXPAND_LABELS,
+                settingsData.current.island_expand, "set_island_expand", "island_expand");
+  const hotkeyRow = document.getElementById("island-hotkey-row");
+  const expandMode = settingsData.current.island_expand;
+  hotkeyRow.hidden = expandMode !== "keys" && expandMode !== "both";
+  renderHotkeyField();
   const islandPercents = settingsData.island_percents || {};
   const islandPercent = islandPercents[settingsData.current.theme];
   updateSensitivityControl(
@@ -528,6 +535,121 @@ function renderSettings() {
     islandPercent === undefined ? 0 : islandPercent
   );
 }
+
+// Hotkey of the island panel: click the field, press the combination. Esc cancels,
+// Backspace / Delete clears. The text form is the one of friday/hotkey_spec.py.
+const HOTKEY_NAMES = { ctrl: "Ctrl", alt: "Alt", shift: "Shift", win: "Win" };
+const HOTKEY_CODES = {
+  Space: "space", Enter: "enter", NumpadEnter: "enter", Tab: "tab",
+  ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+  Home: "home", End: "end", PageUp: "pageup", PageDown: "pagedown",
+  Insert: "insert", Delete: "delete",
+};
+const hotkeyField = document.getElementById("hotkey-field");
+let hotkeyCapturing = false;
+
+function hotkeyText(hotkey) {
+  if (!hotkey) {
+    return "Не задана";
+  }
+  return hotkey.split("+")
+    .map((part) => HOTKEY_NAMES[part] || part.charAt(0).toUpperCase() + part.slice(1))
+    .join("+");
+}
+
+function renderHotkeyField() {
+  if (hotkeyCapturing) {
+    return;
+  }
+  hotkeyField.textContent = hotkeyText(settingsData && settingsData.current.island_hotkey);
+}
+
+function hotkeyFromEvent(event) {
+  const code = event.code || "";
+  let key = null;
+  let match;
+  if ((match = /^Key([A-Z])$/.exec(code))) {
+    key = match[1].toLowerCase();
+  } else if ((match = /^Digit(\d)$/.exec(code))) {
+    key = match[1];
+  } else if ((match = /^F(\d{1,2})$/.exec(code)) && Number(match[1]) <= 24) {
+    key = "f" + match[1];
+  } else if (HOTKEY_CODES[code]) {
+    key = HOTKEY_CODES[code];
+  }
+  const mods = [];
+  if (event.ctrlKey) mods.push("ctrl");
+  if (event.altKey) mods.push("alt");
+  if (event.shiftKey) mods.push("shift");
+  if (event.metaKey) mods.push("win");
+  if (!key || mods.length === 0) {
+    return null;
+  }
+  return [...mods, key].join("+");
+}
+
+function stopHotkeyCapture() {
+  hotkeyCapturing = false;
+  hotkeyField.classList.remove("capturing");
+  renderHotkeyField();
+}
+
+async function saveHotkey(text) {
+  const api = window.pywebview && window.pywebview.api;
+  if (!api || !api.set_island_hotkey) {
+    return;
+  }
+  try {
+    if (await api.set_island_hotkey(text)) {
+      settingsData = await api.get_settings();
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+hotkeyField.addEventListener("click", () => {
+  hotkeyCapturing = true;
+  hotkeyField.classList.add("capturing");
+  hotkeyField.textContent = "Нажмите комбинацию…";
+});
+hotkeyField.addEventListener("keydown", async (event) => {
+  if (!hotkeyCapturing) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  if (["Control", "Alt", "Shift", "Meta"].includes(event.key)) {
+    return; // wait for the main key
+  }
+  if (event.key === "Escape") {
+    stopHotkeyCapture();
+    return;
+  }
+  const plain = !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
+  if (plain && (event.key === "Backspace" || event.key === "Delete")) {
+    await saveHotkey("");
+    stopHotkeyCapture();
+    return;
+  }
+  const combo = hotkeyFromEvent(event);
+  if (combo) {
+    await saveHotkey(combo);
+    stopHotkeyCapture();
+  } else {
+    hotkeyField.textContent = "Нужен Ctrl, Alt, Shift или Win и клавиша";
+  }
+});
+hotkeyField.addEventListener("keyup", (event) => {
+  if (hotkeyCapturing) {
+    event.preventDefault();
+  }
+});
+hotkeyField.addEventListener("blur", () => {
+  if (hotkeyCapturing) {
+    stopHotkeyCapture();
+  }
+});
 
 async function openSettings() {
   const api = window.pywebview && window.pywebview.api;

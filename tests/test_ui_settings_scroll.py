@@ -14,7 +14,7 @@ def _rule(selector: str) -> str:
 
 def test_settings_body_wraps_all_sections():
     body = HTML[HTML.index('<div id="settings-body">') : HTML.index("</aside>")]
-    assert body.count("<section") == 12
+    assert body.count("<section") == 13
     assert 'id="sec-edge-sensitivity"' in body
     assert 'id="sec-eye-bass"' in body
     assert 'id="sec-eye-sensitivity"' in body

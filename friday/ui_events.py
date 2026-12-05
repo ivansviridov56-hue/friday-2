@@ -176,6 +176,15 @@ class LyricsModeChanged:
     mode: str
 
 
+@dataclass(frozen=True)
+class IslandExpandChanged:
+    """How the island panel opens ('off', 'hover', 'keys', 'both') and the hotkey
+    text ("" = none), e.g. "ctrl+alt+f"; remembered by the bus."""
+
+    mode: str
+    hotkey: str
+
+
 UiEvent = (
     StateChanged
     | MessageAdded
@@ -198,6 +207,7 @@ UiEvent = (
     | IslandGlassChanged
     | LyricsFrameChanged
     | LyricsModeChanged
+    | IslandExpandChanged
 )
 Listener = Callable[[UiEvent], None]
 
@@ -227,6 +237,7 @@ class UiEventBus:
         self._last_island_view: IslandViewChanged | None = None
         self._last_island_glass: IslandGlassChanged | None = None
         self._last_lyrics_mode: LyricsModeChanged | None = None
+        self._last_island_expand: IslandExpandChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -247,6 +258,7 @@ class UiEventBus:
                     self._last_island_view,
                     self._last_island_glass,
                     self._last_lyrics_mode,
+                    self._last_island_expand,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -296,6 +308,8 @@ class UiEventBus:
                 self._last_island_glass = event
             elif isinstance(event, LyricsModeChanged):
                 self._last_lyrics_mode = event
+            elif isinstance(event, IslandExpandChanged):
+                self._last_island_expand = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

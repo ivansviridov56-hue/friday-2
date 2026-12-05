@@ -89,6 +89,16 @@ class WindowApi:
             return False
         return self._settings.set_lyrics(name)
 
+    def set_island_expand(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_expand(name)
+
+    def set_island_hotkey(self, text: object) -> bool:
+        if self._settings is None or not isinstance(text, str):
+            return False
+        return self._settings.set_island_hotkey(text)
+
     def set_transparency(self, percent: object) -> bool:
         if self._settings is None or not _is_number(percent):
             return False

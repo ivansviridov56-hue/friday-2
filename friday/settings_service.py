@@ -36,6 +36,7 @@ from friday.ui_events import (
     IslandViewChanged,
     IslandGlassChanged,
     LyricsModeChanged,
+    IslandExpandChanged,
     ThemeChanged,
     TransparencyChanged,
     UiEvent,
@@ -54,6 +55,8 @@ from friday.island_matte import (
 from friday.island_noise import NOISE_CHOICES, noise_choice_from_env
 from friday.island_glass import GLASS_MODES, glass_mode_from_env
 from friday.lyrics_view import MODES as LYRICS_MODES, mode_or_default
+from friday.hotkey_spec import normalize_hotkey
+from friday.island_expand import MODES as EXPAND_MODES, mode_or_default as expand_or_default
 
 log = logging.getLogger(__name__)
 
@@ -88,6 +91,8 @@ class SettingsService:
             "island_glass": saved.get("island_glass") or glass_mode_from_env(text_env),
             "lyrics": saved.get("lyrics")
             or mode_or_default(env.get("FRIDAY_ISLAND_LYRICS")),
+            "island_expand": expand_or_default(saved.get("island_expand")),
+            "island_hotkey": saved.get("island_hotkey") or "",
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
         self._island_percents: dict[str, int] = clean_percents(
@@ -120,6 +125,7 @@ class SettingsService:
         self._bus.publish(self._view_event(values))
         self._bus.publish(IslandGlassChanged(values["island_glass"]))
         self._bus.publish(LyricsModeChanged(values["lyrics"]))
+        self._bus.publish(self._expand_event(values))
         self._bus.publish(IslandLookChanged(values["island_look"]))
         self._bus.publish(IslandEdgeChanged(values["island_edge"]))
         self._bus.publish(EyeMusicChanged(values["eye_music"]))
@@ -192,6 +198,35 @@ class SettingsService:
             self._save(values)
         return True
 
+    @staticmethod
+    def _expand_event(values: Mapping[str, str]) -> IslandExpandChanged:
+        return IslandExpandChanged(values["island_expand"], values["island_hotkey"])
+
+    def set_island_expand(self, name: str) -> bool:
+        """How the island panel opens: 'off', 'hover', 'keys' or 'both'."""
+        if name not in EXPAND_MODES:
+            return False
+        with self._lock:
+            self._values["island_expand"] = name
+            values = self._to_save()
+            event = self._expand_event(self._values)
+        self._bus.publish(event)
+        self._save(values)
+        return True
+
+    def set_island_hotkey(self, text: str) -> bool:
+        """Hotkey that opens and closes the panel; "" clears it, bad text is refused."""
+        hotkey = normalize_hotkey(text)
+        if hotkey is None:
+            return False
+        with self._lock:
+            self._values["island_hotkey"] = hotkey
+            values = self._to_save()
+            event = self._expand_event(self._values)
+        self._bus.publish(event)
+        self._save(values)
+        return True
+
     def set_circles(self, name: str) -> bool:
         return self._set("circles", name, CirclesStyleChanged)
 
@@ -246,6 +281,7 @@ class SettingsService:
             "island_noises": list(NOISE_CHOICES),
             "island_glass_modes": list(GLASS_MODES),
             "lyrics_modes": list(LYRICS_MODES),
+            "island_expand_modes": list(EXPAND_MODES),
         }
 
     def _to_save(self) -> dict[str, Any]:

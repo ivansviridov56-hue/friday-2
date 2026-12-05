@@ -61,6 +61,8 @@ def test_non_string_values_are_rejected():
         "island_noise": "off",
         "island_glass": "acrylic",
         "lyrics": "off",
+        "island_expand": "off",
+        "island_hotkey": "",
     }
 
 

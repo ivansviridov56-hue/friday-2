@@ -19,6 +19,8 @@ from friday.island_matte import EDGE_LOOKS, VIEWS
 from friday.island_noise import NOISE_CHOICES
 from friday.island_glass import GLASS_MODES
 from friday.lyrics_view import MODES as LYRICS_MODES
+from friday.hotkey_spec import normalize_hotkey
+from friday.island_expand import MODES as EXPAND_MODES
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +39,7 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "island_noise": NOISE_CHOICES,
     "island_glass": GLASS_MODES,
     "lyrics": LYRICS_MODES,
+    "island_expand": EXPAND_MODES,
 }
 
 
@@ -48,6 +51,9 @@ def _clean(raw: object) -> dict[str, Any]:
         for key, value in raw.items()
         if key in CHOICES and isinstance(value, str) and value in CHOICES[key]
     }
+    hotkey = normalize_hotkey(raw.get("island_hotkey"))
+    if hotkey:
+        cleaned["island_hotkey"] = hotkey
     percents = clean_percents(raw.get("transparency"))
     if percents:
         cleaned["transparency"] = percents
