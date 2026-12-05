@@ -68,6 +68,7 @@ from friday.island_panel import panel_window_height
 from friday.island_shape import FLARE, edge_geometry
 from friday.backdrop_lag import LAGGED_KINDS, OutlineLag, lag_from_env
 from friday.island_backdrop import IslandBackdrop
+from friday.island_buttons import BUTTON_CY, BUTTON_D, BUTTON_SPACING, HOVER_ALPHA
 from friday.island_expand import (
     PANEL_CLICK_LINE,
     format_hotkey_result,
@@ -271,6 +272,7 @@ class IslandBackend(QObject):
                     float(pos.x()), float(pos.y()), self._origin[0], self._origin[1]
                 )
         self._update_panel_input()
+        self._update_button_hover()
         self._model.tick(dt, time.monotonic())
         self._publish()
 
@@ -287,6 +289,13 @@ class IslandBackend(QObject):
         gate.update(solid)
         if self._panel_clicks.update(solid and buttons_down()):
             print(PANEL_CLICK_LINE, flush=True)
+
+    def _update_button_hover(self) -> None:
+        if self._origin is None or not self._model.panel_shown:
+            return  # the model drops the hover itself when the panel goes
+        pos = QCursor.pos()
+        ox, oy = self._origin
+        self._model.point_buttons(float(pos.x()), float(pos.y()), ox, oy)
 
     # ---- commands from stdin ----
     def set_state(self, state: str) -> None:
@@ -484,6 +493,19 @@ class IslandBackend(QObject):
             ARTIST_ALPHA, TIME_ALPHA, BAR_TRACK_ALPHA,
             int(TEXT_FADE_OUT * 1000), int(TEXT_FADE_IN * 1000),
         ]  # fmt: skip
+
+    @Property("QVariantList", constant=True)  # type: ignore[arg-type]
+    def buttonLayout(self) -> list:  # noqa: N802
+        """Diameter, spacing, centre height and circle opacity, see island_buttons.py."""
+        return [BUTTON_D, BUTTON_SPACING, BUTTON_CY, HOVER_ALPHA]
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def buttonIcons(self) -> list:  # noqa: N802
+        return self._model.button_icons
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def buttonHover(self) -> list:  # noqa: N802
+        return self._model.button_hover
 
     @Property(float, notify=changed)
     def dotX(self) -> float:  # noqa: N802

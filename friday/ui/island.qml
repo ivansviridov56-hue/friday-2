@@ -259,6 +259,39 @@ Item {
             text: backend.trackTotal
         }
 
+        // Previous, play / pause, next (island_buttons.py). Display only for now.
+        Repeater {
+            model: 3
+
+            Item {
+                id: playerButton
+                readonly property var box: backend.buttonLayout
+                width: box[0]
+                height: box[0]
+                x: playerText.width / 2 + (index - 1) * box[1] - width / 2
+                y: box[2] - height / 2
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: playerText.tc
+                    opacity: playerButton.box[3] * (backend.buttonHover[index] || 0)
+                }
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.GeometryRenderer
+                    layer.enabled: true
+                    layer.samples: 4
+
+                    ShapePath {
+                        fillColor: playerText.tc
+                        strokeColor: "transparent"
+                        PathSvg { path: backend.buttonIcons[index] || "" }
+                    }
+                }
+            }
+        }
+
         // A new track: the old title fades out, then the new one fades in, at the pace of
         // the cover. Without a visible panel (or the first title) it is set at once.
         SequentialAnimation {

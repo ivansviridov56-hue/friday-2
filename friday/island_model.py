@@ -60,6 +60,7 @@ from friday.island_expand import (
     keys_enabled,
     mode_or_default,
 )
+from friday.island_buttons import ButtonHover, button_at, button_icons
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_lyrics import IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
@@ -151,6 +152,7 @@ class IslandModel:
         self._panel = IslandPanel()
         self._track = NO_TRACK
         self._track_at = 0.0
+        self._buttons = ButtonHover()
         self._expand_mode = DEFAULT_MODE
         self._hover = HoverTracker()
         self._pointer_inside = False
@@ -519,6 +521,29 @@ class IslandModel:
     def cover_alpha(self) -> float:
         return content_alpha(self._panel.blend, self._panel.player_blend)
 
+    def point_buttons(
+        self, cursor_x: float, cursor_y: float, origin_x: float, origin_y: float
+    ) -> None:
+        """Where the cursor is, for the player buttons (raw screen coordinates, `origin`
+        as in set_pointer). Nothing is pointed at until the panel is fully open."""
+        index = None
+        if self._buttons_ready():
+            index = button_at(
+                cursor_x - (origin_x - PANEL_W / 2), cursor_y - (origin_y - CAP_H / 2)
+            )
+        self._buttons.point(index)
+
+    def _buttons_ready(self) -> bool:
+        return self.panel_shown and self._panel.blend >= 1.0 and self._track.present
+
+    @property
+    def button_hover(self) -> list[float]:
+        return self._buttons.blends
+
+    @property
+    def button_icons(self) -> list[str]:
+        return button_icons(self._track.playing)
+
     @property
     def track(self) -> TrackInfo:
         return self._track
@@ -749,6 +774,9 @@ class IslandModel:
             self._hover.tick(dt, self._pointer_inside and not self._hover_blocked)
         self._sync_panel()
         self._panel.tick(dt, not self._answer_open(), self._track.present)
+        if not self._buttons_ready():
+            self._buttons.point(None)
+        self._buttons.tick(dt)
         lyrics_allowed = self._state == "idle" and not self._answer_open()
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)
