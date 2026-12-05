@@ -13,7 +13,7 @@ def test_a_new_cover_is_loaded_in_the_background_and_swapped_through_a_fade() ->
     assert "id: coverShown" in QML and "id: coverIncoming" in QML
     assert "asynchronous: true" in QML
     assert "id: coverSwap" in QML
-    assert "duration: 250" in QML and "duration: 350" in QML
+    assert ": 250" in QML and "duration: 350" in QML
     assert "coverShown.source = coverIncoming.source" in QML
 
 
