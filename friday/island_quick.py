@@ -769,6 +769,9 @@ def main() -> None:
     backend.set_noise_canvas(
         WINDOW_W, backend.window_height(), app.primaryScreen().devicePixelRatio()
     )
+    # An explicit arrow: the window catches the mouse over the open panel, and with no
+    # cursor of its own Windows could show a stray one (a busy ring) there.
+    view.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
     view.show()
     backend.set_input_window(int(view.winId()))
     backdrop = IslandBackdrop(int(view.winId()), WINDOW_W)

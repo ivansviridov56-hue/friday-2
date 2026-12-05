@@ -95,3 +95,14 @@ def test_a_click_in_the_panel_is_logged_by_the_main_program(caplog) -> None:
     with caplog.at_level(logging.INFO, logger="friday.island_process"):
         island._read(proc)  # the reader loop itself, without the thread race of start()
     assert "island: click in panel" in caplog.text
+
+
+def test_both_island_windows_have_an_explicit_arrow_cursor() -> None:
+    # a window that catches the mouse must not be left without a cursor of its own
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "friday"
+    quick = (root / "island_quick.py").read_text(encoding="utf-8")
+    backdrop = (root / "island_backdrop.py").read_text(encoding="utf-8")
+    assert "view.setCursor(QCursor(Qt.CursorShape.ArrowCursor))" in quick
+    assert "hCursor=arrow" in backdrop and "_IDC_ARROW = 32512" in backdrop

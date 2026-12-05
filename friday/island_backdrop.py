@@ -57,6 +57,7 @@ _DWMWA_USE_HOSTBACKDROPBRUSH = 17
 _DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 _WS_POPUP = 0x80000000
 _WS_EX_TRANSPARENT = 0x00000020
+_IDC_ARROW = 32512
 _WS_EX_LAYERED = 0x00080000
 _LWA_ALPHA = 2
 _WS_EX_TOOLWINDOW = 0x00000080
@@ -213,10 +214,14 @@ class IslandBackdrop:
         self._dpr = pw / self._window_w
         self._wp_cb = _WNDPROC_T(lambda h, m, w, l: u32.DefWindowProcW(h, m, w, l))
         self._class_name = f"FridayIslandBackdrop_{id(self)}"
+        u32.LoadCursorW.argtypes = [c_void_p, c_void_p]
+        u32.LoadCursorW.restype = c_void_p
+        arrow = u32.LoadCursorW(None, c_void_p(_IDC_ARROW))  # never a class without a cursor
         cls = _WndClassExW(
             cbSize=ctypes.sizeof(_WndClassExW),
             lpfnWndProc=self._wp_cb,
             hInstance=c_void_p(hinst),
+            hCursor=arrow,
             lpszClassName=self._class_name,
         )
         u32.RegisterClassExW(byref(cls))
