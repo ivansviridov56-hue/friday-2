@@ -9,7 +9,7 @@ from friday.island_buttons import (
     BUTTON_D,
     BUTTONS,
     HOVER_SECONDS,
-    ButtonHover,
+    ButtonState,
     button_at,
     button_center,
     button_icons,
@@ -83,7 +83,7 @@ def test_the_middle_icon_follows_playback() -> None:
 
 
 def test_the_circle_fades_in_and_out() -> None:
-    hover = ButtonHover()
+    hover = ButtonState()
     hover.point(2)
     hover.tick(HOVER_SECONDS / 2)
     assert 0.0 < hover.blends[2] < 1.0
@@ -125,7 +125,7 @@ def test_closing_the_panel_drops_the_circle() -> None:
 
 
 def test_the_page_draws_the_buttons_from_the_backend() -> None:
-    for name in ("buttonLayout", "buttonIcons", "buttonHover"):
+    for name in ("buttonLayout", "buttonIcons", "buttonHover", "buttonPress"):
         assert f"backend.{name}" in QML
         assert f"def {name}(" in QUICK
-    assert "self._update_button_hover()" in QUICK
+    assert "self._update_buttons()" in QUICK

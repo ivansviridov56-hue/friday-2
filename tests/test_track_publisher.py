@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+
 from friday.lyrics_publisher import MusicSample
 from friday.track_position import TimelineSnapshot
 from friday.track_publisher import RESEND_SECONDS, TrackPublisher
@@ -110,3 +112,26 @@ def test_a_failing_source_does_not_kill_the_publisher() -> None:
     source.sample_now = playing()
     pub.poll_once()
     assert len(events) == 1
+
+
+def test_after_a_command_the_publisher_polls_often_for_a_while() -> None:
+    pub, _source, clock, _events = make()
+    assert pub.next_delay() == 1.0
+    pub.refresh()
+    assert pub.next_delay() < 0.5
+    clock[0] += 2.5
+    assert pub.next_delay() == 1.0
+
+
+def test_a_refresh_wakes_the_running_publisher_and_close_stops_it() -> None:
+    bus = UiEventBus()
+    source = Source()
+    got = threading.Event()
+    bus.subscribe(lambda e: got.set() if getattr(e, "title", "") == "New" else None)
+    pub = TrackPublisher(bus, source, interval=60.0, clock=lambda: 1000.0)
+    pub.start()
+    source.sample_now = playing("New")
+    pub.refresh()
+    assert got.wait(2.0)
+    pub.close()
+    assert not pub._thread.is_alive()

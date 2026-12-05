@@ -10,10 +10,10 @@ import threading
 import base64
 from collections.abc import Callable
 from typing import Any
+from friday.island_buttons import parse_button_line
 from friday.island_edges import format_spectrum_line
 from friday.music_spectrum import SpectrumFrame
 from friday.island_expand import (
-    PANEL_CLICK_LINE,
     describe_hotkey_error,
     format_expand_arg,
     parse_hotkey_result,
@@ -57,10 +57,16 @@ class IslandProcess:
         self._ready_seen = False
         self._reader_done = threading.Event()
         self._lock = threading.Lock()
+        self._on_button: Callable[[str], None] | None = None
 
     @property
     def is_running(self) -> bool:
         return self._running
+
+    def set_button_handler(self, handler: Callable[[str], None] | None) -> None:
+        """Who gets the player buttons pressed on the island. The handler runs on the
+        reader thread and must return at once."""
+        self._on_button = handler
 
     def start(self) -> bool:
         """Start the island process. Returns False if it did not come up."""
@@ -269,14 +275,23 @@ class IslandProcess:
                 if text == "ready" and not self._ready_seen:
                     self._ready_seen = True
                     self._reader_done.set()
-                elif text == PANEL_CLICK_LINE:
-                    log.info("island: click in panel")
+                elif (button := parse_button_line(text)) is not None:
+                    self._press(button)
                 else:
                     self._log_hotkey_result(text)
         except (OSError, ValueError):
             pass
         finally:
             self._reader_done.set()
+
+    def _press(self, button: str) -> None:
+        handler = self._on_button
+        if handler is None:
+            return
+        try:
+            handler(button)
+        except Exception:  # the reader thread must survive
+            log.exception("island: the button handler failed")
 
     @staticmethod
     def _log_hotkey_result(line: str) -> None:

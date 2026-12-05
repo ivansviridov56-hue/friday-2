@@ -55,6 +55,7 @@ from friday.lyrics_music_source import SmtcMusicSource
 from friday.lyrics_switch import LyricsSwitch, build_publisher
 from friday.panel_cover import PanelCoverWriter, cache_folder
 from friday.track_publisher import TrackPublisher
+from friday.player_control import PlayerControl
 from friday.mouse_trigger import XBUTTON2, SideButtonTrigger
 from friday.music import MusicController
 from friday.music_handler import make_music_handler
@@ -272,6 +273,7 @@ def main() -> None:
     ym_audio = None
     lyrics = None
     track_publisher = None
+    player = None
     panel_cover = None
     on_edge = None
     if island.start():
@@ -283,6 +285,9 @@ def main() -> None:
         lyrics.start()
         track_publisher = TrackPublisher(bus, SmtcMusicSource())
         track_publisher.start()
+        player = PlayerControl(MusicController(list_sessions), track_publisher.refresh)
+        player.start()
+        island.set_button_handler(player.press)
         panel_cover = PanelCoverWriter(island.set_cover, cache_folder(PROJECT_ROOT))
         bus.subscribe(panel_cover.on_event)
         watcher = YandexAudioWatcher(island.set_spectrum)
@@ -334,6 +339,8 @@ def main() -> None:
             ym_audio.close()
         if lyrics is not None:
             lyrics.close()
+        if player is not None:
+            player.close()
         if track_publisher is not None:
             track_publisher.close()
         if panel_cover is not None:

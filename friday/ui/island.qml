@@ -259,13 +259,15 @@ Item {
             text: backend.trackTotal
         }
 
-        // Previous, play / pause, next (island_buttons.py). Display only for now.
+        // Previous, play / pause, next (island_buttons.py). Python handles the mouse.
         Repeater {
             model: 3
 
             Item {
                 id: playerButton
                 readonly property var box: backend.buttonLayout
+                readonly property real lit: backend.buttonHover[index] || 0
+                readonly property real down: backend.buttonPress[index] || 0
                 width: box[0]
                 height: box[0]
                 x: playerText.width / 2 + (index - 1) * box[1] - width / 2
@@ -275,10 +277,12 @@ Item {
                     anchors.fill: parent
                     radius: width / 2
                     color: playerText.tc
-                    opacity: playerButton.box[3] * (backend.buttonHover[index] || 0)
+                    opacity: playerButton.box[3] * playerButton.lit
+                             + (playerButton.box[4] - playerButton.box[3]) * playerButton.down
                 }
                 Shape {
                     anchors.fill: parent
+                    scale: 1 - (1 - playerButton.box[5]) * playerButton.down
                     preferredRendererType: Shape.GeometryRenderer
                     layer.enabled: true
                     layer.samples: 4

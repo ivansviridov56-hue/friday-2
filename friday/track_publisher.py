@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 POLL_SECONDS = 1.0
 RESEND_SECONDS = 5.0  # an unchanged track is repeated this often (the island may have started late)
 SEEK_TOLERANCE = 1.5  # seconds the position may differ from the expected one before it is a seek
+FAST_SECONDS = 0.15  # the pause between polls right after a command ...
+FAST_FOR = 2.0  # ... for this long: Music applies a command with a small delay
 
 NOTHING = TrackChanged("", "", False, 0.0, 0.0)
 
@@ -38,6 +40,8 @@ class TrackPublisher:
         self._last_at = 0.0
         self._failing = False
         self._stop = threading.Event()
+        self._wake = threading.Event()
+        self._fast_until = 0.0
         self._thread: threading.Thread | None = None
 
     def poll_once(self) -> None:
@@ -48,6 +52,16 @@ class TrackPublisher:
             if not self._failing:
                 log.exception("track polling failed")
             self._failing = True
+
+    def refresh(self) -> None:
+        """Something was just asked of the player: look now, and often for a while."""
+        self._fast_until = self._clock() + FAST_FOR
+        self._wake.set()
+
+    def next_delay(self) -> float:
+        if self._clock() < self._fast_until:
+            return min(FAST_SECONDS, self._interval)
+        return self._interval
 
     def _poll(self) -> None:
         now = self._clock()
@@ -92,10 +106,14 @@ class TrackPublisher:
 
     def close(self) -> None:
         self._stop.set()
+        self._wake.set()
         if self._thread is not None:
             self._thread.join(timeout=3.0)
 
     def _run(self) -> None:
         self.poll_once()
-        while not self._stop.wait(self._interval):
-            self.poll_once()
+        while not self._stop.is_set():
+            self._wake.wait(self.next_delay())
+            self._wake.clear()
+            if not self._stop.is_set():
+                self.poll_once()

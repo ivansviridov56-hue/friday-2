@@ -75,6 +75,10 @@ class MusicController:
     def pause(self) -> str:
         return self._run(self._send("pause", PAUSED))
 
+    def toggle(self) -> str:
+        """Pause when it plays, play otherwise."""
+        return self._run(self._toggle())
+
     def skip_next(self) -> str:
         return self._run(self._send("skip_next", SKIPPED))
 
@@ -109,6 +113,14 @@ class MusicController:
             return NOT_FOUND
         accepted = await getattr(session, name)()
         return done if accepted else NO_ANSWER
+
+    async def _toggle(self) -> str:
+        session = await self._find()
+        if session is None:
+            return NOT_FOUND
+        if (await session.now_playing()).status is PlaybackStatus.PLAYING:
+            return PAUSED if await session.pause() else NO_ANSWER
+        return RESUMED if await session.play() else NO_ANSWER
 
     async def _describe(self) -> str:
         session = await self._find()

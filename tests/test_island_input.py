@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-import logging
-
-from friday.island_expand import PANEL_CLICK_LINE
 from friday.island_input import InputGate, set_click_through
 from friday.island_model import CAP_H, IslandModel
 from friday.island_panel import PANEL_H, PANEL_W
-from friday.island_process import IslandProcess
-from tests.test_island_process import FakeProc
 
 ORIGIN = (960.0, CAP_H / 2)  # centre of the collapsed island at the top of the screen
 INSIDE = (960.0, PANEL_H / 2)
@@ -87,14 +82,6 @@ def test_the_gate_starts_click_through_and_reports_only_changes() -> None:
 def test_setting_click_through_does_nothing_off_windows_or_without_a_window() -> None:
     set_click_through(0, True)
     set_click_through(12345, False)  # must not raise anywhere
-
-
-def test_a_click_in_the_panel_is_logged_by_the_main_program(caplog) -> None:
-    proc = FakeProc(output=f"ready\n{PANEL_CLICK_LINE}\n")
-    island = IslandProcess(spawn=lambda: proc)
-    with caplog.at_level(logging.INFO, logger="friday.island_process"):
-        island._read(proc)  # the reader loop itself, without the thread race of start()
-    assert "island: click in panel" in caplog.text
 
 
 def test_both_island_windows_have_an_explicit_arrow_cursor() -> None:

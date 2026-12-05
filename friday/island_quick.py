@@ -68,9 +68,16 @@ from friday.island_panel import panel_window_height
 from friday.island_shape import FLARE, edge_geometry
 from friday.backdrop_lag import LAGGED_KINDS, OutlineLag, lag_from_env
 from friday.island_backdrop import IslandBackdrop
-from friday.island_buttons import BUTTON_CY, BUTTON_D, BUTTON_SPACING, HOVER_ALPHA
+from friday.island_buttons import (
+    BUTTON_CY,
+    BUTTON_D,
+    BUTTON_SPACING,
+    HOVER_ALPHA,
+    PRESS_ALPHA,
+    PRESS_SCALE,
+    format_button_line,
+)
 from friday.island_expand import (
-    PANEL_CLICK_LINE,
     format_hotkey_result,
     keys_enabled,
     mode_or_default,
@@ -101,7 +108,7 @@ from friday.island_player import (
 )
 from friday.island_track import TrackInfo, parse_track_arg
 from friday.panel_cover import cache_folder, safe_cover_path
-from friday.island_mouse import ClickWatcher, buttons_down
+from friday.island_mouse import ClickWatcher, buttons_down, left_down
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
 from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
@@ -172,7 +179,6 @@ class IslandBackend(QObject):
         self._backdrop: IslandBackdrop | None = None
         self._backdrop_lag = OutlineLag(lag_from_env(os.environ))
         self._clicks = ClickWatcher()
-        self._panel_clicks = ClickWatcher()
         self._input_gate: InputGate | None = None
         self._hotkey = HotkeyListener(self._hotkey_pressed.emit, _report_hotkey)
         self._hotkey_pressed.connect(
@@ -272,7 +278,7 @@ class IslandBackend(QObject):
                     float(pos.x()), float(pos.y()), self._origin[0], self._origin[1]
                 )
         self._update_panel_input()
-        self._update_button_hover()
+        self._update_buttons()
         self._model.tick(dt, time.monotonic())
         self._publish()
 
@@ -287,15 +293,18 @@ class IslandBackend(QObject):
             ox, oy = self._origin
             solid = self._model.solid_at(float(pos.x()), float(pos.y()), ox, oy)
         gate.update(solid)
-        if self._panel_clicks.update(solid and buttons_down()):
-            print(PANEL_CLICK_LINE, flush=True)
 
-    def _update_button_hover(self) -> None:
-        if self._origin is None or not self._model.panel_shown:
-            return  # the model drops the hover itself when the panel goes
-        pos = QCursor.pos()
-        ox, oy = self._origin
-        self._model.point_buttons(float(pos.x()), float(pos.y()), ox, oy)
+    def _update_buttons(self) -> None:
+        if self._origin is None:
+            return
+        if self._model.panel_shown:  # else the model drops the hover itself
+            pos = QCursor.pos()
+            ox, oy = self._origin
+            self._model.point_buttons(float(pos.x()), float(pos.y()), ox, oy)
+        # asked every frame, so a button already held is never taken for a new press
+        name = self._model.press_buttons(left_down())
+        if name is not None:
+            print(format_button_line(name), flush=True)
 
     # ---- commands from stdin ----
     def set_state(self, state: str) -> None:
@@ -496,8 +505,15 @@ class IslandBackend(QObject):
 
     @Property("QVariantList", constant=True)  # type: ignore[arg-type]
     def buttonLayout(self) -> list:  # noqa: N802
-        """Diameter, spacing, centre height and circle opacity, see island_buttons.py."""
-        return [BUTTON_D, BUTTON_SPACING, BUTTON_CY, HOVER_ALPHA]
+        """Diameter, spacing, centre height, circle opacity (hover, pressed) and the
+        icon size while pressed, see island_buttons.py."""
+        return [
+            BUTTON_D, BUTTON_SPACING, BUTTON_CY, HOVER_ALPHA, PRESS_ALPHA, PRESS_SCALE,
+        ]  # fmt: skip
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def buttonPress(self) -> list:  # noqa: N802
+        return self._model.button_press
 
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def buttonIcons(self) -> list:  # noqa: N802

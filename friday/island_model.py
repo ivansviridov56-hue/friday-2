@@ -60,7 +60,7 @@ from friday.island_expand import (
     keys_enabled,
     mode_or_default,
 )
-from friday.island_buttons import ButtonHover, button_at, button_icons
+from friday.island_buttons import BUTTONS, ButtonState, button_at, button_icons
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_lyrics import IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
@@ -152,7 +152,7 @@ class IslandModel:
         self._panel = IslandPanel()
         self._track = NO_TRACK
         self._track_at = 0.0
-        self._buttons = ButtonHover()
+        self._buttons = ButtonState()
         self._expand_mode = DEFAULT_MODE
         self._hover = HoverTracker()
         self._pointer_inside = False
@@ -532,6 +532,16 @@ class IslandModel:
                 cursor_x - (origin_x - PANEL_W / 2), cursor_y - (origin_y - CAP_H / 2)
             )
         self._buttons.point(index)
+
+    def press_buttons(self, down: bool) -> str | None:
+        """The left mouse button, once per frame, after point_buttons. Returns the name
+        of a button that was just clicked."""
+        index = self._buttons.press(down)
+        return None if index is None else BUTTONS[index]
+
+    @property
+    def button_press(self) -> list[float]:
+        return self._buttons.press_blends
 
     def _buttons_ready(self) -> bool:
         return self.panel_shown and self._panel.blend >= 1.0 and self._track.present

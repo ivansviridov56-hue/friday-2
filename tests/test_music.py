@@ -131,3 +131,13 @@ def test_now_playing_does_not_double_the_punctuation():
     track = NowPlaying("До скорой встречи!", "Звери", PlaybackStatus.PLAYING)
     music = FakeSession("yandexmusic", now=track)
     assert controller(music).now_playing() == "Сейчас играет Звери, До скорой встречи!"
+
+
+def test_toggle_pauses_when_playing_and_plays_when_paused() -> None:
+    for status, expected in (
+        (PlaybackStatus.PLAYING, "pause"),
+        (PlaybackStatus.PAUSED, "play"),
+    ):
+        session = FakeSession("yandexmusic", now=NowPlaying("Song", "Artist", status))
+        controller(session).toggle()
+        assert session.calls == [expected]

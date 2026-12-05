@@ -27,6 +27,16 @@ def buttons_down() -> bool:
     return any(get_state(vk) & _DOWN for vk in (_VK_LBUTTON, _VK_RBUTTON))
 
 
+def left_down() -> bool:
+    """Is the left mouse button held down right now? False off Windows."""
+    if sys.platform != "win32":
+        return False
+    get_state = ctypes.WinDLL("user32").GetAsyncKeyState
+    get_state.argtypes = [ctypes.c_int]
+    get_state.restype = ctypes.c_short
+    return bool(get_state(_VK_LBUTTON) & _DOWN)
+
+
 class ClickWatcher:
     """Turns "a button is down" samples into "a new click just happened"."""
 
