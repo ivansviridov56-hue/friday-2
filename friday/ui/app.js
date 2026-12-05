@@ -547,6 +547,9 @@ const HOTKEY_CODES = {
   Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]",
   Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
 };
+// For now the hotkey is fixed: the field only shows it. Keep it equal to ISLAND_HOTKEY in
+// friday/island_expand.py.
+const ISLAND_HOTKEY = "ctrl+`";
 const hotkeyField = document.getElementById("hotkey-field");
 let hotkeyCapturing = false;
 
@@ -563,7 +566,8 @@ function renderHotkeyField() {
   if (hotkeyCapturing) {
     return;
   }
-  hotkeyField.textContent = hotkeyText(settingsData && settingsData.current.island_hotkey);
+  hotkeyField.disabled = true;
+  hotkeyField.textContent = hotkeyText(ISLAND_HOTKEY);
 }
 
 function hotkeyFromEvent(event) {

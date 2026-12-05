@@ -20,6 +20,9 @@ def keys_enabled(mode: str) -> bool:
     return mode in ("keys", "both")
 
 
+# For now the panel hotkey is fixed (user decision): the settings only show it. The page has
+# the same text in ISLAND_HOTKEY (app.js), a test keeps them equal.
+ISLAND_HOTKEY = "ctrl+`"
 NO_HOTKEY = "-"  # in the stdin line, instead of an empty hotkey (the line is split on spaces)
 ERROR_HOTKEY_ALREADY_REGISTERED = 1409
 

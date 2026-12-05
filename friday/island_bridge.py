@@ -7,6 +7,7 @@ import threading
 from collections.abc import Callable
 from typing import Any, Protocol
 
+from friday.island_expand import ISLAND_HOTKEY
 from friday.island_logic import clip_text
 from friday.text_reveal import locate_chunk
 from friday.ui_events import (
@@ -149,7 +150,8 @@ class IslandBridge:
         elif isinstance(event, LyricsModeChanged):
             self._island.set_lyric_mode(event.mode)
         elif isinstance(event, IslandExpandChanged):
-            self._island.set_island_expand(event.mode, event.hotkey)
+            # the hotkey is fixed for now; the one in the event (settings) is not used
+            self._island.set_island_expand(event.mode, ISLAND_HOTKEY)
         elif isinstance(event, LyricsFrameChanged):
             self._island.set_lyrics(event.index, event.current, event.next)
         elif isinstance(event, LevelChanged):

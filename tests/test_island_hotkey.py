@@ -5,11 +5,13 @@ from __future__ import annotations
 import io
 import logging
 import time
+from pathlib import Path
 
 import pytest
 
 from friday.hotkey_spec import MAIN_KEYS, hotkey_to_win
 from friday.island_expand import (
+    ISLAND_HOTKEY,
     describe_hotkey_error,
     format_expand_arg,
     format_hotkey_result,
@@ -220,3 +222,28 @@ def test_the_listener_does_nothing_off_windows(monkeypatch: pytest.MonkeyPatch) 
     listener.set_hotkey("")
     listener.close()
     assert presses == [] and results == []
+
+
+# ------------------------------------------------------- the fixed hotkey
+def test_the_fixed_hotkey_is_valid_and_matches_the_page() -> None:
+    assert hotkey_to_win(ISLAND_HOTKEY) == (0x2, 0xC0)  # Ctrl + the key left of 1 (ё)
+    js = (Path(__file__).resolve().parent.parent / "friday" / "ui" / "app.js").read_text(
+        encoding="utf-8"
+    )
+    assert f'const ISLAND_HOTKEY = "{ISLAND_HOTKEY}";' in js
+
+
+def test_the_bridge_sends_the_fixed_hotkey_whatever_the_event_says() -> None:
+    from friday.island_bridge import IslandBridge
+    from friday.ui_events import IslandExpandChanged, UiEventBus
+
+    proc = _Proc("ready\n")
+    island = IslandProcess(lambda: proc)
+    assert island.start()
+    bus = UiEventBus()
+    bridge = IslandBridge(bus, island)
+    bridge.start()
+    bus.publish(IslandExpandChanged("both", "ctrl+alt+f"))
+    bus.publish(IslandExpandChanged("keys", ""))
+    bridge.close()
+    assert proc.stdin.getvalue() == f"expand both {ISLAND_HOTKEY}\nexpand keys {ISLAND_HOTKEY}\n"

@@ -147,5 +147,5 @@ def test_stdin_command_and_bridge() -> None:
     bridge = IslandBridge(bus, island)
     bridge.start()
     bus.publish(IslandExpandChanged("hover", "ctrl+alt+f"))
-    assert "expand hover ctrl+alt+f\n" in proc.stdin.getvalue()
+    assert "expand hover ctrl+`\n" in proc.stdin.getvalue()  # fixed hotkey
     bridge.close()
