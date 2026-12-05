@@ -59,3 +59,20 @@ def test_loading_state_value_for_the_page():
 
 def test_error_state_value_for_the_page():
     assert State.ERROR.value == "error"
+
+
+def test_a_failing_listener_is_logged_by_event_type_only(caplog):
+    import logging
+
+    from friday.ui_events import TrackChanged, UiEventBus
+
+    bus = UiEventBus()
+
+    def broken(event):
+        raise RuntimeError("boom")
+
+    bus.subscribe(broken)
+    with caplog.at_level(logging.ERROR, logger="friday.ui_events"):
+        bus.publish(TrackChanged("Secret title", "Secret artist", True, 1.0, 2.0))
+    assert "TrackChanged" in caplog.text
+    assert "Secret" not in caplog.text

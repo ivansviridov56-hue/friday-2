@@ -19,6 +19,7 @@ from friday.ui_events import (
     IslandLookChanged,
     LevelChanged,
     LyricsFrameChanged,
+    TrackChanged,
     MessageAdded,
     SpeechChunkStarted,
     StateChanged,
@@ -107,10 +108,12 @@ class UiBridge:
                 LyricsFrameChanged,
                 LyricsModeChanged,
                 IslandExpandChanged,
+                TrackChanged,
             ),
         ):
             return None  # only the island uses these events
-        logger.warning("unknown UI event %r", event)
+        # the type only: an event may carry a title or other text that is never logged
+        logger.warning("unknown UI event %s", type(event).__name__)
         return None
 
     def _run(self, script: str) -> None:

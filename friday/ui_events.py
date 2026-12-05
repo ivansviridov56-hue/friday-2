@@ -335,4 +335,4 @@ class UiEventBus:
         try:
             listener(event)
         except Exception:
-            logger.exception("UI listener failed on %r", event)
+            logger.exception("UI listener failed on %s", type(event).__name__)

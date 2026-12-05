@@ -144,3 +144,31 @@ def test_island_glass_event_is_ignored_without_a_warning(caplog):
         bridge.on_event(IslandGlassChanged("mica"))
     assert scripts == []
     assert caplog.records == []
+
+
+def test_track_event_is_ignored_without_a_warning(caplog):
+    # Regression (44c-1): the window logged a warning with the title and the artist.
+    from friday.ui_events import TrackChanged
+
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    bridge.mark_ready()
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(TrackChanged("Secret title", "Secret artist", True, 1.0, 200.0))
+    assert scripts == []
+    assert caplog.records == []
+
+
+def test_an_unknown_event_is_logged_by_type_only(caplog):
+    from dataclasses import dataclass
+
+    @dataclass(frozen=True)
+    class Mystery:
+        text: str
+
+    bridge = UiBridge([].append)
+    bridge.mark_ready()
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(Mystery("private words"))
+    assert "Mystery" in caplog.text
+    assert "private words" not in caplog.text
