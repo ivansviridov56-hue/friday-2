@@ -18,6 +18,9 @@ class FakeNotifSource:
     def start(self) -> bool:
         return True
 
+    def retry_access(self) -> bool:
+        return True
+
     def read_all(self) -> list[tuple[WinNotification, bytes]] | None:
         return list(self.items)
 
@@ -167,3 +170,68 @@ def test_logo_cache_keeps_real_logo_and_ignores_empty_key() -> None:
     assert cache.lookup("") is None
     cache.clear()
     assert cache.lookup("app") is None
+
+
+class DeniedThenAllowedSource(FakeNotifSource):
+    def __init__(self, allow_after: int) -> None:
+        super().__init__([])
+        self.allow_after = allow_after
+        self.checks = 0
+
+    def start(self) -> bool:
+        return False
+
+    def retry_access(self) -> bool:
+        self.checks += 1
+        return self.checks >= self.allow_after
+
+
+def _wait_until(predicate, timeout: float = 3.0) -> bool:
+    import time
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return False
+
+
+def test_denied_access_is_rechecked_until_granted(tmp_path: Path) -> None:
+    source = DeniedThenAllowedSource(allow_after=3)
+    pub = NotifPublisher(
+        UiEventBus(), source, NotifIconCache(tmp_path), access_retry=0.01
+    )
+    pub.start()
+    try:
+        assert _wait_until(lambda: source.checks >= 3)
+        assert _wait_until(lambda: pub._initialized)  # polling began after access
+    finally:
+        pub.close()
+
+
+def test_access_recheck_is_skipped_while_notifications_are_off(tmp_path: Path) -> None:
+    source = DeniedThenAllowedSource(allow_after=1)
+    pub = NotifPublisher(
+        UiEventBus(), source, NotifIconCache(tmp_path), access_retry=0.01, enabled=False
+    )
+    pub.start()
+    try:
+        import time
+
+        time.sleep(0.15)
+        assert source.checks == 0
+        pub.set_enabled(True)
+        assert _wait_until(lambda: source.checks >= 1)
+    finally:
+        pub.close()
+
+
+def test_close_stops_the_access_wait_quickly(tmp_path: Path) -> None:
+    source = DeniedThenAllowedSource(allow_after=10**9)
+    pub = NotifPublisher(
+        UiEventBus(), source, NotifIconCache(tmp_path), access_retry=60.0
+    )
+    pub.start()
+    pub.close()
+    assert pub._thread is not None and not pub._thread.is_alive()

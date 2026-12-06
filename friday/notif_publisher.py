@@ -24,6 +24,7 @@ POLL_SECONDS = 0.5
 MAX_META_HISTORY = 128
 MAX_SEEN_IDS = 1024
 MAX_LOGO_TRIES = 5
+ACCESS_RETRY_SECONDS = 60.0
 
 
 class LogoCache:
@@ -59,6 +60,9 @@ class LogoCache:
 class NotifSource(Protocol):
     def start(self) -> bool:
         """Prepare notification access; False if denied or unavailable."""
+
+    def retry_access(self) -> bool:
+        """Quietly re-check access after start() said no (no prompt); True if now allowed."""
 
     def read_all(self) -> list[tuple[WinNotification, bytes]] | None:
         """Return current toast notifications with raw logo bytes, or None on error."""
@@ -138,6 +142,7 @@ class WinNotifSource:
     def __init__(self) -> None:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._listener: object | None = None
+        self._pending_listener: object | None = None
         self._logo_cache = LogoCache()
 
     def _run(self, coro):
@@ -156,12 +161,33 @@ class WinNotifSource:
             status = self._run(listener.request_access_async())
             if status != UserNotificationListenerAccessStatus.ALLOWED:
                 log.info("notifications: Windows access status is %s (disabled)", status)
+                self._pending_listener = listener
                 return False
             self._listener = listener
             return True
         except Exception:
             log.debug("notifications: winsdk listener unavailable", exc_info=True)
             return False
+
+    def retry_access(self) -> bool:
+        """Read the access status without asking Windows again (no prompt)."""
+        pending = self._pending_listener
+        if pending is None:
+            return False
+        try:
+            from winsdk.windows.ui.notifications.management import (
+                UserNotificationListenerAccessStatus,
+            )
+
+            status = pending.get_access_status()  # type: ignore[attr-defined]
+        except Exception:
+            log.debug("notifications: access re-check failed", exc_info=True)
+            return False
+        if status != UserNotificationListenerAccessStatus.ALLOWED:
+            return False
+        self._listener = pending
+        self._pending_listener = None
+        return True
 
     def read_all(self) -> list[tuple[WinNotification, bytes]] | None:
         if self._listener is None:
@@ -215,6 +241,7 @@ class NotifPublisher:
         icons: NotifIconCache,
         interval: float = POLL_SECONDS,
         *,
+        access_retry: float = ACCESS_RETRY_SECONDS,
         enabled: bool = True,
         opener: Callable[[str, str], bool] = open_notification_app,
     ) -> None:
@@ -222,6 +249,7 @@ class NotifPublisher:
         self._source = source
         self._icons = icons
         self._interval = interval
+        self._access_retry = access_retry
         self._enabled = enabled
         self._opener = opener
         self._initialized = False
@@ -352,8 +380,19 @@ class NotifPublisher:
         )
         self._thread.start()
 
+    def _wait_for_access(self) -> bool:
+        """Re-check access every minute while notifications are on; False if stopped."""
+        log.info("notifications: no Windows access yet, will re-check quietly")
+        while not self._stop.wait(self._access_retry):
+            with self._lock:
+                enabled = self._enabled
+            if enabled and self._source.retry_access():
+                log.info("notifications: Windows access granted")
+                return True
+        return False
+
     def _run(self) -> None:
-        if not self._source.start():
+        if not self._source.start() and not self._wait_for_access():
             return
         self.poll_once()
         while not self._stop.is_set():
