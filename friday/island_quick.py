@@ -98,8 +98,8 @@ from friday.island_player import (
     COVER_TOP,
     TEXT_FADE_IN,
     TEXT_FADE_OUT,
-    TEXT_LEFT,
-    TEXT_RIGHT,
+    TEXT_LEFT as COLUMN_LEFT,  # not the answer's TEXT_LEFT of island_model
+    TEXT_RIGHT as COLUMN_RIGHT,
     TIME_ALPHA,
     TIME_PX,
     TIME_Y,
@@ -503,11 +503,11 @@ class IslandBackend(QObject):
 
     @Property(int, constant=True)
     def textColumnLeft(self) -> int:  # noqa: N802
-        return TEXT_LEFT
+        return COLUMN_LEFT
 
     @Property(int, constant=True)
     def textColumnRight(self) -> int:  # noqa: N802
-        return TEXT_RIGHT
+        return COLUMN_RIGHT
 
     @Property("QVariantList", constant=True)  # type: ignore[arg-type]
     def playerLayout(self) -> list:  # noqa: N802
