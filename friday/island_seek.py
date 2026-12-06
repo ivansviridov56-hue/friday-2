@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import math
 
+from friday.island_logic import smoothstep, step_toward
 from friday.island_panel import PANEL_W
-from friday.island_player import BAR_Y, COVER_TOP, TEXT_LEFT, TEXT_RIGHT
+from friday.island_player import BAR_H, BAR_Y, COVER_TOP, TEXT_LEFT, TEXT_RIGHT
 from friday.island_track import TrackInfo
 
 BAR_LEFT = float(TEXT_LEFT)  # the bar spans the text column
@@ -19,9 +20,18 @@ BAR_RIGHT = float(PANEL_W - TEXT_RIGHT)
 BAR_TOP = float(COVER_TOP + BAR_Y)  # from the top of the fully open panel
 ZONE_PAD = 8.0  # px of the catching zone above and below the 3 px bar
 HOVER_BAR_H = 5.0  # px: the bar while the cursor is in the zone
+HOVER_SECONDS = 0.15  # the bar thickens and thins in this time
 HOLD_SECONDS = 1.5  # at most this long the chosen position is shown instead of Music's
 CONFIRM_TOLERANCE = 1.5  # s: Music's reading this close to the chosen place = confirmed
 _LINE_PREFIX = "panel seek "
+
+
+def bar_geometry(blend: float) -> tuple[float, float]:
+    """(shift of the top edge in px, height in px) of the bar for a hover blend 0..1.
+    The bar grows around its centre line, so it does not move."""
+    t = min(max(blend, 0.0), 1.0)
+    height = BAR_H + (HOVER_BAR_H - BAR_H) * t
+    return -(height - BAR_H) / 2.0, height
 
 
 def seekable(track: TrackInfo) -> bool:
@@ -98,10 +108,19 @@ class SeekClick:
         self._x: float | None = None  # where the cursor is in the zone, None outside it
         self._down = False
         self._armed = False
+        self._p = 0.0  # hover, 0..1
 
     @property
     def hover(self) -> bool:
         return self._x is not None
+
+    @property
+    def blend(self) -> float:
+        """0..1: how far the bar has thickened."""
+        return smoothstep(self._p)
+
+    def tick(self, dt: float) -> None:
+        self._p = step_toward(self._p, 1.0 if self.hover else 0.0, dt, HOVER_SECONDS)
 
     def point(self, x: float | None) -> None:
         """`x` is the cursor's place along the panel while it is in the zone, else None."""

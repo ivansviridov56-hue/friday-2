@@ -4,6 +4,7 @@ import math
 
 from friday.island_model import CAP_H, IslandModel
 from friday.island_panel import PANEL_W
+from friday.island_player import BAR_H
 from friday.island_process import IslandProcess
 from friday.island_seek import (
     BAR_LEFT,
@@ -11,9 +12,12 @@ from friday.island_seek import (
     BAR_TOP,
     CONFIRM_TOLERANCE,
     HOLD_SECONDS,
+    HOVER_BAR_H,
+    HOVER_SECONDS,
     ZONE_PAD,
     SeekClick,
     SeekHold,
+    bar_geometry,
     format_seek_line,
     in_zone,
     parse_seek_line,
@@ -197,3 +201,42 @@ def test_a_failing_seek_handler_does_not_stop_the_reader() -> None:
     island.set_seek_handler(handler)
     island._read(_Proc(format_seek_line(1.0), format_seek_line(2.0)))
     assert got == [1.0, 2.0]
+
+
+# ---- the hover look (44e-4d) ----
+
+def test_the_bar_keeps_its_centre_while_it_thickens() -> None:
+    assert bar_geometry(0.0) == (0.0, BAR_H)
+    shift, height = bar_geometry(1.0)
+    assert height == HOVER_BAR_H
+    assert shift + height / 2 == BAR_H / 2  # the same centre line
+    assert bar_geometry(5.0) == bar_geometry(1.0)  # clamped
+    assert bar_geometry(-1.0) == bar_geometry(0.0)
+
+
+def test_the_hover_blend_comes_and_goes_with_the_cursor() -> None:
+    click = SeekClick()
+    assert click.blend == 0.0
+    click.point(MID)
+    click.tick(HOVER_SECONDS / 2)
+    assert 0.0 < click.blend < 1.0
+    click.tick(HOVER_SECONDS)
+    assert click.blend == 1.0
+    click.point(None)
+    click.tick(HOVER_SECONDS * 2)
+    assert click.blend == 0.0
+
+
+def test_the_model_thickens_the_bar_on_hover_only_for_a_seekable_track() -> None:
+    model = _open_model(TrackInfo("Song", "Artist", True, 1.0, 200.0))
+    assert model.seek_bar == [0.0, float(BAR_H)]
+    _point(model, MID, BAR_TOP)
+    model.tick(0.02, 2.0)
+    for step in range(20):
+        model.tick(0.02, 2.0 + step * 0.02)
+    assert model.seek_bar[1] == HOVER_BAR_H
+    off = _open_model(TrackInfo("Song", "Artist", False, 1.0, 200.0, live=False))
+    _point(off, MID, BAR_TOP)
+    for step in range(20):
+        off.tick(0.02, 2.0 + step * 0.02)
+    assert off.seek_bar == [0.0, float(BAR_H)]

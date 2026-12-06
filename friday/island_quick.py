@@ -544,6 +544,11 @@ class IslandBackend(QObject):
         return self._model.button_icons
 
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def seekBar(self) -> list:  # noqa: N802
+        """Shift of the progress bar's top edge and its height (thicker on hover)."""
+        return self._model.seek_bar
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def buttonHover(self) -> list:  # noqa: N802
         return self._model.button_hover
 

@@ -61,7 +61,7 @@ from friday.island_expand import (
     mode_or_default,
 )
 from friday.island_buttons import BUTTONS, ButtonState, button_at, button_icons
-from friday.island_seek import SeekClick, in_zone, seek_position, seekable
+from friday.island_seek import SeekClick, bar_geometry, in_zone, seek_position, seekable
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_lyrics import IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
@@ -556,6 +556,11 @@ class IslandModel:
         return self._seek.hover
 
     @property
+    def seek_bar(self) -> list[float]:
+        """[shift of the bar's top edge, its height] in px: it thickens on hover."""
+        return list(bar_geometry(self._seek.blend))
+
+    @property
     def button_press(self) -> list[float]:
         return self._buttons.press_blends
 
@@ -812,6 +817,7 @@ class IslandModel:
         if not self._buttons_ready():
             self._buttons.point(None)
             self._seek.point(None)
+        self._seek.tick(dt)
         self._buttons.tick(
             dt,
             self._track.live,

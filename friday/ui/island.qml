@@ -228,17 +228,17 @@ Item {
             }
         }
         Rectangle {
-            y: playerText.layout[4]
+            y: playerText.layout[4] + backend.seekBar[0]
             width: parent.width
-            height: playerText.layout[5]
+            height: backend.seekBar[1]
             radius: height / 2
             visible: backend.trackProgress >= 0
             color: Qt.rgba(playerText.tc.r, playerText.tc.g, playerText.tc.b, playerText.layout[9])
         }
         Rectangle {
-            y: playerText.layout[4]
+            y: playerText.layout[4] + backend.seekBar[0]
             width: parent.width * Math.max(0, backend.trackProgress)
-            height: playerText.layout[5]
+            height: backend.seekBar[1]
             radius: height / 2
             visible: backend.trackProgress >= 0
             color: playerText.tc
