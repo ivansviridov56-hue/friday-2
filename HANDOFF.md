@@ -2,7 +2,7 @@
 
 1. Read CLAUDE.md, then PROGRESS.md (old stages are in PROGRESS_ARCHIVE.md). Get push access to the repo and work as in CLAUDE.md rule 10.
 2. Ask the user to run `pytest` and paste the result (expect 2500 passed on main).
-3. Continue from the "Next" section of PROGRESS.md.
+3. Continue from the "Next" section of PROGRESS.md. Unchosen ideas are in IDEAS.md (the user picked none on 2026-12-06).
 4. At the end of the session, update PROGRESS.md and this file.
 
 ## Current state
