@@ -218,6 +218,18 @@ class InputIndicatorTriggered:
     active: bool = True
 
 
+@dataclass(frozen=True)
+class WinNotificationArrived:
+    """One Windows toast notification for the island. Not remembered by the bus."""
+
+    notif_id: int
+    app_name: str
+    aumid: str
+    title: str
+    body: str
+    icon_path: str = ""
+
+
 UiEvent = (
     StateChanged
     | TrackChanged
@@ -243,6 +255,7 @@ UiEvent = (
     | LyricsModeChanged
     | IslandExpandChanged
     | InputIndicatorTriggered
+    | WinNotificationArrived
 )
 Listener = Callable[[UiEvent], None]
 

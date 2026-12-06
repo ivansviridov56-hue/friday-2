@@ -87,8 +87,8 @@ async def main() -> None:
         )
         return
 
-    seen_ids: set[int] = set()
     existing = list(await listener.get_notifications_async(NotificationKinds.TOAST))
+    seen_ids: set[int] = {int(getattr(raw, "id", 0)) for raw in existing}
     log.info("Existing toast notifications: %d", len(existing))
     for raw in existing[-5:]:
         parsed, logo_bytes = await _parse_user_notification(raw)
