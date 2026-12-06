@@ -64,7 +64,7 @@ from friday.island_buttons import BUTTONS, ButtonState, button_at, button_icons
 from friday.island_seek import SeekClick, bar_geometry, in_zone, seek_position, seekable
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_indicator import IslandIndicator
-from friday.island_lyrics import IslandLyrics
+from friday.island_lyrics import SHOW_SECONDS as LYRIC_SHOW_S, IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
 from friday.island_player import content_alpha
 from friday.island_track import NO_TRACK, TrackInfo, position_after
@@ -842,11 +842,16 @@ class IslandModel:
             and not self._answer_open()
             and not self._panel.wanted_open
         )
-        self._indicator.tick(dt, indicator_allowed)
+        close_s = (
+            LYRIC_SHOW_S
+            if (self._lyrics.has_text and not self._panel.wanted_open)
+            else None
+        )
+        self._indicator.tick(dt, indicator_allowed, close_seconds=close_s)
         lyrics_allowed = (
             self._state == "idle"
             and not self._answer_open()
-            and not self._indicator.active
+            and not self._indicator.wanted
         )
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)

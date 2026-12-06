@@ -57,6 +57,7 @@ def test_caps_colors_and_width() -> None:
     assert ind.accent_for("#3aa6d8") == CAPS_ON_COLOR
 
     ind.trigger(KIND_CAPS, "CAPS ВЫКЛ", False)
+    _step(ind, 0.35)
     assert ind.label == "CAPS ВЫКЛ"
     assert ind.accent_for("#3aa6d8") == CAPS_OFF_COLOR
     assert ind.accent_for("#3aa6d8") != CAPS_ON_COLOR
@@ -89,3 +90,24 @@ def test_wire_roundtrip_and_validation() -> None:
     assert parse_indicator_arg("caps 2 QQ==") is None
     assert parse_indicator_arg("caps 1 not-base64!") is None
     assert parse_indicator_arg("only two") is None
+
+
+def test_rapid_swap_crossfades_width_and_text_smoothly() -> None:
+    ind = IslandIndicator()
+    ind.trigger(KIND_CAPS, "CAPS ВКЛ", True)
+    _step(ind, 0.35)
+    w_before = ind.body_w(CAP_W)
+    assert w_before == CAPS_W
+
+    # Switch to language while Caps is still visible: should fade out first, not snap
+    ind.trigger(KIND_LANGUAGE, "EN", True)
+    ind.tick(0.02, True)
+    assert ind.kind == KIND_CAPS
+    assert ind.text_alpha < 1.0
+    assert ind.body_w(CAP_W) > LANGUAGE_W
+
+    _step(ind, 0.35)
+    assert ind.kind == KIND_LANGUAGE
+    assert ind.label == "EN"
+    assert ind.text_alpha == 1.0
+    assert abs(ind.body_w(CAP_W) - LANGUAGE_W) < 1.0

@@ -565,8 +565,9 @@ class IslandBackend(QObject):
         m = self._model
         left = (WINDOW_W - m.body_w) / 2
         x = WINDOW_W / 2 + (left + DOT_LEFT - WINDOW_W / 2) * m.expand
-        x += (left + LYRIC_ICON_X - x) * m.lyrics.blend
-        x += (left + INDICATOR_ICON_X - x) * m.indicator.blend
+        side_x = left + LYRIC_ICON_X + (INDICATOR_ICON_X - LYRIC_ICON_X) * m.indicator.blend
+        side_blend = min(1.0, m.lyrics.blend + m.indicator.blend)
+        x += (side_x - x) * side_blend
         return m.panel.center_x(x, WINDOW_W / 2)
 
     @Property(int, constant=True)
@@ -599,7 +600,8 @@ class IslandBackend(QObject):
 
     @Property(float, notify=changed)
     def indicatorAlpha(self) -> float:  # noqa: N802
-        return self._model.indicator.text_alpha
+        m = self._model
+        return m.indicator.text_alpha * (1.0 - min(1.0, m.lyrics.text_alpha * 2.0))
 
     @Property(str, notify=changed)
     def indicatorKind(self) -> str:  # noqa: N802

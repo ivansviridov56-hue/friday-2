@@ -163,3 +163,24 @@ def test_input_indicator_ignored_while_speaking() -> None:
     m.show_indicator("caps", "CAPS ВКЛ", True)
     run(m, 0.35)
     assert not m.indicator.active
+
+
+def test_indicator_returns_directly_to_lyrics_without_collapsing_to_idle() -> None:
+    m = make()
+    m.set_lyric_mode("one")
+    m.set_lyrics(0, "Длинная строка песни для проверки ширины", "")
+    run(m, 0.6)
+    lyrics_w = m.body_w
+    assert lyrics_w > 224.0
+
+    m.show_indicator("language", "EN", True)
+    run(m, 0.5)
+    assert m.indicator.text_alpha == pytest.approx(1.0)
+
+    # Step across the TTL boundary into lyrics restoration and verify width never drops to 150
+    min_seen_w = m.body_w
+    for _ in range(int(2.2 / 0.02)):
+        m.tick(0.02, m._now + 0.02)
+        min_seen_w = min(min_seen_w, m.body_w)
+    assert min_seen_w >= 200.0
+    assert m.lyrics.text_alpha == pytest.approx(1.0)

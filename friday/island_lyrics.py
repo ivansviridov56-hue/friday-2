@@ -58,6 +58,10 @@ class IslandLyrics:
         return self._want or self._p > 0.0
 
     @property
+    def has_text(self) -> bool:
+        return self._view.has_text
+
+    @property
     def content_h(self) -> float:
         return self._content_h
 

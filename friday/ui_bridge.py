@@ -33,6 +33,7 @@ from friday.ui_events import (
     EdgeSensitivityChanged,
     IslandTransparencyChanged,
     IslandViewChanged,
+    InputIndicatorTriggered,
     IslandGlassChanged,
     WallpaperChanging,
     UiEvent,
@@ -109,6 +110,7 @@ class UiBridge:
                 LyricsModeChanged,
                 IslandExpandChanged,
                 TrackChanged,
+                InputIndicatorTriggered,
             ),
         ):
             return None  # only the island uses these events

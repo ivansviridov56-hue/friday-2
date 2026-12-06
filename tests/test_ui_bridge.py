@@ -172,3 +172,15 @@ def test_an_unknown_event_is_logged_by_type_only(caplog):
         bridge.on_event(Mystery("private words"))
     assert "Mystery" in caplog.text
     assert "private words" not in caplog.text
+
+
+def test_input_indicator_event_is_ignored_without_a_warning(caplog):
+    from friday.ui_events import InputIndicatorTriggered
+
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    bridge.mark_ready()
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(InputIndicatorTriggered("language", "EN", True))
+    assert scripts == []
+    assert caplog.records == []
