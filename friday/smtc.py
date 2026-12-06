@@ -70,6 +70,16 @@ class SmtcSession:
         DataReader.from_buffer(buffer).read_bytes(data)  # type: ignore
         return bytes(data)
 
+    def can_seek(self) -> bool:
+        """Does the player say it accepts a new playback position?"""
+        controls = self._raw.get_playback_info().controls
+        return bool(controls.is_playback_position_enabled)
+
+    async def seek(self, seconds: float) -> bool:
+        """Ask the player to jump to `seconds`; True only says the request was sent."""
+        ticks = int(max(0.0, seconds) * 10_000_000)  # Windows counts in 100 ns
+        return bool(await self._raw.try_change_playback_position_async(ticks))
+
     async def play(self) -> bool:
         return bool(await self._raw.try_play_async())
 
