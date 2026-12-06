@@ -22,6 +22,38 @@ log = logging.getLogger(__name__)
 
 POLL_SECONDS = 0.5
 MAX_META_HISTORY = 128
+MAX_SEEN_IDS = 1024
+MAX_LOGO_TRIES = 5
+
+
+class LogoCache:
+    """Remembers app logos; an empty read is retried a few times, then given up."""
+
+    def __init__(self, max_tries: int = MAX_LOGO_TRIES) -> None:
+        self._max_tries = max_tries
+        self._logos: dict[str, bytes] = {}
+        self._misses: dict[str, int] = {}
+
+    def lookup(self, key: str) -> bytes | None:
+        """Cached bytes, b"" when we gave up, or None when a read should be tried."""
+        if key in self._logos:
+            return self._logos[key]
+        if self._misses.get(key, 0) >= self._max_tries:
+            return b""
+        return None
+
+    def store(self, key: str, data: bytes) -> None:
+        if not key:
+            return
+        if data:
+            self._logos[key] = data
+            self._misses.pop(key, None)
+        else:
+            self._misses[key] = self._misses.get(key, 0) + 1
+
+    def clear(self) -> None:
+        self._logos.clear()
+        self._misses.clear()
 
 
 class NotifSource(Protocol):
@@ -63,7 +95,7 @@ async def _read_logo_bytes(app_info: object) -> bytes:
 
 
 async def _parse_raw_notification(
-    item: object, logo_cache: dict[str, bytes]
+    item: object, logo_cache: LogoCache
 ) -> tuple[WinNotification | None, bytes]:
     from winsdk.windows.ui.notifications import KnownNotificationBindings
 
@@ -92,11 +124,11 @@ async def _parse_raw_notification(
     if parsed is None:
         return None, b""
     key = parsed.aumid or parsed.app_name
-    if key in logo_cache:
-        return parsed, logo_cache[key]
+    cached = logo_cache.lookup(key)
+    if cached is not None:
+        return parsed, cached
     logo = await _read_logo_bytes(app_info) if app_info is not None else b""
-    if key:
-        logo_cache[key] = logo
+    logo_cache.store(key, logo)
     return parsed, logo
 
 
@@ -106,7 +138,7 @@ class WinNotifSource:
     def __init__(self) -> None:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._listener: object | None = None
-        self._logo_cache: dict[str, bytes] = {}
+        self._logo_cache = LogoCache()
 
     def _run(self, coro):
         if self._loop is None:
@@ -194,6 +226,7 @@ class NotifPublisher:
         self._opener = opener
         self._initialized = False
         self._seen_ids: set[int] = set()
+        self._seen_order: deque[int] = deque()
         self._meta: dict[int, tuple[str, str]] = {}
         self._meta_order: list[int] = []
         self._pending_removes: deque[int] = deque()
@@ -238,12 +271,12 @@ class NotifPublisher:
             if not self._initialized:
                 self._initialized = True
                 for notif, _logo in items:
-                    self._seen_ids.add(notif.notif_id)
+                    self._mark_seen(notif.notif_id)
                 return
             for notif, logo in items:
                 if notif.notif_id in self._seen_ids:
                     continue
-                self._seen_ids.add(notif.notif_id)
+                self._mark_seen(notif.notif_id)
                 if not self._enabled:
                     continue
                 icon_key = notif.aumid or notif.app_name
@@ -259,8 +292,29 @@ class NotifPublisher:
                         icon_path=icon_path,
                     )
                 )
+            self._trim_seen({notif.notif_id for notif, _logo in items})
         for event in to_publish:
             self._bus.publish(event)
+
+    def _mark_seen(self, notif_id: int) -> None:
+        if notif_id in self._seen_ids:
+            return
+        self._seen_ids.add(notif_id)
+        self._seen_order.append(notif_id)
+
+    def _trim_seen(self, live: set[int]) -> None:
+        """Forget the oldest ids that are gone from Windows; ids still listed stay."""
+        excess = len(self._seen_order) - MAX_SEEN_IDS
+        if excess <= 0:
+            return
+        kept: deque[int] = deque()
+        for nid in self._seen_order:
+            if excess > 0 and nid not in live:
+                self._seen_ids.discard(nid)
+                excess -= 1
+            else:
+                kept.append(nid)
+        self._seen_order = kept
 
     def _remember_meta(self, notif_id: int, aumid: str, app_name: str) -> None:
         self._meta[notif_id] = (aumid, app_name)

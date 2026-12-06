@@ -116,3 +116,54 @@ def test_on_event_toggles_notifications_enabled(tmp_path: Path) -> None:
     source.items.append((_notif(3, title="Shown"), b""))
     pub.poll_once()
     assert len(seen) == 1 and isinstance(seen[0], WinNotificationArrived) and seen[0].notif_id == 3
+
+
+def test_seen_ids_trim_only_ids_gone_from_windows(tmp_path: Path) -> None:
+    from friday import notif_publisher
+
+    cap = notif_publisher.MAX_SEEN_IDS
+    bus = UiEventBus()
+    seen: list[object] = []
+    bus.subscribe(seen.append)
+    source = FakeNotifSource([])
+    pub = NotifPublisher(bus, source, NotifIconCache(tmp_path), opener=lambda _a, _n: True)
+    pub.poll_once()
+
+    # Everything is still listed by Windows: nothing may be forgotten (no replays).
+    total = cap + 50
+    source.items = [(_notif(i), b"") for i in range(1, total + 1)]
+    pub.poll_once()
+    pub.poll_once()
+    assert len(seen) == total
+    assert len(pub._seen_ids) == total
+
+    # Old ones disappear from Windows: the set shrinks back to the cap, newest stay.
+    source.items = [(_notif(i), b"") for i in range(total - 9, total + 1)]
+    pub.poll_once()
+    assert len(pub._seen_ids) == cap
+    assert total in pub._seen_ids and 1 not in pub._seen_ids
+    assert len(seen) == total  # no replay of the survivors
+
+
+def test_logo_cache_retries_empty_reads_then_gives_up() -> None:
+    from friday.notif_publisher import LogoCache
+
+    cache = LogoCache(max_tries=2)
+    assert cache.lookup("app") is None
+    cache.store("app", b"")
+    assert cache.lookup("app") is None  # one empty read is not final
+    cache.store("app", b"")
+    assert cache.lookup("app") == b""  # gave up, no more reads
+
+
+def test_logo_cache_keeps_real_logo_and_ignores_empty_key() -> None:
+    from friday.notif_publisher import LogoCache
+
+    cache = LogoCache(max_tries=2)
+    cache.store("app", b"")
+    cache.store("app", b"PNG")
+    assert cache.lookup("app") == b"PNG"
+    cache.store("", b"X")
+    assert cache.lookup("") is None
+    cache.clear()
+    assert cache.lookup("app") is None
