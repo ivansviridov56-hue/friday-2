@@ -184,3 +184,26 @@ def test_indicator_returns_directly_to_lyrics_without_collapsing_to_idle() -> No
         min_seen_w = min(min_seen_w, m.body_w)
     assert min_seen_w >= 200.0
     assert m.lyrics.text_alpha == pytest.approx(1.0)
+
+
+def test_notification_defers_for_two_seconds_after_speaking_and_catches_clicks() -> None:
+    from friday.island_notif import BUSY_COOLDOWN_S, CARD_H, CARD_W, NotifItem
+
+    m = make()
+    m.set_state("speaking")
+    m.show_notification(NotifItem(11, "Claude", "Ready", "Answer finished", ""))
+    run(m, 0.5)
+    assert not m.notif.active
+
+    m.set_state("idle")
+    run(m, BUSY_COOLDOWN_S - 0.1)
+    assert not m.notif.active
+
+    run(m, 0.45)
+    assert m.notif_shown
+    assert m.body_w == pytest.approx(CARD_W)
+    assert m.body_h == pytest.approx(CARD_H)
+    assert m.solid_at(100.0, 20.0, 100.0, 17.0)
+    m.set_notif_pointer(100.0, 20.0, 100.0, 17.0)
+    assert m.press_notif(True) is None
+    assert m.press_notif(False) == ("open", 11)

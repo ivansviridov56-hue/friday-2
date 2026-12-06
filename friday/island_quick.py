@@ -68,6 +68,13 @@ from friday.island_indicator import (
     INDICATOR_TEXT_RIGHT,
     parse_indicator_arg,
 )
+from friday.island_notif import (
+    STYLE_COMPACT,
+    NotifItem,
+    format_notif_action_line,
+    parse_notif_arg,
+)
+from friday.notif_icon import safe_notif_icon_path
 from friday.island_lyrics_wire import parse_lyric_line
 from friday.island_panel import panel_window_height
 from friday.island_shape import FLARE, edge_geometry
@@ -166,6 +173,7 @@ class IslandBackend(QObject):
         )
         self._noise_url = ""
         self._cover_url = ""
+        self._notif_folder = cache_folder(ROOT)
         self._swap = TrackSwap()
         self._applied = (self._swap.track, self._swap.received_at)
         self._track_texts = ("", "")
@@ -283,13 +291,16 @@ class IslandBackend(QObject):
     @Slot(float)
     def frame(self, dt: float) -> None:
         gaze = self._model.look == "eyes"
-        if self._origin is not None and (gaze or self._model.hover_enabled):
+        if self._origin is not None and (gaze or self._model.hover_enabled or self._model.notif_shown):
             pos = QCursor.pos()
             cx, cy = float(pos.x()), float(pos.y())
             ox, oy = self._origin
             self._model.set_pointer(cx, cy, ox, oy)
+            self._model.set_notif_pointer(cx, cy, ox, oy)
             if gaze:
                 self._model.set_cursor(cx, cy, ox, oy)
+        else:
+            self._model.set_notif_pointer(-1.0, -1.0, 0.0, 0.0)
         if self._origin is not None and self._model.keys_enabled:
             if self._clicks.update(buttons_down()) and self._model.key_panel_open:
                 pos = QCursor.pos()
@@ -309,7 +320,7 @@ class IslandBackend(QObject):
         if gate is None or self._origin is None:
             return
         solid = False
-        if self._model.panel_shown:
+        if self._model.panel_shown or self._model.notif_shown:
             pos = QCursor.pos()
             ox, oy = self._origin
             solid = self._model.solid_at(float(pos.x()), float(pos.y()), ox, oy)
@@ -330,6 +341,9 @@ class IslandBackend(QObject):
         seconds = self._model.press_seek(down)
         if seconds is not None:
             print(format_seek_line(seconds), flush=True)
+        notif_action = self._model.press_notif(down)
+        if notif_action is not None:
+            print(format_notif_action_line(*notif_action), flush=True)
 
     # ---- commands from stdin ----
     def set_state(self, state: str) -> None:
@@ -393,6 +407,20 @@ class IslandBackend(QObject):
 
     def show_indicator(self, kind: str, label: str, active: bool) -> None:
         self._model.show_indicator(kind, label, active)
+
+    def show_notification(self, item: NotifItem) -> None:
+        found = (
+            safe_notif_icon_path(item.icon_path, self._notif_folder)
+            if item.icon_path
+            else None
+        )
+        url = QUrl.fromLocalFile(str(found)).toString() if found else ""
+        self._model.show_notification(
+            NotifItem(item.notif_id, item.app_name, item.title, item.body, url)
+        )
+
+    def set_notif_style(self, style: str) -> None:
+        self._model.set_notif_style(style)
 
     def show_text(self, text: str) -> None:
         self._model.show_text(text)
@@ -566,7 +594,8 @@ class IslandBackend(QObject):
         left = (WINDOW_W - m.body_w) / 2
         x = WINDOW_W / 2 + (left + DOT_LEFT - WINDOW_W / 2) * m.expand
         side_x = left + LYRIC_ICON_X + (INDICATOR_ICON_X - LYRIC_ICON_X) * m.indicator.blend
-        side_blend = min(1.0, m.lyrics.blend + m.indicator.blend)
+        side_x += (left + m.notif.icon_x - side_x) * m.notif.blend
+        side_blend = min(1.0, m.lyrics.blend + m.indicator.blend + m.notif.blend)
         x += (side_x - x) * side_blend
         return m.panel.center_x(x, WINDOW_W / 2)
 
@@ -584,7 +613,8 @@ class IslandBackend(QObject):
 
     @Property(float, notify=changed)
     def lyricAlpha(self) -> float:  # noqa: N802
-        return self._model.lyrics.text_alpha
+        m = self._model
+        return m.lyrics.text_alpha * (1.0 - min(1.0, m.notif.content_alpha * 2.0))
 
     @Property(float, notify=changed)
     def lyricH(self) -> float:  # noqa: N802
@@ -614,6 +644,51 @@ class IslandBackend(QObject):
     @Property(str, notify=changed)
     def indicatorAccent(self) -> str:  # noqa: N802
         return self._model.indicator.accent_for(self._model.dot_color)
+
+    @Property(float, notify=changed)
+    def notifAlpha(self) -> float:  # noqa: N802
+        m = self._model
+        return m.notif.content_alpha * (1.0 - min(1.0, m.lyrics.text_alpha * 2.0))
+
+    @Property(bool, notify=changed)
+    def notifCompact(self) -> bool:  # noqa: N802
+        return self._model.notif.style == STYLE_COMPACT
+
+    @Property(int, notify=changed)
+    def notifQueueCount(self) -> int:  # noqa: N802
+        return self._model.notif.queue_count
+
+    @Property(bool, notify=changed)
+    def notifHover(self) -> bool:  # noqa: N802
+        return self._model.notif.hovering
+
+    @Property(bool, notify=changed)
+    def notifCloseHover(self) -> bool:  # noqa: N802
+        return self._model.notif.close_hover
+
+    @Property(bool, notify=changed)
+    def notifPressed(self) -> bool:  # noqa: N802
+        return self._model.notif.pressed
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def notifCurrent(self) -> list:  # noqa: N802
+        n = self._model.notif
+        item = n.current
+        if item is None:
+            return []
+        alpha = n.current_alpha * (1.0 - min(1.0, self._model.lyrics.text_alpha * 2.0))
+        badge = (item.app_name[:1] or "W").upper()
+        return [item.app_name, item.title, item.body, item.icon_path, n.current_y_offset, alpha, badge]
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def notifOutgoing(self) -> list:  # noqa: N802
+        n = self._model.notif
+        item = n.outgoing
+        if item is None:
+            return []
+        alpha = n.outgoing_alpha * (1.0 - min(1.0, self._model.lyrics.text_alpha * 2.0))
+        badge = (item.app_name[:1] or "W").upper()
+        return [item.app_name, item.title, item.body, item.icon_path, n.outgoing_y_offset, alpha, badge]
 
     @Property(str, notify=changed)
     def visibleText(self) -> str:  # noqa: N802
@@ -771,6 +846,8 @@ class _Commands(QObject):
     spectrum = Signal(object)
     lyric = Signal(int, str, str)
     indicator = Signal(str, str, bool)
+    notif = Signal(object)
+    notif_style = Signal(str)
     lyric_mode = Signal(str)
     track = Signal(object)
     cover = Signal(str, str)
@@ -870,6 +947,12 @@ def _read_stdin(commands: _Commands) -> None:
             ind = parse_indicator_arg(arg)
             if ind is not None:
                 commands.indicator.emit(*ind)
+        elif name == "notif" and arg:
+            item = parse_notif_arg(arg)
+            if item is not None:
+                commands.notif.emit(item)
+        elif name == "notifstyle" and arg:
+            commands.notif_style.emit(arg)
         elif name == "level" and arg:
             try:
                 level = float(arg)
@@ -979,6 +1062,8 @@ def main() -> None:
     commands.spectrum.connect(backend.set_spectrum)
     commands.lyric.connect(backend.set_lyrics)
     commands.indicator.connect(backend.show_indicator)
+    commands.notif.connect(backend.show_notification)
+    commands.notif_style.connect(backend.set_notif_style)
     commands.track.connect(backend.set_track)
     commands.cover.connect(backend.set_cover)
     commands.lyric_mode.connect(backend.set_lyric_mode)

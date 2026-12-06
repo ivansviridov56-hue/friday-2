@@ -529,4 +529,219 @@ Item {
             }
         }
     }
+    Item {
+        id: notifBox
+        readonly property color tc: backend.textColor
+        readonly property bool compact: backend.notifCompact
+        readonly property int iconSize: compact ? 28 : 32
+        x: (root.width - backend.bodyW) / 2
+        y: 0
+        width: backend.bodyW
+        height: backend.bodyH
+        clip: true
+        visible: backend.notifAlpha > 0
+        scale: backend.notifPressed ? 0.985 : 1.0
+        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutQuad } }
+
+        Repeater {
+            model: 2
+
+            Item {
+                id: slotItem
+                readonly property var entry: index === 0 ? backend.notifOutgoing : backend.notifCurrent
+                readonly property string appName: entry.length > 0 ? entry[0] : ""
+                readonly property string titleText: entry.length > 1 ? entry[1] : ""
+                readonly property string bodyText: entry.length > 2 ? entry[2] : ""
+                readonly property string iconUrl: entry.length > 3 ? entry[3] : ""
+                readonly property string badgeChar: entry.length > 6 ? entry[6] : "W"
+
+                width: notifBox.width
+                height: notifBox.height
+                y: entry.length > 4 ? entry[4] : 0
+                opacity: entry.length > 5 ? entry[5] : 0
+                visible: entry.length >= 7 && opacity > 0
+
+                Item {
+                    x: 50
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: notifBox.iconSize
+                    height: notifBox.iconSize
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 8
+                        visible: iconImg.status !== Image.Ready
+                        color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.14)
+                        border.width: 1
+                        border.color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.12)
+                        Text {
+                            anchors.centerIn: parent
+                            text: slotItem.badgeChar
+                            color: notifBox.tc
+                            font.pixelSize: notifBox.compact ? 12 : 14
+                            font.weight: Font.DemiBold
+                            font.family: backend.fontFamily
+                        }
+                    }
+
+                    Image {
+                        id: iconImg
+                        anchors.fill: parent
+                        source: slotItem.iconUrl
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                        cache: false
+                        visible: slotItem.iconUrl !== "" && status === Image.Ready
+                    }
+                }
+
+                Item {
+                    readonly property int colLeft: 50 + notifBox.iconSize + 10
+                    x: colLeft
+                    y: notifBox.compact ? 11 : 10
+                    width: Math.max(0, parent.width - colLeft - 18)
+                    height: Math.max(0, parent.height - y - 10)
+
+                    Item {
+                        visible: notifBox.compact
+                        anchors.fill: parent
+
+                        Row {
+                            width: parent.width
+                            spacing: 6
+                            Text {
+                                width: Math.max(
+                                    0,
+                                    parent.width - compactMeta.width - (compactMeta.visible ? 6 : 0)
+                                )
+                                text: slotItem.titleText !== ""
+                                    ? (slotItem.appName + " · " + slotItem.titleText)
+                                    : slotItem.appName
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                textFormat: Text.PlainText
+                                color: notifBox.tc
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                font.family: backend.fontFamily
+                            }
+                            Row {
+                                id: compactMeta
+                                spacing: 6
+                                visible: backend.notifQueueCount > 0 || backend.notifHover
+                                anchors.verticalCenter: parent.verticalCenter
+                                Text {
+                                    visible: backend.notifQueueCount > 0
+                                    text: "+" + backend.notifQueueCount
+                                    color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.6)
+                                    font.pixelSize: 10
+                                    font.family: backend.fontFamily
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    visible: backend.notifHover
+                                    text: "\u2715"
+                                    color: Qt.rgba(
+                                        notifBox.tc.r,
+                                        notifBox.tc.g,
+                                        notifBox.tc.b,
+                                        backend.notifCloseHover ? 0.95 : 0.55
+                                    )
+                                    font.pixelSize: 11
+                                    font.family: backend.fontFamily
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+
+                        Text {
+                            y: 19
+                            width: parent.width
+                            visible: slotItem.bodyText !== ""
+                            text: slotItem.bodyText
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            textFormat: Text.PlainText
+                            color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.78)
+                            font.pixelSize: 11.5
+                            font.family: backend.fontFamily
+                        }
+                    }
+
+                    Item {
+                        visible: !notifBox.compact
+                        anchors.fill: parent
+
+                        Item {
+                            width: parent.width
+                            height: 15
+                            Text {
+                                anchors.left: parent.left
+                                anchors.right: cardMeta.left
+                                anchors.rightMargin: 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: slotItem.appName
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                textFormat: Text.PlainText
+                                color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.62)
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                font.family: backend.fontFamily
+                            }
+                            Row {
+                                id: cardMeta
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 7
+                                Text {
+                                    visible: backend.notifQueueCount > 0
+                                    text: "ещё +" + backend.notifQueueCount
+                                    color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.58)
+                                    font.pixelSize: 10
+                                    font.family: backend.fontFamily
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    opacity: backend.notifHover ? (backend.notifCloseHover ? 0.95 : 0.55) : 0
+                                    text: "\u2715"
+                                    color: notifBox.tc
+                                    font.pixelSize: 11
+                                    font.family: backend.fontFamily
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+
+                        Text {
+                            y: 17
+                            width: parent.width
+                            text: slotItem.titleText
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            textFormat: Text.PlainText
+                            color: notifBox.tc
+                            font.pixelSize: 12.5
+                            font.weight: Font.DemiBold
+                            font.family: backend.fontFamily
+                        }
+
+                        Text {
+                            y: 36
+                            width: parent.width
+                            visible: slotItem.bodyText !== ""
+                            text: slotItem.bodyText
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            textFormat: Text.PlainText
+                            color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.78)
+                            font.pixelSize: 11.5
+                            font.family: backend.fontFamily
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

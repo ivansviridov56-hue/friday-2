@@ -34,6 +34,7 @@ from friday.ui_events import (
     IslandTransparencyChanged,
     IslandViewChanged,
     InputIndicatorTriggered,
+    WinNotificationArrived,
     IslandGlassChanged,
     WallpaperChanging,
     UiEvent,
@@ -111,6 +112,7 @@ class UiBridge:
                 IslandExpandChanged,
                 TrackChanged,
                 InputIndicatorTriggered,
+                WinNotificationArrived,
             ),
         ):
             return None  # only the island uses these events

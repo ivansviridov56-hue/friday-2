@@ -20,6 +20,12 @@ from friday.island_expand import (
     parse_hotkey_result,
 )
 from friday.island_indicator import format_indicator_arg
+from friday.island_notif import (
+    NotifItem,
+    format_notif_arg,
+    parse_notif_action_line,
+    style_or_default,
+)
 from friday.island_track import TrackInfo, format_track_arg
 from friday.transparency import parse_percent
 
@@ -61,6 +67,7 @@ class IslandProcess:
         self._lock = threading.Lock()
         self._on_button: Callable[[str], None] | None = None
         self._on_seek: Callable[[float], None] | None = None
+        self._on_notif: Callable[[str, int], None] | None = None
 
     @property
     def is_running(self) -> bool:
@@ -75,6 +82,10 @@ class IslandProcess:
         """Who gets a click on the progress bar (seconds). Runs on the reader thread and
         must return at once."""
         self._on_seek = handler
+
+    def set_notif_handler(self, handler: Callable[[str, int], None] | None) -> None:
+        """Who gets notification open/dismiss clicks. Runs on the reader thread."""
+        self._on_notif = handler
 
     def start(self) -> bool:
         """Start the island process. Returns False if it did not come up."""
@@ -238,6 +249,17 @@ class IslandProcess:
         arg = format_indicator_arg(kind, label, active)
         self._send(f"indicator {arg}\n")
 
+    def show_notification(
+        self, notif_id: int, app_name: str, title: str, body: str, icon_path: str = ""
+    ) -> None:
+        """Enqueue a Windows notification on the island (encoded, never logged)."""
+        arg = format_notif_arg(NotifItem(notif_id, app_name, title, body, icon_path))
+        self._send(f"notif {arg}\n")
+
+    def set_notif_style(self, style: str) -> None:
+        """Switch the notification card layout ('card' or 'compact')."""
+        self._send_word("notifstyle", style_or_default(style))
+
     def _send_percent(self, command: str, percent: object) -> None:
         value = parse_percent(percent)
         if value is not None:
@@ -292,6 +314,8 @@ class IslandProcess:
                     self._press(button)
                 elif (seconds := parse_seek_line(text)) is not None:
                     self._seek(seconds)
+                elif (notif_act := parse_notif_action_line(text)) is not None:
+                    self._notif_action(*notif_act)
                 else:
                     self._log_hotkey_result(text)
         except (OSError, ValueError):
@@ -316,6 +340,15 @@ class IslandProcess:
             handler(seconds)
         except Exception:  # the reader thread must survive
             log.exception("island: the seek handler failed")
+
+    def _notif_action(self, action: str, notif_id: int) -> None:
+        handler = self._on_notif
+        if handler is None:
+            return
+        try:
+            handler(action, notif_id)
+        except Exception:  # the reader thread must survive
+            log.exception("island: the notification handler failed")
 
     @staticmethod
     def _log_hotkey_result(line: str) -> None:

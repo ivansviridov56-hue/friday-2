@@ -25,6 +25,8 @@ from friday.wallpaper_watcher import WallpaperWatcher
 from friday.accent_publisher import AccentPublisher
 from friday.accent_source import RegistryAccentSource
 from friday.input_state import InputStatePublisher, Win32InputStateSource
+from friday.notif_icon import NotifIconCache
+from friday.notif_publisher import NotifPublisher, WinNotifSource
 from friday.settings_service import SettingsService
 from friday.settings_store import SettingsStore
 from friday.text_input import TextInput
@@ -281,6 +283,7 @@ def main() -> None:
     track_publisher = None
     player = None
     panel_cover = None
+    notif_publisher = None
     on_edge = None
     if island.start():
         island_bridge = IslandBridge(bus, island)
@@ -306,6 +309,11 @@ def main() -> None:
         )
         panel_cover.restore()
         bus.subscribe(panel_cover.on_event)
+        notif_publisher = NotifPublisher(
+            bus, WinNotifSource(), NotifIconCache(cache_folder(PROJECT_ROOT))
+        )
+        island.set_notif_handler(notif_publisher.handle_action)
+        notif_publisher.start()
         watcher = YandexAudioWatcher(island.set_spectrum)
         watcher.start()
         ym_audio = watcher
@@ -359,6 +367,8 @@ def main() -> None:
             player.close()
         if track_publisher is not None:
             track_publisher.close()
+        if notif_publisher is not None:
+            notif_publisher.close()
         if panel_cover is not None:
             bus.unsubscribe(panel_cover.on_event)
             panel_cover.close()

@@ -285,3 +285,18 @@ def test_show_indicator_writes_encoded_line() -> None:
         f"indicator language 1 {base64.b64encode(b'RU').decode('ascii')}\n",
         f"indicator caps 0 {'CAPS ВЫКЛ'.encode('utf-8') and base64.b64encode('CAPS ВЫКЛ'.encode('utf-8')).decode('ascii')}\n",
     ]
+
+
+def test_show_notification_style_and_stdout_action_callback() -> None:
+    proc = FakeProc(output="ready\nnotif open 45425\nnotif dismiss 10\n")
+    actions: list[tuple[str, int]] = []
+    island = make(proc)
+    island.set_notif_handler(lambda act, nid: actions.append((act, nid)))
+    island.start()
+    island.set_notif_style("compact")
+    island.show_notification(45425, "Unigram", "Title", "Body", "")
+    island.stop()
+
+    assert proc.stdin.lines[0] == "notifstyle compact\n"
+    assert proc.stdin.lines[1].startswith("notif 45425 ")
+    assert actions == [("open", 45425), ("dismiss", 10)]

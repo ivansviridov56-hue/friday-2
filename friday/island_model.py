@@ -64,6 +64,7 @@ from friday.island_buttons import BUTTONS, ButtonState, button_at, button_icons
 from friday.island_seek import SeekClick, bar_geometry, in_zone, seek_position, seekable
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_indicator import IslandIndicator
+from friday.island_notif import IslandNotif, NotifItem
 from friday.island_lyrics import SHOW_SECONDS as LYRIC_SHOW_S, IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
 from friday.island_player import content_alpha
@@ -152,6 +153,7 @@ class IslandModel:
         self._line_h = float(line_height)
         self._lyrics = IslandLyrics(lyric_measure or measure, line_height)
         self._indicator = IslandIndicator()
+        self._notif = IslandNotif()
         self._panel = IslandPanel()
         self._track = NO_TRACK
         self._track_at = 0.0
@@ -220,13 +222,15 @@ class IslandModel:
     @property
     def body_w(self) -> float:
         base = _lerp(CAP_W, self._open_w, self._expand)
-        return self._panel.body_w(self._indicator.body_w(self._lyrics.body_w(base)))
+        return self._panel.body_w(
+            self._notif.body_w(self._indicator.body_w(self._lyrics.body_w(base)))
+        )
 
     @property
     def body_h(self) -> float:
         open_h = max(CAP_H, self._open_lines_h + 2 * PAD_V)
         base = _lerp(CAP_H, open_h, self._expand)
-        return self._panel.body_h(self._lyrics.body_h(base))
+        return self._panel.body_h(self._notif.body_h(self._lyrics.body_h(base)))
 
     @property
     def lyrics(self) -> IslandLyrics:
@@ -235,6 +239,10 @@ class IslandModel:
     @property
     def indicator(self) -> IslandIndicator:
         return self._indicator
+
+    @property
+    def notif(self) -> IslandNotif:
+        return self._notif
 
     @property
     def panel(self) -> IslandPanel:
@@ -249,7 +257,7 @@ class IslandModel:
         """The eyes get smaller to make room for a lyric line or indicator; other looks do not."""
         if self._look != "eyes":
             return 1.0
-        return min(self._lyrics.icon_scale, self._indicator.icon_scale)
+        return min(self._lyrics.icon_scale, self._indicator.icon_scale, self._notif.icon_scale)
 
     @property
     def lines_h(self) -> float:
@@ -517,7 +525,7 @@ class IslandModel:
         origin_x: float,
         origin_y: float,
     ) -> None:
-        if self._panel.active:  # the eyes slide down with the panel (or stay on top)
+        if self._panel.active or self._notif.active:  # the eyes slide down with panel or notif
             origin_y += self.eye_y - CAP_H / 2
         self._gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
         self._eye_expr_cache = None
@@ -527,7 +535,8 @@ class IslandModel:
         """Vertical centre of the icon: the middle of the body, but in the top strip while
         the panel shows a player."""
         middle = self.body_h / 2
-        return middle + (CAP_H / 2 - middle) * self._panel.player_blend
+        y = self._notif.eye_y(middle)
+        return y + (CAP_H / 2 - y) * self._panel.player_blend
 
     @property
     def cover_alpha(self) -> float:
@@ -659,6 +668,9 @@ class IslandModel:
         centre of the collapsed island). Ignored unless hover is on."""
         if not self.hover_enabled:
             return
+        if self._notif.active:
+            self._pointer_inside = False
+            return
         self._pointer_inside = self._in_zone(cursor_x, cursor_y, origin_x, origin_y)
 
     def _in_zone(
@@ -678,16 +690,45 @@ class IslandModel:
         """The panel is open (or opening) and not giving way to an answer."""
         return self._panel.wanted_open and not self._answer_open()
 
+    @property
+    def notif_shown(self) -> bool:
+        return (
+            self._notif.clickable
+            and not self.panel_shown
+            and not self._answer_open()
+            and self._state == "idle"
+        )
+
+    def set_notif_pointer(
+        self, cursor_x: float, cursor_y: float, origin_x: float, origin_y: float
+    ) -> None:
+        if not self.notif_shown:
+            self._notif.point(None, None)
+            return
+        left = origin_x - self.body_w / 2.0
+        top = origin_y - CAP_H / 2.0
+        self._notif.point(cursor_x - left, cursor_y - top)
+
+    def press_notif(self, down: bool) -> tuple[str, int] | None:
+        if not self.notif_shown:
+            self._notif.press(False)
+            return None
+        return self._notif.press(down)
+
     def solid_at(
         self, cursor_x: float, cursor_y: float, origin_x: float, origin_y: float
     ) -> bool:
-        """Should the island window catch the mouse here? Only over the shown panel's body
-        (as big as it is drawn right now); everywhere else the mouse goes through."""
-        if not self.panel_shown or self._panel.blend <= 0.0:
-            return False
-        return pointer_in_zone(
-            cursor_x, cursor_y, origin_x, origin_y, CAP_H, self.body_w, self.body_h
-        )
+        """Should the island window catch the mouse here? Only over the shown panel or
+        active notification body; everywhere else the mouse goes through."""
+        if self.panel_shown and self._panel.blend > 0.0:
+            return pointer_in_zone(
+                cursor_x, cursor_y, origin_x, origin_y, CAP_H, self.body_w, self.body_h
+            )
+        if self.notif_shown and self._notif.blend > 0.0:
+            return pointer_in_zone(
+                cursor_x, cursor_y, origin_x, origin_y, CAP_H, self.body_w, self.body_h
+            )
+        return False
 
     @property
     def keys_enabled(self) -> bool:
@@ -716,6 +757,12 @@ class IslandModel:
 
     def show_indicator(self, kind: str, label: str, active: bool = True) -> None:
         self._indicator.trigger(kind, label, active)
+
+    def show_notification(self, item: NotifItem) -> None:
+        self._notif.push(item)
+
+    def set_notif_style(self, style: str) -> None:
+        self._notif.set_style(style)
 
     def set_edge(self, name: str) -> None:
         self._edge = edge_or_default(name)
@@ -841,6 +888,7 @@ class IslandModel:
             self._state == "idle"
             and not self._answer_open()
             and not self._panel.wanted_open
+            and not self._notif.wanted
         )
         close_s = (
             LYRIC_SHOW_S
@@ -848,10 +896,17 @@ class IslandModel:
             else None
         )
         self._indicator.tick(dt, indicator_allowed, close_seconds=close_s)
+        notif_busy = (
+            self._state != "idle" or self._answer_open() or self._panel.active
+        )
+        self._notif.tick(
+            dt, notif_busy, blocked=self._indicator.active, close_seconds=close_s
+        )
         lyrics_allowed = (
             self._state == "idle"
             and not self._answer_open()
             and not self._indicator.wanted
+            and not self._notif.wanted
         )
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)
@@ -902,10 +957,11 @@ class IslandModel:
             self._calm_eyes()
             and not self._lyrics.active
             and not self._indicator.active
+            and not self._notif.active
         )
 
     def _groove_active(self) -> bool:
-        return self._eye_music != "off" and self._calm_eyes()
+        return self._eye_music != "off" and self._calm_eyes() and not self._notif.active
 
     def _step_expand(self, dt: float) -> None:
         if self._expand_p == self._expand_target:

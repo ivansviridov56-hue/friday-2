@@ -13,6 +13,7 @@ from friday.ui_events import (
     EdgeSensitivityChanged,
     IslandTransparencyChanged,
     InputIndicatorTriggered,
+    WinNotificationArrived,
 )
 
 
@@ -36,6 +37,8 @@ class FakeIsland:
         self.glass_modes: list[str] = []
         self.veils = 0
         self.indicators: list[tuple[str, str, bool]] = []
+        self.notifications: list[tuple[int, str, str, str, str]] = []
+        self.notif_styles: list[str] = []
 
     def set_mic_level(self, level: float) -> None:
         self.mic_levels.append(level)
@@ -51,6 +54,14 @@ class FakeIsland:
 
     def show_indicator(self, kind: str, label: str, active: bool) -> None:
         self.indicators.append((kind, label, active))
+
+    def show_notification(
+        self, notif_id: int, app_name: str, title: str, body: str, icon_path: str = ""
+    ) -> None:
+        self.notifications.append((notif_id, app_name, title, body, icon_path))
+
+    def set_notif_style(self, style: str) -> None:
+        self.notif_styles.append(style)
 
     def set_eye_sensitivity(self, percent: int) -> None:
         self.eye_sensitivities.append(percent)
@@ -337,4 +348,16 @@ def test_input_indicator_is_forwarded_to_island() -> None:
         ("language", "EN", True),
         ("caps", "CAPS ВКЛ", True),
     ]
+    bridge.close()
+
+
+def test_win_notification_is_forwarded_to_island() -> None:
+    bus = UiEventBus()
+    island = FakeIsland()
+    bridge = IslandBridge(bus, island)
+    bridge.start()
+
+    bus.publish(WinNotificationArrived(7, "Unigram", "A!B", "Hi", "Msg", "/tmp/i.png"))
+
+    assert island.notifications == [(7, "Unigram", "Hi", "Msg", "/tmp/i.png")]
     bridge.close()

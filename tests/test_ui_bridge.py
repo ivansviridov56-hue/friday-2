@@ -184,3 +184,15 @@ def test_input_indicator_event_is_ignored_without_a_warning(caplog):
         bridge.on_event(InputIndicatorTriggered("language", "EN", True))
     assert scripts == []
     assert caplog.records == []
+
+
+def test_win_notification_event_is_ignored_without_a_warning(caplog):
+    from friday.ui_events import WinNotificationArrived
+
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    bridge.mark_ready()
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(WinNotificationArrived(1, "Unigram", "A!B", "Title", "Body", ""))
+    assert scripts == []
+    assert caplog.records == []
