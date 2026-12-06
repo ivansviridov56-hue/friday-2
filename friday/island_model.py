@@ -61,6 +61,7 @@ from friday.island_expand import (
     mode_or_default,
 )
 from friday.island_buttons import BUTTONS, ButtonState, button_at, button_icons
+from friday.island_seek import SeekClick, in_zone, seek_position, seekable
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_lyrics import IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
@@ -153,6 +154,7 @@ class IslandModel:
         self._track = NO_TRACK
         self._track_at = 0.0
         self._buttons = ButtonState()
+        self._seek = SeekClick()
         self._expand_mode = DEFAULT_MODE
         self._hover = HoverTracker()
         self._pointer_inside = False
@@ -527,17 +529,31 @@ class IslandModel:
         """Where the cursor is, for the player buttons (raw screen coordinates, `origin`
         as in set_pointer). Nothing is pointed at until the panel is fully open."""
         index = None
+        bar_x = None
         if self._buttons_ready():
-            index = button_at(
-                cursor_x - (origin_x - PANEL_W / 2), cursor_y - (origin_y - CAP_H / 2)
-            )
+            x = cursor_x - (origin_x - PANEL_W / 2)
+            y = cursor_y - (origin_y - CAP_H / 2)
+            index = button_at(x, y)
+            if seekable(self._track) and in_zone(x, y):
+                bar_x = x
         self._buttons.point(index)
+        self._seek.point(bar_x)
 
     def press_buttons(self, down: bool) -> str | None:
         """The left mouse button, once per frame, after point_buttons. Returns the name
         of a button that was just clicked."""
         index = self._buttons.press(down)
         return None if index is None else BUTTONS[index]
+
+    def press_seek(self, down: bool) -> float | None:
+        """The left mouse button, once per frame, after point_buttons. Returns the place
+        of the track (seconds) that was just clicked on the progress bar."""
+        x = self._seek.press(down)
+        return None if x is None else seek_position(x, self._track.duration)
+
+    @property
+    def seek_hover(self) -> bool:
+        return self._seek.hover
 
     @property
     def button_press(self) -> list[float]:
@@ -795,6 +811,7 @@ class IslandModel:
         self._panel.tick(dt, not self._answer_open(), self._track.present)
         if not self._buttons_ready():
             self._buttons.point(None)
+            self._seek.point(None)
         self._buttons.tick(
             dt,
             self._track.live,

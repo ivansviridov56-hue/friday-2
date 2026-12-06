@@ -2,6 +2,9 @@
 
 import math
 
+from friday.island_model import CAP_H, IslandModel
+from friday.island_panel import PANEL_W
+from friday.island_process import IslandProcess
 from friday.island_seek import (
     BAR_LEFT,
     BAR_RIGHT,
@@ -9,6 +12,7 @@ from friday.island_seek import (
     CONFIRM_TOLERANCE,
     HOLD_SECONDS,
     ZONE_PAD,
+    SeekClick,
     SeekHold,
     format_seek_line,
     in_zone,
@@ -101,3 +105,95 @@ def test_the_confirmation_has_a_tolerance_and_a_clear() -> None:
     hold.start(100.0, now=0.0)
     hold.clear()
     assert hold.position(5.0, 0.1, True) == 5.0
+
+
+# ---- the click itself, the model and the reader (44e-4b) ----
+
+
+ORIGIN = (960.0, CAP_H / 2)
+MID = (BAR_LEFT + BAR_RIGHT) / 2
+
+
+def test_a_seek_click_counts_on_release_inside_the_zone() -> None:
+    click = SeekClick()
+    click.point(MID)
+    assert click.hover
+    assert click.press(True) is None
+    assert click.press(True) is None
+    click.point(MID + 20)  # the cursor moved a little, still in the zone
+    assert click.press(False) == MID + 20
+    assert click.press(False) is None
+
+
+def test_leaving_the_zone_or_pressing_elsewhere_clicks_nothing() -> None:
+    click = SeekClick()
+    click.point(MID)
+    click.press(True)
+    click.point(None)
+    assert click.press(False) is None
+    click.point(None)
+    click.press(True)
+    click.point(MID)  # a press that started outside, released inside
+    assert click.press(False) is None
+    assert click.hover
+
+
+def _open_model(track: TrackInfo) -> IslandModel:
+    model = IslandModel(lambda text: (len(text) * 7.0, 16.0), 16.0, eye_seed=1)
+    model.set_track(track, 0.0)
+    model.set_panel(True)
+    for step in range(50):
+        model.tick(0.02, step * 0.02)
+    return model
+
+
+def _point(model: IslandModel, x: float, y: float) -> None:
+    model.point_buttons(ORIGIN[0] - PANEL_W / 2 + x, y, *ORIGIN)
+
+
+def test_the_open_panel_turns_a_click_on_the_bar_into_seconds() -> None:
+    model = _open_model(TrackInfo("Song", "Artist", True, 1.0, 200.0))
+    _point(model, MID, BAR_TOP)
+    assert model.seek_hover
+    assert model.press_seek(True) is None
+    assert model.press_seek(False) == 100.0
+
+
+def test_a_remembered_track_cannot_be_sought() -> None:
+    model = _open_model(TrackInfo("Song", "Artist", False, 1.0, 200.0, live=False))
+    _point(model, MID, BAR_TOP)
+    assert not model.seek_hover
+    model.press_seek(True)
+    assert model.press_seek(False) is None
+
+
+def test_a_track_of_unknown_length_cannot_be_sought() -> None:
+    model = _open_model(TrackInfo("Song", "Artist", True, 1.0, 0.0))
+    _point(model, MID, BAR_TOP)
+    assert not model.seek_hover
+
+
+class _Proc:
+    def __init__(self, *lines: str) -> None:
+        self.stdout = [line + "\n" for line in lines]
+
+
+def test_the_reader_hands_the_clicked_place_to_the_handler() -> None:
+    island = IslandProcess()
+    got: list[float] = []
+    island.set_seek_handler(got.append)
+    island._read(_Proc("ready", format_seek_line(87.9), "panel seek nan"))
+    assert got == [87.9]
+
+
+def test_a_failing_seek_handler_does_not_stop_the_reader() -> None:
+    island = IslandProcess()
+    got: list[float] = []
+
+    def handler(seconds: float) -> None:
+        got.append(seconds)
+        raise RuntimeError("boom")
+
+    island.set_seek_handler(handler)
+    island._read(_Proc(format_seek_line(1.0), format_seek_line(2.0)))
+    assert got == [1.0, 2.0]

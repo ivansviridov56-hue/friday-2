@@ -110,6 +110,7 @@ from friday.island_track import TrackInfo, parse_track_arg
 from friday.track_swap import MAX_TAG_CHARS, TrackSwap
 from friday.panel_cover import cache_folder, safe_cover_path
 from friday.island_mouse import ClickWatcher, buttons_down, left_down
+from friday.island_seek import format_seek_line
 from friday.music_spectrum import SpectrumFrame
 from friday.transparency import parse_percent
 from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
@@ -317,9 +318,13 @@ class IslandBackend(QObject):
             ox, oy = self._origin
             self._model.point_buttons(float(pos.x()), float(pos.y()), ox, oy)
         # asked every frame, so a button already held is never taken for a new press
-        name = self._model.press_buttons(left_down())
+        down = left_down()
+        name = self._model.press_buttons(down)
         if name is not None:
             print(format_button_line(name), flush=True)
+        seconds = self._model.press_seek(down)
+        if seconds is not None:
+            print(format_seek_line(seconds), flush=True)
 
     # ---- commands from stdin ----
     def set_state(self, state: str) -> None:

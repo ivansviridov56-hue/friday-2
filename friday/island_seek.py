@@ -88,3 +88,34 @@ class SeekHold:
             self._target = None
             return reading
         return expected
+
+
+class SeekClick:
+    """Hover and click on the bar. A click counts on release, if the cursor is still in
+    the zone and the press started there; like the buttons (island_buttons.ButtonState)."""
+
+    def __init__(self) -> None:
+        self._x: float | None = None  # where the cursor is in the zone, None outside it
+        self._down = False
+        self._armed = False
+
+    @property
+    def hover(self) -> bool:
+        return self._x is not None
+
+    def point(self, x: float | None) -> None:
+        """`x` is the cursor's place along the panel while it is in the zone, else None."""
+        self._x = x
+
+    def press(self, down: bool) -> float | None:
+        """Call with the state of the left mouse button after `point`. Returns the x of
+        the click when it was just made, else None."""
+        clicked = None
+        if down and not self._down:
+            self._armed = self._x is not None
+        elif not down and self._down:
+            if self._armed:
+                clicked = self._x
+            self._armed = False
+        self._down = down
+        return clicked
