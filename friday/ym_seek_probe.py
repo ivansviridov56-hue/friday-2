@@ -13,7 +13,13 @@ import logging
 import time
 
 from friday.music import YM_APP_IDS
-from friday.seek_check import SETTLE_SECONDS, SeekResult, judge, seek_target
+from friday.seek_check import (
+    POLL_SECONDS,
+    POLL_STEP,
+    SeekResult,
+    judge_samples,
+    seek_target,
+)
 from friday.smtc import SmtcSession, list_sessions
 from friday.track_position import current_position
 
@@ -46,10 +52,18 @@ async def main() -> SeekResult:
         return SeekResult.UNKNOWN
     log.info("asking for %.1f s ...", target)
     sent = await session.seek(target)
-    await asyncio.sleep(SETTLE_SECONDS)
-    after, _duration, playing = _position(session)
-    result = judge(target, after, sent, playing)
-    log.info("the request went through: %s, position now %.1f s", sent, after)
+    started = time.monotonic()
+    samples: list[tuple[float, float]] = []
+    while time.monotonic() - started < POLL_SECONDS:
+        await asyncio.sleep(POLL_STEP)
+        after, _duration, playing = _position(session)
+        samples.append((time.monotonic() - started, after))
+    for elapsed, after in samples[:: int(1 / POLL_STEP)]:
+        log.info("  %.2f s after the request: position %.1f s", elapsed, after)
+    result, delay = judge_samples(target, samples, sent, playing)
+    log.info("the request went through: %s", sent)
+    if delay is not None:
+        log.info("the new position showed up %.2f s after the request", delay)
     log.info("RESULT: %s (did the music jump too? tell Claude)", result.value)
     return result
 
