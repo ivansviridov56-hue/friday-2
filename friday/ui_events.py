@@ -209,6 +209,15 @@ class IslandExpandChanged:
     hotkey: str
 
 
+@dataclass(frozen=True)
+class InputIndicatorTriggered:
+    """Transient keyboard layout or Caps Lock indicator for the island. Not remembered by the bus."""
+
+    kind: str
+    label: str
+    active: bool = True
+
+
 UiEvent = (
     StateChanged
     | TrackChanged
@@ -233,6 +242,7 @@ UiEvent = (
     | LyricsFrameChanged
     | LyricsModeChanged
     | IslandExpandChanged
+    | InputIndicatorTriggered
 )
 Listener = Callable[[UiEvent], None]
 
