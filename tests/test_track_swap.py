@@ -126,7 +126,7 @@ def test_a_new_track_makes_the_cover_publisher_look_often() -> None:
     assert publisher.next_delay() == 2.0
 
 
-def test_a_lagging_cover_is_read_again_and_never_replaced_by_nothing() -> None:
+def test_a_lagging_cover_is_read_again_until_the_new_one_is_there() -> None:
     _bus, publisher, source, _clock, events = make_publisher()
     publisher.poll_once()
     source.track = ("New", "Artist")  # the old picture is still there
@@ -136,6 +136,49 @@ def test_a_lagging_cover_is_read_again_and_never_replaced_by_nothing() -> None:
     publisher.poll_once()
     source.data = PNG2
     publisher.poll_once()
-    assert len(events) == 3
-    assert events[1].image == events[0].image != events[2].image
-    assert events[2].track == ("New", "Artist")
+    assert len(events) == 2  # the old picture and the missing one are held back
+    assert events[1].image != events[0].image
+    assert events[1].track == ("New", "Artist")
+
+
+def test_a_new_track_with_the_old_or_no_cover_is_held_back_a_second() -> None:
+    from friday.cover_publisher import HOLD_SECONDS
+
+    for stale in (PNG, None):
+        _bus, publisher, source, clock, events = make_publisher()
+        publisher.poll_once()
+        source.track, source.data = ("New", "Artist"), stale
+        publisher.poll_once()
+        assert len(events) == 1  # nothing yet: this may still be the old picture
+        clock[0] += HOLD_SECONDS / 2
+        source.data = PNG2  # the real cover shows up
+        publisher.poll_once()
+        assert [e.track for e in events] == [("Old", "Artist"), ("New", "Artist")]
+        assert events[1].image != events[0].image
+
+
+def test_after_the_hold_a_shared_cover_is_shown_anyway() -> None:
+    from friday.cover_publisher import HOLD_SECONDS
+
+    _bus, publisher, source, clock, events = make_publisher()
+    publisher.poll_once()
+    source.track = ("Next", "Artist")  # same album, same picture
+    publisher.poll_once()
+    clock[0] += HOLD_SECONDS + 0.1
+    publisher.poll_once()
+    assert events[-1].track == ("Next", "Artist")
+    assert events[-1].image == events[0].image
+
+
+def test_fast_switching_restarts_the_hold_for_the_last_track() -> None:
+    from friday.cover_publisher import HOLD_SECONDS
+
+    _bus, publisher, source, clock, events = make_publisher()
+    publisher.poll_once()
+    for name in ("B", "C"):
+        source.track = (name, "Artist")
+        publisher.poll_once()
+        clock[0] += HOLD_SECONDS * 0.8
+    source.data = PNG2
+    publisher.poll_once()
+    assert [e.track for e in events] == [("Old", "Artist"), ("C", "Artist")]

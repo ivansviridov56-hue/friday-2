@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 POLL_SECONDS = 2.0
 FAST_SECONDS = 0.2  # the pause between polls right after a track change ...
 FAST_FOR = 2.0  # ... for this long; the cover is also re-read then, it may lag behind
+HOLD_SECONDS = 1.0  # a new track whose cover is missing or the old one waits this long
 
 
 class CoverSource(Protocol):
@@ -46,6 +47,8 @@ class CoverPublisher:
         self._wake = threading.Event()
         self._last_key: tuple[str, str] | None = None
         self._last_url: str | None = None
+        self._hold_key: tuple[str, str] | None = None
+        self._hold_since = 0.0
         self._failing = False
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -85,8 +88,25 @@ class CoverPublisher:
         url = to_data_url(self._source.cover()) if key is not None else None
         if same and (url == self._last_url or url is None):
             return
+        if not same and self._holding(key, url):
+            return
+        self._hold_key = None
         self._last_key, self._last_url = key, url
         self._bus.publish(CoverChanged(url, idle=key is None, track=key))
+
+    def _holding(self, key: tuple[str, str] | None, url: str | None) -> bool:
+        """Music reports a new title a moment before its picture: a missing or unchanged
+        cover of a new track is held back for HOLD_SECONDS, then shown anyway (tracks of
+        one album do share a cover)."""
+        if key is None or self._last_key is None:
+            return False
+        if url is not None and url != self._last_url:
+            return False
+        now = self._clock()
+        if self._hold_key != key:
+            self._hold_key, self._hold_since = key, now
+            self._fast_until = max(self._fast_until, now + FAST_FOR)
+        return now - self._hold_since < HOLD_SECONDS
 
     def start(self) -> None:
         self._thread = threading.Thread(
