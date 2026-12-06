@@ -202,6 +202,7 @@ window.fridayUi = {
     const label = document.getElementById("transparency-value");
     if (slider) {
       slider.value = String(value);
+      slider.style.setProperty("--p", value + "%");
     }
     if (label) {
       label.textContent = value + "%";
@@ -417,12 +418,21 @@ let settingsData = null;
 
 function renderOptions(boxId, names, labels, current, apiMethod, key) {
   const box = document.getElementById(boxId);
+  if (!box) {
+    return;
+  }
   box.replaceChildren();
   for (const name of names) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "option" + (name === current ? " on" : "");
-    button.textContent = labels[name] || name;
+    if (boxId === "opt-theme") {
+      const swatch = document.createElement("span");
+      swatch.className = "theme-swatch theme-" + name;
+      swatch.setAttribute("aria-hidden", "true");
+      button.appendChild(swatch);
+    }
+    button.appendChild(document.createTextNode(labels[name] || name));
     button.addEventListener("click", async () => {
       const api = window.pywebview && window.pywebview.api;
       if (!api || !api[apiMethod]) {
@@ -439,6 +449,40 @@ function renderOptions(boxId, names, labels, current, apiMethod, key) {
     });
     box.appendChild(button);
   }
+}
+
+function renderSwitch(boxId, current, apiMethod, key) {
+  const box = document.getElementById(boxId);
+  if (!box) {
+    return;
+  }
+  box.replaceChildren();
+  const isOn = current === "on";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "switch" + (isOn ? " on" : "");
+  button.setAttribute("role", "switch");
+  button.setAttribute("aria-checked", String(isOn));
+  button.setAttribute("aria-label", ISLAND_TOGGLE_LABELS[current] || current || "");
+  const thumb = document.createElement("span");
+  thumb.className = "switch-thumb";
+  button.appendChild(thumb);
+  button.addEventListener("click", async () => {
+    const next = settingsData && settingsData.current[key] === "on" ? "off" : "on";
+    const api = window.pywebview && window.pywebview.api;
+    if (!api || !api[apiMethod]) {
+      return;
+    }
+    try {
+      if (await api[apiMethod](next)) {
+        settingsData.current[key] = next;
+        renderSettings();
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  });
+  box.appendChild(button);
 }
 
 function clampPercent(raw, fallback = 50) {
@@ -458,6 +502,7 @@ function updateSensitivityControl(sliderId, labelId, rawValue) {
   const label = document.getElementById(labelId);
   if (slider) {
     slider.value = String(value);
+    slider.style.setProperty("--p", value + "%");
   }
   if (label) {
     label.textContent = value + "%";
@@ -529,9 +574,8 @@ function renderSettings() {
   const expandMode = settingsData.current.island_expand;
   hotkeyRow.hidden = expandMode !== "keys" && expandMode !== "both";
   renderHotkeyField();
-  renderOptions("opt-island-notifications", settingsData.island_toggle_choices || [],
-                ISLAND_TOGGLE_LABELS, settingsData.current.island_notifications,
-                "set_island_notifications", "island_notifications");
+  renderSwitch("opt-island-notifications", settingsData.current.island_notifications,
+               "set_island_notifications", "island_notifications");
   const notifRows = document.getElementById("island-notif-rows");
   if (notifRows) {
     notifRows.hidden = settingsData.current.island_notifications !== "on";
@@ -539,12 +583,10 @@ function renderSettings() {
   renderOptions("opt-island-notif-style", settingsData.island_notif_styles || [],
                 ISLAND_NOTIF_STYLE_LABELS, settingsData.current.island_notif_style,
                 "set_island_notif_style", "island_notif_style");
-  renderOptions("opt-island-language", settingsData.island_toggle_choices || [],
-                ISLAND_TOGGLE_LABELS, settingsData.current.island_language,
-                "set_island_language", "island_language");
-  renderOptions("opt-island-caps", settingsData.island_toggle_choices || [],
-                ISLAND_TOGGLE_LABELS, settingsData.current.island_caps,
-                "set_island_caps", "island_caps");
+  renderSwitch("opt-island-language", settingsData.current.island_language,
+               "set_island_language", "island_language");
+  renderSwitch("opt-island-caps", settingsData.current.island_caps,
+               "set_island_caps", "island_caps");
   const islandPercents = settingsData.island_percents || {};
   const islandPercent = islandPercents[settingsData.current.theme];
   updateSensitivityControl(
@@ -675,6 +717,8 @@ hotkeyField.addEventListener("blur", () => {
   }
 });
 
+const settingsBackdrop = document.getElementById("settings-backdrop");
+
 async function openSettings() {
   const api = window.pywebview && window.pywebview.api;
   if (api && api.get_settings) {
@@ -685,13 +729,25 @@ async function openSettings() {
       console.error(error);
     }
   }
+  if (settingsBackdrop) {
+    settingsBackdrop.classList.remove("closed");
+    settingsBackdrop.setAttribute("aria-hidden", "false");
+  }
   settingsPanel.classList.remove("closed");
   settingsPanel.setAttribute("aria-hidden", "false");
 }
 
 function closeSettings() {
+  if (settingsBackdrop) {
+    settingsBackdrop.classList.add("closed");
+    settingsBackdrop.setAttribute("aria-hidden", "true");
+  }
   settingsPanel.classList.add("closed");
   settingsPanel.setAttribute("aria-hidden", "true");
+}
+
+if (settingsBackdrop) {
+  settingsBackdrop.addEventListener("click", closeSettings);
 }
 
 settingsButton.addEventListener("click", () => {
@@ -759,6 +815,7 @@ function bindSensitivitySlider(sliderId, labelId, key, apiMethod) {
 
   slider.addEventListener("input", () => {
     const value = clampPercent(slider.value, 50);
+    slider.style.setProperty("--p", value + "%");
     if (label) {
       label.textContent = value + "%";
     }
@@ -771,6 +828,7 @@ function bindSensitivitySlider(sliderId, labelId, key, apiMethod) {
 
   slider.addEventListener("change", () => {
     const value = clampPercent(slider.value, 50);
+    slider.style.setProperty("--p", value + "%");
     if (label) {
       label.textContent = value + "%";
     }
@@ -807,6 +865,25 @@ if (islandSlider) {
     if (settingsData && settingsData.island_percents) {
       settingsData.island_percents[settingsData.current.theme] =
         clampPercent(islandSlider.value, 0);
+    }
+  });
+}
+const settingsBody = document.getElementById("settings-body");
+for (const tab of document.querySelectorAll(".nav-tab")) {
+  tab.addEventListener("click", () => {
+    const target = tab.dataset.tab;
+    for (const btn of document.querySelectorAll(".nav-tab")) {
+      const active = btn === tab;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    }
+    for (const pane of document.querySelectorAll(".tab-pane")) {
+      const active = pane.dataset.pane === target;
+      pane.classList.toggle("active", active);
+      pane.hidden = !active;
+    }
+    if (settingsBody) {
+      settingsBody.scrollTop = 0;
     }
   });
 }

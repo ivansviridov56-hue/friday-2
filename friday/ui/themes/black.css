@@ -29,3 +29,4 @@
 :root[data-theme="black"] body.state-thinking  { --c1: #a283ff; --c2: #40307d; --c3: #130e25; }
 :root[data-theme="black"] body.state-speaking  { --c1: #3de0b4; --c2: #145c4a; --c3: #09211b; }
 :root[data-theme="black"] body.state-error     { --c1: #ff5a32; --c2: #6e2110; --c3: #1f0d08; }
+:root[data-theme="black"] #settings { --switch-knob: #121212; }

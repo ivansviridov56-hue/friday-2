@@ -39,94 +39,156 @@
       <img id="music-cover" alt="">
     </div>
   </div>
+  <div id="settings-backdrop" class="closed" aria-hidden="true"></div>
   <aside id="settings" class="closed" aria-hidden="true">
     <div class="settings-head">
-      <h2>Настройки</h2>
+      <div class="settings-title-wrap">
+        <h2>Настройки</h2>
+        <span class="settings-subtitle">Оформление окна и поведение острова</span>
+      </div>
       <button id="settings-close" type="button" aria-label="Закрыть">&#10005;</button>
     </div>
-    <div id="settings-body">
-    <section>
-      <h3>Тема</h3>
-      <div class="options" id="opt-theme"></div>
-    </section>
-    <section>
-      <h3>Вид кругов</h3>
-      <div class="options" id="opt-circles"></div>
-    </section>
-    <section>
-      <h3>Значок острова</h3>
-      <div class="options" id="opt-island"></div>
-    </section>
-    <section>
-      <h3>Музыка на острове</h3>
-      <div class="options" id="opt-island-edge"></div>
-    </section>
-    <section id="sec-edge-sensitivity" hidden>
-      <h3>Чувствительность кромки: <span id="edge-sensitivity-value">50%</span></h3>
-      <input type="range" id="edge-sensitivity" min="0" max="100" step="1" value="50">
-    </section>
-    <section>
-      <h3>Глаза под музыку</h3>
-      <div class="options" id="opt-eye-music"></div>
-    </section>
-    <section id="sec-eye-bass" hidden>
-      <h3>Эффект баса</h3>
-      <div class="options" id="opt-eye-bass"></div>
-    </section>
-    <section id="sec-eye-sensitivity" hidden>
-      <h3>Чувствительность танца: <span id="eye-sensitivity-value">50%</span></h3>
-      <input type="range" id="eye-sensitivity" min="0" max="100" step="1" value="50">
-    </section>
-    <section>
-      <h3>Текст песни</h3>
-      <div class="options" id="opt-lyrics"></div>
-    </section>
-    <section>
-      <h3>Раскрытие острова</h3>
-      <div class="options" id="opt-island-expand"></div>
-      <div id="island-hotkey-row" hidden>
-        <h3>Комбинация клавиш</h3>
-        <button type="button" id="hotkey-field" class="option hotkey-field">Не задана</button>
+    <div class="settings-shell">
+      <nav class="settings-nav" aria-label="Категории настроек">
+        <button type="button" class="nav-tab active" data-tab="appearance" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg>
+          <span>Внешний вид</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="island" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="10" rx="5"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg>
+          <span>Остров</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="music" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+          <span>Музыка и текст</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="notifications" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Уведомления</span>
+        </button>
+      </nav>
+      <div id="settings-body">
+        <div class="tab-pane active" data-pane="appearance">
+          <section class="setting-card">
+            <div class="section-head"><h3>Тема</h3></div>
+            <div class="options opt-grid-2" id="opt-theme"></div>
+          </section>
+          <section class="setting-card">
+            <div class="section-head"><h3>Вид кругов</h3></div>
+            <div class="options opt-grid-2" id="opt-circles"></div>
+          </section>
+          <section class="setting-card">
+            <div class="slider-head">
+              <h3>Прозрачность окна</h3>
+              <span class="value-badge" id="transparency-value">0%</span>
+            </div>
+            <input type="range" id="transparency" min="0" max="100" step="1" value="0">
+          </section>
+        </div>
+
+        <div class="tab-pane" data-pane="island" hidden>
+          <section class="setting-card">
+            <div class="section-head"><h3>Значок острова</h3></div>
+            <div class="options opt-grid-2" id="opt-island"></div>
+          </section>
+          <section class="setting-card">
+            <div class="section-head"><h3>Вид острова</h3></div>
+            <div class="options opt-segmented" id="opt-island-view"></div>
+            <div id="island-matte-rows" hidden class="sub-rows">
+              <h3>Край матового</h3>
+              <div class="options opt-segmented" id="opt-island-edge-look"></div>
+              <h3>Шум</h3>
+              <div class="options opt-segmented" id="opt-island-noise"></div>
+            </div>
+            <div id="island-glass-rows" hidden class="sub-rows">
+              <h3>Режим стекла</h3>
+              <div class="options opt-segmented" id="opt-island-glass"></div>
+            </div>
+          </section>
+          <section class="setting-card">
+            <div class="slider-head">
+              <h3>Прозрачность острова</h3>
+              <span class="value-badge" id="island-transparency-value">0%</span>
+            </div>
+            <input type="range" id="island-transparency" min="0" max="100" step="1" value="0">
+          </section>
+          <section class="setting-card">
+            <div class="section-head"><h3>Раскрытие острова</h3></div>
+            <div class="options opt-grid-2" id="opt-island-expand"></div>
+            <div id="island-hotkey-row" hidden class="sub-rows">
+              <h3>Комбинация клавиш</h3>
+              <button type="button" id="hotkey-field" class="option hotkey-field">Не задана</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="tab-pane" data-pane="music" hidden>
+          <section class="setting-card">
+            <div class="section-head"><h3>Музыка на острове</h3></div>
+            <div class="options" id="opt-island-edge"></div>
+          </section>
+          <section class="setting-card" id="sec-edge-sensitivity" hidden>
+            <div class="slider-head">
+              <h3>Чувствительность кромки</h3>
+              <span class="value-badge" id="edge-sensitivity-value">50%</span>
+            </div>
+            <input type="range" id="edge-sensitivity" min="0" max="100" step="1" value="50">
+          </section>
+          <section class="setting-card">
+            <div class="section-head"><h3>Глаза под музыку</h3></div>
+            <div class="options" id="opt-eye-music"></div>
+          </section>
+          <section class="setting-card" id="sec-eye-bass" hidden>
+            <div class="section-head"><h3>Эффект баса</h3></div>
+            <div class="options" id="opt-eye-bass"></div>
+          </section>
+          <section class="setting-card" id="sec-eye-sensitivity" hidden>
+            <div class="slider-head">
+              <h3>Чувствительность танца</h3>
+              <span class="value-badge" id="eye-sensitivity-value">50%</span>
+            </div>
+            <input type="range" id="eye-sensitivity" min="0" max="100" step="1" value="50">
+          </section>
+          <section class="setting-card">
+            <div class="section-head"><h3>Текст песни</h3></div>
+            <div class="options opt-segmented" id="opt-lyrics"></div>
+          </section>
+        </div>
+
+        <div class="tab-pane" data-pane="notifications" hidden>
+          <section class="setting-card">
+            <div class="switch-row">
+              <div class="switch-meta">
+                <h3>Уведомления на острове</h3>
+                <span class="setting-hint">Системные уведомления Windows поверх острова</span>
+              </div>
+              <div class="options options-switch" id="opt-island-notifications"></div>
+            </div>
+            <div id="island-notif-rows" hidden class="sub-rows">
+              <h3>Вид уведомлений</h3>
+              <div class="options opt-segmented" id="opt-island-notif-style"></div>
+            </div>
+          </section>
+          <section class="setting-card">
+            <div class="switch-row">
+              <div class="switch-meta">
+                <h3>Индикатор языка</h3>
+                <span class="setting-hint">Короткая вспышка RU / EN при переключении раскладки</span>
+              </div>
+              <div class="options options-switch" id="opt-island-language"></div>
+            </div>
+          </section>
+          <section class="setting-card">
+            <div class="switch-row">
+              <div class="switch-meta">
+                <h3>Индикатор Caps Lock</h3>
+                <span class="setting-hint">Краткое уведомление CAPS ВКЛ / ВЫКЛ при нажатии</span>
+              </div>
+              <div class="options options-switch" id="opt-island-caps"></div>
+            </div>
+          </section>
+        </div>
       </div>
-    </section>
-    <section>
-      <h3>Уведомления на острове</h3>
-      <div class="options" id="opt-island-notifications"></div>
-      <div id="island-notif-rows" hidden>
-        <h3>Вид уведомлений</h3>
-        <div class="options" id="opt-island-notif-style"></div>
-      </div>
-    </section>
-    <section>
-      <h3>Индикатор языка</h3>
-      <div class="options" id="opt-island-language"></div>
-    </section>
-    <section>
-      <h3>Индикатор Caps Lock</h3>
-      <div class="options" id="opt-island-caps"></div>
-    </section>
-    <section>
-      <h3>Прозрачность: <span id="transparency-value">0%</span></h3>
-      <input type="range" id="transparency" min="0" max="100" step="1" value="0">
-    </section>
-    <section>
-      <h3>Прозрачность острова: <span id="island-transparency-value">0%</span></h3>
-      <input type="range" id="island-transparency" min="0" max="100" step="1" value="0">
-    </section>
-    <section>
-      <h3>Вид острова</h3>
-      <div class="options" id="opt-island-view"></div>
-      <div id="island-matte-rows" hidden>
-        <h3>Край матового</h3>
-        <div class="options" id="opt-island-edge-look"></div>
-        <h3>Шум</h3>
-        <div class="options" id="opt-island-noise"></div>
-      </div>
-      <div id="island-glass-rows" hidden>
-        <h3>Режим стекла</h3>
-        <div class="options" id="opt-island-glass"></div>
-      </div>
-    </section>
     </div>
   </aside>
 </div>

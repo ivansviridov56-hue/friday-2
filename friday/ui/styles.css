@@ -372,40 +372,190 @@ body { transition: opacity 0.5s ease; }
 
 
 
-/* Settings panel: slides in from the right, uses the theme variables. */
+/* Settings panel: centered glass overlay with category tabs. */
 .window-buttons #btn-settings svg { width: 16px; height: 16px; display: block; margin: auto; }
+#settings-backdrop {
+  position: fixed; inset: 0; z-index: 4;
+  background: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(5px);
+  opacity: 1; visibility: visible;
+  transition: opacity 0.28s ease, visibility 0s;
+}
+#settings-backdrop.closed {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.24s ease, visibility 0s 0.24s;
+}
 #settings {
-  position: absolute; top: 64px; right: 16px; width: 270px; z-index: 5;
-  padding: 16px 18px 18px; border-radius: 20px;
-  background: var(--surface); border: 1px solid var(--stroke);
-  backdrop-filter: blur(18px); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s, visibility 0s;
+  position: fixed; top: 50%; left: 50%; z-index: 5;
+  transform: translate(-50%, -50%) scale(1);
+  width: min(656px, calc(100vw - 44px));
+  display: flex; flex-direction: column;
+  --settings-max-h: 464px;
+  height: min(var(--settings-max-h), calc(100vh - 76px));
+  max-height: min(var(--settings-max-h), calc(100vh - 76px));
+  --ctrl-accent: var(--idle-1);
+  --switch-knob: #ffffff;
+  --card-bg: rgba(255, 255, 255, 0.045);
+  --track-bg: rgba(255, 255, 255, 0.14);
+  --pill-bg: rgba(255, 255, 255, 0.07);
+  border-radius: 22px; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--stroke-open);
+  backdrop-filter: blur(26px); box-shadow: 0 22px 58px rgba(0, 0, 0, 0.52);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0s;
 }
 #settings.closed {
-  transform: translateX(24px); opacity: 0; visibility: hidden; pointer-events: none;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s, visibility 0s 0.35s;
+  transform: translate(-50%, -50%) scale(0.955); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, visibility 0s 0.26s;
 }
-.settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.settings-head h2 { font-size: 15px; font-weight: 600; }
+.settings-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 15px 18px 13px; border-bottom: 1px solid var(--stroke);
+}
+.settings-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+.settings-head h2 { font-size: 15px; font-weight: 600; letter-spacing: 0.01em; }
+.settings-subtitle { font-size: 11px; color: var(--muted); }
 #settings-close {
-  width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 0;
-  background: transparent; color: var(--muted); font-size: 13px; transition: background 0.2s, color 0.2s;
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 0;
+  background: transparent; color: var(--muted); font-size: 14px;
+  transition: background 0.2s, color 0.2s;
 }
 #settings-close:hover { background: var(--hover); color: var(--text); }
-#settings section + section { margin-top: 14px; }
+
+.settings-shell {
+  display: flex; flex: 1; min-height: 0;
+}
+.settings-nav {
+  width: 176px; flex: 0 0 auto; padding: 12px 10px;
+  display: flex; flex-direction: column; gap: 4px;
+  border-right: 1px solid var(--stroke);
+  background: rgba(0, 0, 0, 0.14);
+}
+.nav-tab {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: 12px;
+  background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 500;
+  text-align: left; cursor: pointer;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.nav-tab svg { width: 16px; height: 16px; flex: 0 0 auto; opacity: 0.85; }
+.nav-tab:hover { background: var(--hover); color: var(--text); }
+.nav-tab.active {
+  background: var(--pill-bg); color: var(--text); border-color: var(--stroke);
+}
+.nav-tab.active::before {
+  content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 3px;
+  border-radius: 999px; background: var(--ctrl-accent);
+}
+.nav-tab.active svg { color: var(--ctrl-accent); opacity: 1; }
+
+#settings-body {
+  --settings-fade: 14px;
+  flex: 1; min-width: 0; min-height: 0; overflow-y: auto;
+  padding: 16px 18px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--settings-fade), #000 calc(100% - var(--settings-fade)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--settings-fade), #000 calc(100% - var(--settings-fade)), transparent 100%);
+}
+#settings-body::-webkit-scrollbar { display: none; }
+
+.tab-pane[hidden] { display: none; }
+.setting-card {
+  padding: 12px 14px; border-radius: 15px;
+  background: var(--card-bg); border: 1px solid var(--stroke);
+}
+.setting-card + .setting-card { margin-top: 10px; }
 #settings section[hidden] { display: none; }
-#settings h3 { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
-.options { display: flex; flex-wrap: wrap; gap: 8px; }
+#settings h3 { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.section-head { margin-bottom: 9px; }
+.sub-rows { margin-top: 11px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.09); }
+.sub-rows h3 { margin-bottom: 7px; font-size: 12px; }
+.sub-rows h3 + .options + h3 { margin-top: 10px; }
+
+/* Option grids, segmented controls, and theme swatches */
+.options { display: flex; flex-wrap: wrap; gap: 6px; }
+.options.opt-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.options.opt-segmented {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
+  padding: 3px; border-radius: 11px; background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--stroke);
+}
 .option {
-  padding: 7px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px;
-  color: var(--text); background: transparent; border: 1px solid var(--stroke);
-  transition: background 0.2s, border-color 0.2s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 7px 11px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px;
+  color: var(--text); background: var(--pill-bg); border: 1px solid transparent;
+  transition: background 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.options.opt-segmented .option {
+  padding: 6px 10px; border-radius: 8px; background: transparent; font-size: 12.5px;
 }
 .option:hover { background: var(--hover); }
-.option.on { border-color: var(--stroke-open); background: var(--hover); }
+.option.on {
+  border-color: var(--stroke-open); background: var(--hover);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.options.opt-segmented .option.on {
+  background: var(--pill-bg); border-color: var(--stroke-open);
+}
 
-/* Sliders in the settings panel */
-#settings input[type="range"] { width: 100%; accent-color: var(--idle-1); cursor: pointer; }
+.theme-swatch {
+  width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.theme-swatch.theme-classic { background: #2f5ef1; }
+.theme-swatch.theme-windows { background: #6b6b6b; }
+.theme-swatch.theme-black { background: #101010; }
+.theme-swatch.theme-win11 { background: linear-gradient(135deg, #4cc2ff, #1f6a8c); }
+
+/* Toggle switches */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.switch-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.switch-meta h3 { color: var(--text); font-size: 13px; }
+.setting-hint { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+.options-switch { flex: 0 0 auto; }
+.switch {
+  position: relative; width: 42px; height: 24px; padding: 0; border-radius: 999px;
+  border: 1px solid var(--stroke); background: var(--track-bg); cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease;
+}
+.switch:hover { border-color: var(--stroke-open); }
+.switch.on { background: var(--ctrl-accent); border-color: var(--ctrl-accent); }
+.switch-thumb {
+  position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: #ffffff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+}
+.switch.on .switch-thumb { transform: translateX(18px); background: var(--switch-knob); }
+
+/* Sliders with progress fill and value pill */
+.slider-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 9px;
+}
+.slider-head h3 { color: var(--text); font-size: 13px; }
+.value-badge {
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  padding: 2px 9px; border-radius: 999px; color: var(--text);
+  background: var(--pill-bg); border: 1px solid var(--stroke);
+}
+#settings input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 18px; background: transparent;
+  accent-color: var(--idle-1); cursor: pointer;
+}
+#settings input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px; border-radius: 999px;
+  background: linear-gradient(to right, var(--ctrl-accent) var(--p, 0%), var(--track-bg) var(--p, 0%));
+}
+#settings input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 15px; height: 15px; margin-top: -5px; border-radius: 50%;
+  background: var(--switch-knob); border: 2px solid var(--ctrl-accent);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+#settings input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
 
 /* Wallpaper change: a dark veil behind the content hides the abrupt blur redraw of Windows.
    Fades in over 0.8 s (before the blur snaps) and out over 1 s. Colour per theme. */
@@ -443,27 +593,10 @@ body { transition: opacity 0.5s ease; }
 }
 #chat::-webkit-scrollbar { display: none; }
 
-/* Settings: panel never taller than the window, its content scrolls with a soft fade and no scrollbar */
-#settings {
-  display: flex; flex-direction: column;
-  --settings-max-h: 333px;
-  max-height: min(var(--settings-max-h), calc(100vh - 80px));
-}
-#settings-body {
-  --settings-fade: 16px;
-  flex: 1; min-height: 0; overflow-y: auto;
-  padding: var(--settings-fade) 0;
-  margin: calc(var(--settings-fade) * -1) 0;
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--settings-fade), #000 calc(100% - var(--settings-fade)), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--settings-fade), #000 calc(100% - var(--settings-fade)), transparent 100%);
-}
-#settings-body::-webkit-scrollbar { display: none; }
-
 /* One column width for the chat and the dock, so the chat is centered on the input field */
 :root { --column-width: 640px; }
 #dock { width: min(var(--column-width), 100%); }
 /* Island panel hotkey field in the settings */
-#island-hotkey-row, #island-notif-rows { margin-top: 12px; }
-.hotkey-field { min-width: 140px; text-align: center; }
+#island-hotkey-row, #island-notif-rows { margin-top: 10px; }
+.hotkey-field { min-width: 160px; text-align: center; }
 .hotkey-field.capturing { border-style: dashed; border-color: var(--stroke-open); background: var(--hover); }

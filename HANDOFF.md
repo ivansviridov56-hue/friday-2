@@ -93,6 +93,8 @@ Stage 45 done (merged into `main`, `pytest`: 2552 passed in 7.27 s; checked live
 
 Stage 44 done (merged into `main`, 2500 tests pass; checked live): the expandable island panel. Opens by hover and / or a hotkey (settings `island_expand`, `island_hotkey`), 460 x 220 px, click-through everywhere except the open panel, a player inside: cover, title, artist, progress bar with times, buttons previous / play-pause / next (`friday/player_control.py`), the last track is remembered between launches (`friday/track_memory.py`), and a click on the progress bar seeks through the Windows media session (`friday/island_seek.py`, `MusicController.seek`; the bar thickens on hover). Lyrics stay off in the open panel (44d cancelled). Details and open points are in PROGRESS.md. `pytest` on `stage-44`: 2497 passed before 44e-4d.
 
+Stage 46 A/B in progress (`try-b`): centered frosted glass overlay (`656 x 464 px` max) with backdrop, 4 sidebar category tabs, frosted setting cards, pill toggle switches, custom progress-filled sliders with `%` badges, segmented controls, and theme swatches (`friday/ui/index.html`, `friday/ui/styles.css`, `friday/ui/app.js`, `friday/ui/themes/`).
+
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
 - Interface: desktop window (PyWebView). Brain: cloud LLM, with a chain of

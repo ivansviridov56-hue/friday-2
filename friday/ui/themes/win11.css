@@ -40,7 +40,8 @@
 
 /* The settings panel sits over anything, so it gets a darker base. */
 :root[data-theme="win11"] #settings {
-  background: rgba(32, 32, 32, 0.78);
+  background: rgba(28, 28, 30, 0.88);
+  --ctrl-accent: var(--accent);
 }
 
 :root[data-theme="win11"] .option.on { border-color: var(--accent); }
