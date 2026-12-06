@@ -1,7 +1,7 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md (old stages are in PROGRESS_ARCHIVE.md). Get push access to the repo and work as in CLAUDE.md rule 10.
-2. Ask the user to run `pytest` and paste the result (expect 2500 passed on main).
+2. Ask the user to run `pytest` and paste the result (expect about 2564 passed on main).
 3. Continue from the "Next" section of PROGRESS.md. Unchosen ideas are in IDEAS.md (the user picked none on 2026-12-06).
 4. At the end of the session, update PROGRESS.md and this file.
 
@@ -248,4 +248,4 @@ Stage 46 done (merged into `main` from `try-b`, checked live with green `pytest`
   - Caps Lock indicator: flash-only (`CAPS ВКЛ` / `CAPS ВЫКЛ`, no persistent idle dot).
   - Windows notifications on the island: selectable look in settings (`card` 76 px vs `compact` 58 px), queued with smooth vertical slide transition to the next item, wait in queue while Friday is busy (speaking/listening/panel open) and appear 2 s after returning to calm state, clicking opens the source app, and all 3 features get on/off toggles in Settings.
 
-Stage 46b in progress on branch `stage-46b` (review fixes): 46b-1 and 46b-2 done and checked live (seen-id cap, logo retries, quiet re-check of notification access); 46b-3 done (settings dialog roles, tab keys, focus trap and focus return), waiting for the user's live check and `pytest`. Not merged into `main`; merge only with the user's consent.
+Stage 46b done (merged into `main` by fast-forward at the user's request, `pytest`: 2564 passed): review fixes for stages 45 and 46. Notifications: seen ids are capped but never replayed, an empty app logo read is retried up to 5 times (`LogoCache`), missing Windows access is re-checked quietly every 60 s while the setting is on. Settings dialog: `dialog` / `tablist` / `tab` / `tabpanel` roles, arrow / Home / End keys on tabs, focus trap and focus return. Details and leftovers (`winsdk` is unmaintained, AUMIDs with braces) are in PROGRESS.md.
