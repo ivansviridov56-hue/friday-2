@@ -1,0 +1,90 @@
+"""Seeking by a click on the progress bar of the open island panel. Pure logic, no Qt.
+
+A click on the bar (or just above / below it, the bar itself is only 3 px thin) jumps
+to that place of the track. The island prints a line for the main program (see
+player_control.py). Music reports the new position only 0.3-1 s after a jump, so the
+bar keeps the chosen position for a moment (`SeekHold`) instead of the old reading.
+"""
+
+from __future__ import annotations
+
+import math
+
+from friday.island_panel import PANEL_W
+from friday.island_player import BAR_Y, COVER_TOP, TEXT_LEFT, TEXT_RIGHT
+from friday.island_track import TrackInfo
+
+BAR_LEFT = float(TEXT_LEFT)  # the bar spans the text column
+BAR_RIGHT = float(PANEL_W - TEXT_RIGHT)
+BAR_TOP = float(COVER_TOP + BAR_Y)  # from the top of the fully open panel
+ZONE_PAD = 8.0  # px of the catching zone above and below the 3 px bar
+HOVER_BAR_H = 5.0  # px: the bar while the cursor is in the zone
+HOLD_SECONDS = 1.5  # at most this long the chosen position is shown instead of Music's
+CONFIRM_TOLERANCE = 1.5  # s: Music's reading this close to the chosen place = confirmed
+_LINE_PREFIX = "panel seek "
+
+
+def seekable(track: TrackInfo) -> bool:
+    """Only a live track of a known length can be sought (a remembered one cannot)."""
+    return track.present and track.live and track.duration > 0.0
+
+
+def in_zone(x: float, y: float) -> bool:
+    """Is this point of the open panel in the catching zone of the bar?"""
+    return BAR_LEFT <= x <= BAR_RIGHT and BAR_TOP - ZONE_PAD <= y <= BAR_TOP + ZONE_PAD
+
+
+def seek_position(x: float, duration: float) -> float:
+    """The place of the track under the cursor at `x`, in seconds."""
+    if duration <= 0.0:
+        return 0.0
+    ratio = (x - BAR_LEFT) / (BAR_RIGHT - BAR_LEFT)
+    return min(max(ratio, 0.0), 1.0) * duration
+
+
+def format_seek_line(seconds: float) -> str:
+    """The line the island prints when the bar was clicked."""
+    return f"{_LINE_PREFIX}{max(0.0, seconds):.1f}"
+
+
+def parse_seek_line(line: str) -> float | None:
+    """The seconds from such a line, None for any other line or a bad number."""
+    if not line.startswith(_LINE_PREFIX):
+        return None
+    try:
+        value = float(line[len(_LINE_PREFIX) :])
+    except ValueError:
+        return None
+    if not math.isfinite(value) or value < 0.0:
+        return None
+    return value
+
+
+class SeekHold:
+    """Keeps the position the user chose until Music confirms it, at most HOLD_SECONDS."""
+
+    def __init__(self) -> None:
+        self._target: float | None = None
+        self._since = 0.0
+
+    @property
+    def active(self) -> bool:
+        return self._target is not None
+
+    def start(self, target: float, now: float) -> None:
+        self._target = max(0.0, target)
+        self._since = now
+
+    def clear(self) -> None:
+        self._target = None
+
+    def position(self, reading: float, now: float, playing: bool) -> float:
+        """The position to show, given Music's `reading` at the time `now`."""
+        if self._target is None:
+            return reading
+        elapsed = max(0.0, now - self._since)
+        expected = self._target + (elapsed if playing else 0.0)
+        if elapsed >= HOLD_SECONDS or abs(reading - expected) <= CONFIRM_TOLERANCE:
+            self._target = None
+            return reading
+        return expected
