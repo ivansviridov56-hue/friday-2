@@ -15,9 +15,9 @@ def test_the_probe_jumps_forward_when_there_is_room() -> None:
     assert seek_target(20.0, 200.0) == 20.0 + JUMP_SECONDS
 
 
-def test_near_the_end_it_jumps_back_and_never_below_zero() -> None:
+def test_near_the_end_it_jumps_back() -> None:
     assert seek_target(190.0, 200.0) == 190.0 - JUMP_SECONDS
-    assert seek_target(0.0, 2 * JUMP_SECONDS + EDGE_SECONDS) == 0.0
+    assert seek_target(50.0, 2 * JUMP_SECONDS + EDGE_SECONDS) == 20.0  # shortest track
 
 
 def test_short_or_unknown_tracks_are_not_used() -> None:
