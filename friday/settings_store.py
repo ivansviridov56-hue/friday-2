@@ -21,6 +21,7 @@ from friday.island_glass import GLASS_MODES
 from friday.lyrics_view import MODES as LYRICS_MODES
 from friday.hotkey_spec import normalize_hotkey
 from friday.island_expand import MODES as EXPAND_MODES
+from friday.island_notif import STYLES as NOTIF_STYLES
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +41,13 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "island_glass": GLASS_MODES,
     "lyrics": LYRICS_MODES,
     "island_expand": EXPAND_MODES,
+    "island_notifications": ("off", "on"),
+    "island_notif_style": NOTIF_STYLES,
+    "island_language": ("off", "on"),
+    "island_caps": ("off", "on"),
 }
+
+TOGGLE_CHOICES: tuple[str, ...] = ("off", "on")
 
 
 def _clean(raw: object) -> dict[str, Any]:

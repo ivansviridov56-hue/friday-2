@@ -43,3 +43,25 @@ def test_settings_panel_has_island_edge_controls():
     assert 'id="opt-island-edge"' in html
     assert "ISLAND_EDGE_LABELS" in js
     assert "set_island_edge" in js
+
+
+def test_settings_panel_has_stage45_island_feature_controls():
+    html = (UI_DIR / "index.html").read_text(encoding="utf-8")
+    js = (UI_DIR / "app.js").read_text(encoding="utf-8")
+    for elem_id in (
+        "opt-island-notifications",
+        "island-notif-rows",
+        "opt-island-notif-style",
+        "opt-island-language",
+        "opt-island-caps",
+    ):
+        assert f'id="{elem_id}"' in html
+    for method in (
+        "set_island_notifications",
+        "set_island_notif_style",
+        "set_island_language",
+        "set_island_caps",
+    ):
+        assert method in js
+    assert "ISLAND_TOGGLE_LABELS" in js
+    assert "ISLAND_NOTIF_STYLE_LABELS" in js

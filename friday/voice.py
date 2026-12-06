@@ -268,7 +268,10 @@ def main() -> None:
         FileWallpaperSource(), lambda: bus.publish(WallpaperChanging())
     )
     wallpaper_watcher.start()
-    input_publisher = InputStatePublisher(bus, Win32InputStateSource())
+    input_publisher = InputStatePublisher(
+        bus, Win32InputStateSource(), language_enabled=False, caps_enabled=False
+    )
+    bus.subscribe(input_publisher.on_event)
     input_publisher.start()
     stop = threading.Event()
     text_input = TextInput()
@@ -310,8 +313,12 @@ def main() -> None:
         panel_cover.restore()
         bus.subscribe(panel_cover.on_event)
         notif_publisher = NotifPublisher(
-            bus, WinNotifSource(), NotifIconCache(cache_folder(PROJECT_ROOT))
+            bus,
+            WinNotifSource(),
+            NotifIconCache(cache_folder(PROJECT_ROOT)),
+            enabled=False,
         )
+        bus.subscribe(notif_publisher.on_event)
         island.set_notif_handler(notif_publisher.handle_action)
         notif_publisher.start()
         watcher = YandexAudioWatcher(island.set_spectrum)
@@ -368,6 +375,7 @@ def main() -> None:
         if track_publisher is not None:
             track_publisher.close()
         if notif_publisher is not None:
+            bus.unsubscribe(notif_publisher.on_event)
             notif_publisher.close()
         if panel_cover is not None:
             bus.unsubscribe(panel_cover.on_event)
@@ -377,6 +385,7 @@ def main() -> None:
         island.stop()
         tray.close()
         stop.set()
+        bus.unsubscribe(input_publisher.on_event)
         input_publisher.close()
         accent_publisher.close()
         wallpaper_watcher.close()

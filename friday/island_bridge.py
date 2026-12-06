@@ -25,6 +25,7 @@ from friday.ui_events import (
     InputIndicatorTriggered,
     WinNotificationArrived,
     IslandGlassChanged,
+    IslandNotifStyleChanged,
     WallpaperChanging,
     LevelChanged,
     LyricsFrameChanged,
@@ -154,6 +155,8 @@ class IslandBridge:
             self._island.set_island_view(event.view, event.edge_look, event.noise)
         elif isinstance(event, IslandGlassChanged):
             self._island.set_glass_mode(event.mode)
+        elif isinstance(event, IslandNotifStyleChanged):
+            self._island.set_notif_style(event.style)
         elif isinstance(event, WallpaperChanging):
             self._island.wallpaper_changing()
         elif isinstance(event, LyricsModeChanged):

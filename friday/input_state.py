@@ -11,7 +11,13 @@ from ctypes import wintypes
 from typing import Protocol
 
 from friday.island_indicator import KIND_CAPS, KIND_LANGUAGE
-from friday.ui_events import InputIndicatorTriggered, UiEventBus
+from friday.ui_events import (
+    InputIndicatorTriggered,
+    IslandCapsChanged,
+    IslandLanguageChanged,
+    UiEvent,
+    UiEventBus,
+)
 
 log = logging.getLogger(__name__)
 POLL_SECONDS = 0.08
@@ -131,6 +137,12 @@ class InputStatePublisher:
                 self._language_enabled = bool(language)
             if caps is not None:
                 self._caps_enabled = bool(caps)
+
+    def on_event(self, event: UiEvent) -> None:
+        if isinstance(event, IslandLanguageChanged):
+            self.set_enabled(language=event.enabled)
+        elif isinstance(event, IslandCapsChanged):
+            self.set_enabled(caps=event.enabled)
 
     def poll_once(self) -> None:
         try:

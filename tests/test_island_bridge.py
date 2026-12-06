@@ -14,6 +14,7 @@ from friday.ui_events import (
     IslandTransparencyChanged,
     InputIndicatorTriggered,
     WinNotificationArrived,
+    IslandNotifStyleChanged,
 )
 
 
@@ -360,4 +361,16 @@ def test_win_notification_is_forwarded_to_island() -> None:
     bus.publish(WinNotificationArrived(7, "Unigram", "A!B", "Hi", "Msg", "/tmp/i.png"))
 
     assert island.notifications == [(7, "Unigram", "Hi", "Msg", "/tmp/i.png")]
+    bridge.close()
+
+
+def test_notif_style_is_forwarded_and_replayed_on_late_start() -> None:
+    bus = UiEventBus()
+    bus.publish(IslandNotifStyleChanged("compact"))
+    island = FakeIsland()
+    bridge = IslandBridge(bus, island)
+    bridge.start()
+    assert island.notif_styles == ["compact"]
+    bus.publish(IslandNotifStyleChanged("card"))
+    assert island.notif_styles == ["compact", "card"]
     bridge.close()

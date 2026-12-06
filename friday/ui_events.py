@@ -219,6 +219,34 @@ class InputIndicatorTriggered:
 
 
 @dataclass(frozen=True)
+class IslandNotificationsChanged:
+    """Whether Windows notifications are shown on the island; remembered by the bus."""
+
+    enabled: bool
+
+
+@dataclass(frozen=True)
+class IslandNotifStyleChanged:
+    """Notification card layout ('card' or 'compact'); remembered by the bus."""
+
+    style: str
+
+
+@dataclass(frozen=True)
+class IslandLanguageChanged:
+    """Whether keyboard layout flashes are shown on the island; remembered by the bus."""
+
+    enabled: bool
+
+
+@dataclass(frozen=True)
+class IslandCapsChanged:
+    """Whether Caps Lock flashes are shown on the island; remembered by the bus."""
+
+    enabled: bool
+
+
+@dataclass(frozen=True)
 class WinNotificationArrived:
     """One Windows toast notification for the island. Not remembered by the bus."""
 
@@ -254,6 +282,10 @@ UiEvent = (
     | LyricsFrameChanged
     | LyricsModeChanged
     | IslandExpandChanged
+    | IslandNotificationsChanged
+    | IslandNotifStyleChanged
+    | IslandLanguageChanged
+    | IslandCapsChanged
     | InputIndicatorTriggered
     | WinNotificationArrived
 )
@@ -286,6 +318,10 @@ class UiEventBus:
         self._last_island_glass: IslandGlassChanged | None = None
         self._last_lyrics_mode: LyricsModeChanged | None = None
         self._last_island_expand: IslandExpandChanged | None = None
+        self._last_island_notifications: IslandNotificationsChanged | None = None
+        self._last_island_notif_style: IslandNotifStyleChanged | None = None
+        self._last_island_language: IslandLanguageChanged | None = None
+        self._last_island_caps: IslandCapsChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -307,6 +343,10 @@ class UiEventBus:
                     self._last_island_glass,
                     self._last_lyrics_mode,
                     self._last_island_expand,
+                    self._last_island_notifications,
+                    self._last_island_notif_style,
+                    self._last_island_language,
+                    self._last_island_caps,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -358,6 +398,14 @@ class UiEventBus:
                 self._last_lyrics_mode = event
             elif isinstance(event, IslandExpandChanged):
                 self._last_island_expand = event
+            elif isinstance(event, IslandNotificationsChanged):
+                self._last_island_notifications = event
+            elif isinstance(event, IslandNotifStyleChanged):
+                self._last_island_notif_style = event
+            elif isinstance(event, IslandLanguageChanged):
+                self._last_island_language = event
+            elif isinstance(event, IslandCapsChanged):
+                self._last_island_caps = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

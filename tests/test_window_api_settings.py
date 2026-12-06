@@ -63,6 +63,10 @@ def test_non_string_values_are_rejected():
         "lyrics": "off",
         "island_expand": "off",
         "island_hotkey": "",
+        "island_notifications": "off",
+        "island_notif_style": "card",
+        "island_language": "off",
+        "island_caps": "off",
     }
 
 

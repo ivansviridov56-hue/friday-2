@@ -53,6 +53,10 @@ def test_env_is_used_when_nothing_saved():
         "lyrics": "off",
         "island_expand": "off",
         "island_hotkey": "",
+        "island_notifications": "off",
+        "island_notif_style": "card",
+        "island_language": "off",
+        "island_caps": "off",
     }
 
 
@@ -74,6 +78,10 @@ def test_saved_choice_wins_over_env():
         "lyrics": "off",
         "island_expand": "off",
         "island_hotkey": "",
+        "island_notifications": "off",
+        "island_notif_style": "card",
+        "island_language": "off",
+        "island_caps": "off",
     }
 
 
@@ -93,6 +101,10 @@ def test_unknown_env_gives_defaults():
         "lyrics": "off",
         "island_expand": "off",
         "island_hotkey": "",
+        "island_notifications": "off",
+        "island_notif_style": "card",
+        "island_language": "off",
+        "island_caps": "off",
     }
 
 
@@ -108,7 +120,7 @@ def test_publish_initial_sends_all_four():
     assert EyeSensitivityChanged(50) in got
     assert EdgeSensitivityChanged(50) in got
     assert IslandGlassChanged("acrylic") in got
-    assert len(got) == 14
+    assert len(got) == 18
 
 
 def test_set_theme_applies_and_saves():
@@ -150,6 +162,10 @@ def test_unknown_value_is_rejected():
         "lyrics": "off",
         "island_expand": "off",
         "island_hotkey": "",
+        "island_notifications": "off",
+        "island_notif_style": "card",
+        "island_language": "off",
+        "island_caps": "off",
     }
 
 

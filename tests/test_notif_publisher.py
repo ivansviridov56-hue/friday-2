@@ -6,7 +6,7 @@ from pathlib import Path
 
 from friday.notif_icon import NotifIconCache
 from friday.notif_publisher import NotifPublisher
-from friday.ui_events import UiEventBus, WinNotificationArrived
+from friday.ui_events import IslandNotificationsChanged, UiEventBus, WinNotificationArrived
 from friday.win_notif import WinNotification
 
 
@@ -100,3 +100,19 @@ def test_action_open_launches_app_and_removes_from_listener(tmp_path: Path) -> N
 
     assert launched == [("38833FF26BA1D.UnigramPreview!App", "Unigram")]
     assert source.removed == [42]
+
+
+def test_on_event_toggles_notifications_enabled(tmp_path: Path) -> None:
+    bus = UiEventBus()
+    seen: list[object] = []
+    bus.subscribe(seen.append)
+    source = FakeNotifSource([(_notif(1), b"")])
+    pub = NotifPublisher(bus, source, NotifIconCache(tmp_path), enabled=False)
+    pub.poll_once()
+    source.items.append((_notif(2, title="Skipped"), b""))
+    pub.poll_once()
+    assert seen == []
+    pub.on_event(IslandNotificationsChanged(True))
+    source.items.append((_notif(3, title="Shown"), b""))
+    pub.poll_once()
+    assert len(seen) == 1 and isinstance(seen[0], WinNotificationArrived) and seen[0].notif_id == 3

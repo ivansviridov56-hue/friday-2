@@ -10,7 +10,12 @@ from typing import Callable, Protocol
 
 from friday.app_opener import open_notification_app
 from friday.notif_icon import NotifIconCache
-from friday.ui_events import UiEventBus, WinNotificationArrived
+from friday.ui_events import (
+    IslandNotificationsChanged,
+    UiEvent,
+    UiEventBus,
+    WinNotificationArrived,
+)
 from friday.win_notif import WinNotification, build_notification
 
 log = logging.getLogger(__name__)
@@ -201,6 +206,10 @@ class NotifPublisher:
     def set_enabled(self, enabled: bool) -> None:
         with self._lock:
             self._enabled = bool(enabled)
+
+    def on_event(self, event: UiEvent) -> None:
+        if isinstance(event, IslandNotificationsChanged):
+            self.set_enabled(event.enabled)
 
     def poll_once(self) -> None:
         try:

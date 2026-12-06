@@ -196,3 +196,23 @@ def test_win_notification_event_is_ignored_without_a_warning(caplog):
         bridge.on_event(WinNotificationArrived(1, "Unigram", "A!B", "Title", "Body", ""))
     assert scripts == []
     assert caplog.records == []
+
+
+def test_stage45_setting_events_are_ignored_without_a_warning(caplog):
+    from friday.ui_events import (
+        IslandCapsChanged,
+        IslandLanguageChanged,
+        IslandNotifStyleChanged,
+        IslandNotificationsChanged,
+    )
+
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    bridge.mark_ready()
+    with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
+        bridge.on_event(IslandNotificationsChanged(True))
+        bridge.on_event(IslandNotifStyleChanged("compact"))
+        bridge.on_event(IslandLanguageChanged(True))
+        bridge.on_event(IslandCapsChanged(True))
+    assert scripts == []
+    assert caplog.records == []

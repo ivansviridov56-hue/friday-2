@@ -69,6 +69,10 @@ def test_public_methods_are_the_whole_page_api():
         "set_lyrics",
         "set_island_expand",
         "set_island_hotkey",
+        "set_island_notifications",
+        "set_island_notif_style",
+        "set_island_language",
+        "set_island_caps",
     }
 
 

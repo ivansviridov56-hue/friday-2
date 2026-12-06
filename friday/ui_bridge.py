@@ -13,7 +13,11 @@ from typing import Callable
 from friday.accent_logic import accent_vars
 from friday.ui_events import (
     LyricsModeChanged,
+    IslandCapsChanged,
     IslandExpandChanged,
+    IslandLanguageChanged,
+    IslandNotifStyleChanged,
+    IslandNotificationsChanged,
     CirclesStyleChanged,
     CoverChanged,
     IslandLookChanged,
@@ -110,6 +114,10 @@ class UiBridge:
                 LyricsFrameChanged,
                 LyricsModeChanged,
                 IslandExpandChanged,
+                IslandNotificationsChanged,
+                IslandNotifStyleChanged,
+                IslandLanguageChanged,
+                IslandCapsChanged,
                 TrackChanged,
                 InputIndicatorTriggered,
                 WinNotificationArrived,

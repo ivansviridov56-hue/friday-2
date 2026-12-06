@@ -408,6 +408,8 @@ const ISLAND_VIEW_LABELS = { tint: "Прозрачный", matte: "Матовы�
 const ISLAND_EDGE_LOOK_LABELS = { gradient: "Градиент", rim: "Кайма", both: "Оба" };
 const ISLAND_NOISE_LABELS = { off: "Выкл", light: "Лёгкий", strong: "Сильный" };
 const ISLAND_GLASS_LABELS = { acrylic: "Акрил", mica: "Мика", gloss: "Глянец" };
+const ISLAND_TOGGLE_LABELS = { off: "Выкл", on: "Вкл" };
+const ISLAND_NOTIF_STYLE_LABELS = { card: "Карточка", compact: "Компакт" };
 
 const settingsPanel = document.getElementById("settings");
 const settingsButton = document.getElementById("btn-settings");
@@ -527,6 +529,22 @@ function renderSettings() {
   const expandMode = settingsData.current.island_expand;
   hotkeyRow.hidden = expandMode !== "keys" && expandMode !== "both";
   renderHotkeyField();
+  renderOptions("opt-island-notifications", settingsData.island_toggle_choices || [],
+                ISLAND_TOGGLE_LABELS, settingsData.current.island_notifications,
+                "set_island_notifications", "island_notifications");
+  const notifRows = document.getElementById("island-notif-rows");
+  if (notifRows) {
+    notifRows.hidden = settingsData.current.island_notifications !== "on";
+  }
+  renderOptions("opt-island-notif-style", settingsData.island_notif_styles || [],
+                ISLAND_NOTIF_STYLE_LABELS, settingsData.current.island_notif_style,
+                "set_island_notif_style", "island_notif_style");
+  renderOptions("opt-island-language", settingsData.island_toggle_choices || [],
+                ISLAND_TOGGLE_LABELS, settingsData.current.island_language,
+                "set_island_language", "island_language");
+  renderOptions("opt-island-caps", settingsData.island_toggle_choices || [],
+                ISLAND_TOGGLE_LABELS, settingsData.current.island_caps,
+                "set_island_caps", "island_caps");
   const islandPercents = settingsData.island_percents || {};
   const islandPercent = islandPercents[settingsData.current.theme];
   updateSensitivityControl(

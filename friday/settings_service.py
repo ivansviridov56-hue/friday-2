@@ -22,7 +22,8 @@ from friday.island_edges import (
     edge_sensitivity_or_default,
 )
 from friday.circles_style import CIRCLE_STYLES, parse_circles_style
-from friday.settings_store import CHOICES
+from friday.island_notif import DEFAULT_STYLE as DEFAULT_NOTIF_STYLE, STYLES as NOTIF_STYLES
+from friday.settings_store import CHOICES, TOGGLE_CHOICES
 from friday.theme import THEMES, parse_theme
 from friday.ui_events import (
     CirclesStyleChanged,
@@ -36,7 +37,11 @@ from friday.ui_events import (
     IslandViewChanged,
     IslandGlassChanged,
     LyricsModeChanged,
+    IslandCapsChanged,
     IslandExpandChanged,
+    IslandLanguageChanged,
+    IslandNotifStyleChanged,
+    IslandNotificationsChanged,
     ThemeChanged,
     TransparencyChanged,
     UiEvent,
@@ -93,6 +98,10 @@ class SettingsService:
             or mode_or_default(env.get("FRIDAY_ISLAND_LYRICS")),
             "island_expand": expand_or_default(saved.get("island_expand")),
             "island_hotkey": saved.get("island_hotkey") or "",
+            "island_notifications": saved.get("island_notifications") or "off",
+            "island_notif_style": saved.get("island_notif_style") or DEFAULT_NOTIF_STYLE,
+            "island_language": saved.get("island_language") or "off",
+            "island_caps": saved.get("island_caps") or "off",
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
         self._island_percents: dict[str, int] = clean_percents(
@@ -132,6 +141,12 @@ class SettingsService:
         self._bus.publish(EyeBassChanged(values["eye_bass"]))
         self._bus.publish(EyeSensitivityChanged(sens["eye_sensitivity"]))
         self._bus.publish(EdgeSensitivityChanged(sens["edge_sensitivity"]))
+        self._bus.publish(
+            IslandNotificationsChanged(values["island_notifications"] == "on")
+        )
+        self._bus.publish(IslandNotifStyleChanged(values["island_notif_style"]))
+        self._bus.publish(IslandLanguageChanged(values["island_language"] == "on"))
+        self._bus.publish(IslandCapsChanged(values["island_caps"] == "on"))
 
     @staticmethod
     def _view_event(values: Mapping[str, str]) -> IslandViewChanged:
@@ -245,6 +260,24 @@ class SettingsService:
     def set_lyrics(self, name: str) -> bool:
         return self._set("lyrics", name, LyricsModeChanged)
 
+    def set_island_notifications(self, name: str) -> bool:
+        return self._set(
+            "island_notifications",
+            name,
+            lambda v: IslandNotificationsChanged(v == "on"),
+        )
+
+    def set_island_notif_style(self, name: str) -> bool:
+        return self._set("island_notif_style", name, IslandNotifStyleChanged)
+
+    def set_island_language(self, name: str) -> bool:
+        return self._set(
+            "island_language", name, lambda v: IslandLanguageChanged(v == "on")
+        )
+
+    def set_island_caps(self, name: str) -> bool:
+        return self._set("island_caps", name, lambda v: IslandCapsChanged(v == "on"))
+
     def set_eye_sensitivity(self, percent: object, save: bool = True) -> bool:
         """Set eye dance sensitivity 0..100%; `save=False` previews without writing disk."""
         return self._set_sensitivity(
@@ -282,6 +315,8 @@ class SettingsService:
             "island_glass_modes": list(GLASS_MODES),
             "lyrics_modes": list(LYRICS_MODES),
             "island_expand_modes": list(EXPAND_MODES),
+            "island_toggle_choices": list(TOGGLE_CHOICES),
+            "island_notif_styles": list(NOTIF_STYLES),
         }
 
     def _to_save(self) -> dict[str, Any]:

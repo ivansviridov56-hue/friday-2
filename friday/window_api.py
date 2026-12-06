@@ -150,3 +150,23 @@ class WindowApi:
         if self._settings is None or not isinstance(name, str):
             return False
         return self._settings.set_island_glass(name)
+
+    def set_island_notifications(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_notifications(name)
+
+    def set_island_notif_style(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_notif_style(name)
+
+    def set_island_language(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_language(name)
+
+    def set_island_caps(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_caps(name)

@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from friday.input_state import InputStatePublisher, lang_code_from_hkl
 from friday.island_indicator import KIND_CAPS, KIND_LANGUAGE
-from friday.ui_events import InputIndicatorTriggered, UiEvent, UiEventBus
+from friday.ui_events import (
+    InputIndicatorTriggered,
+    IslandCapsChanged,
+    IslandLanguageChanged,
+    UiEvent,
+    UiEventBus,
+)
 
 
 class FakeInputSource:
@@ -89,3 +95,20 @@ def test_empty_layout_reading_does_not_flicker() -> None:
     src.reading = ("RU", False)
     pub.poll_once()
     assert seen == []
+
+
+def test_on_event_toggles_language_and_caps_independently() -> None:
+    bus = UiEventBus()
+    seen: list[UiEvent] = []
+    bus.subscribe(seen.append)
+    src = FakeInputSource(("RU", False))
+    pub = InputStatePublisher(bus, src, language_enabled=False, caps_enabled=False)
+    pub.poll_once()
+    pub.on_event(IslandLanguageChanged(True))
+    src.reading = ("EN", True)
+    pub.poll_once()
+    assert seen == [InputIndicatorTriggered(KIND_LANGUAGE, "EN", True)]
+    pub.on_event(IslandCapsChanged(True))
+    src.reading = ("EN", False)
+    pub.poll_once()
+    assert seen[-1] == InputIndicatorTriggered(KIND_CAPS, "CAPS ВЫКЛ", False)
