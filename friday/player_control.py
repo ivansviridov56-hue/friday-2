@@ -8,18 +8,19 @@ import threading
 from collections.abc import Callable
 from typing import Protocol
 
-from friday.music import PAUSED, RESUMED, SKIPPED, WENT_BACK
+from friday.music import PAUSED, RESUMED, SKIPPED, SOUGHT, WENT_BACK
 
 log = logging.getLogger(__name__)
 
 MAX_WAITING = 5  # presses; more of them while Music hangs are dropped
-_DONE = frozenset({PAUSED, RESUMED, SKIPPED, WENT_BACK})
+_DONE = frozenset({PAUSED, RESUMED, SKIPPED, SOUGHT, WENT_BACK})
 
 
 class PlayerActions(Protocol):
     def toggle(self) -> str: ...
     def skip_next(self) -> str: ...
     def skip_previous(self) -> str: ...
+    def seek(self, seconds: float) -> str: ...
 
 
 class PlayerControl:
@@ -31,22 +32,36 @@ class PlayerControl:
             "toggle": music.toggle,
             "next": music.skip_next,
         }
+        self._music = music
         self._refresh = refresh
-        self._queue: queue.Queue[str | None] = queue.Queue(MAX_WAITING)
+        self._queue: queue.Queue[tuple[str, float | None] | None] = queue.Queue(
+            MAX_WAITING
+        )
         self._closed = threading.Event()
         self._thread: threading.Thread | None = None
 
     def press(self, name: str) -> None:
-        if name not in self._actions or self._closed.is_set():
+        if name in self._actions:
+            self._put(name, None)
+
+    def seek(self, seconds: float) -> None:
+        """Jump to `seconds` of the track (a click on the progress bar)."""
+        self._put("seek", seconds)
+
+    def _put(self, name: str, seconds: float | None) -> None:
+        if self._closed.is_set():
             return
         try:
-            self._queue.put_nowait(name)
+            self._queue.put_nowait((name, seconds))
         except queue.Full:
             log.warning("player: too many presses are waiting, %s dropped", name)
 
-    def run_one(self, name: str) -> None:
+    def run_one(self, name: str, seconds: float | None = None) -> None:
         try:
-            result = self._actions[name]()
+            if name == "seek" and seconds is not None:
+                result = self._music.seek(seconds)
+            else:
+                result = self._actions[name]()
             if result not in _DONE:
                 log.warning("player: %s failed: %s", name, result)
             self._refresh()
@@ -70,7 +85,7 @@ class PlayerControl:
 
     def _run(self) -> None:
         while True:
-            name = self._queue.get()
-            if name is None or self._closed.is_set():
+            item = self._queue.get()
+            if item is None or self._closed.is_set():
                 return
-            self.run_one(name)
+            self.run_one(*item)

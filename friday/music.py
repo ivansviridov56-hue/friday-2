@@ -25,6 +25,7 @@ PAUSED = "Поставила на паузу."
 RESUMED = "Продолжаю."
 SKIPPED = "Включаю следующий."
 WENT_BACK = "Возвращаюсь к предыдущему."
+SOUGHT = "Перематываю."
 NOT_FOUND = "Не вижу Яндекс Музыку. Запусти её и включи любой трек."
 NO_ANSWER = "Музыка не ответила на команду."
 ERROR = "Не получилось связаться с Яндекс Музыкой."
@@ -53,6 +54,7 @@ class MediaSession(Protocol):
     async def pause(self) -> bool: ...
     async def skip_next(self) -> bool: ...
     async def skip_previous(self) -> bool: ...
+    async def seek(self, seconds: float) -> bool: ...
 
 
 SessionLister = Callable[[], Awaitable[Sequence[MediaSession]]]
@@ -85,6 +87,10 @@ class MusicController:
     def skip_previous(self) -> str:
         return self._run(self._send("skip_previous", WENT_BACK))
 
+    def seek(self, seconds: float) -> str:
+        """Jump to `seconds` of the current track."""
+        return self._run(self._seek(seconds))
+
     def now_playing(self) -> str:
         return self._run(self._describe())
 
@@ -113,6 +119,12 @@ class MusicController:
             return NOT_FOUND
         accepted = await getattr(session, name)()
         return done if accepted else NO_ANSWER
+
+    async def _seek(self, seconds: float) -> str:
+        session = await self._find()
+        if session is None:
+            return NOT_FOUND
+        return SOUGHT if await session.seek(seconds) else NO_ANSWER
 
     async def _toggle(self) -> str:
         session = await self._find()

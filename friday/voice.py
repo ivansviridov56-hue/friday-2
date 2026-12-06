@@ -295,6 +295,7 @@ def main() -> None:
         player = PlayerControl(MusicController(list_sessions), track_publisher.refresh)
         player.start()
         island.set_button_handler(player.press)
+        island.set_seek_handler(player.seek)
         panel_cover = PanelCoverWriter(
             island.set_cover,
             cache_folder(PROJECT_ROOT),
