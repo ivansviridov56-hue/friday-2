@@ -248,3 +248,4 @@ Stage 46 done (merged into `main` from `try-b`, checked live with green `pytest`
   - Caps Lock indicator: flash-only (`CAPS ВКЛ` / `CAPS ВЫКЛ`, no persistent idle dot).
   - Windows notifications on the island: selectable look in settings (`card` 76 px vs `compact` 58 px), queued with smooth vertical slide transition to the next item, wait in queue while Friday is busy (speaking/listening/panel open) and appear 2 s after returning to calm state, clicking opens the source app, and all 3 features get on/off toggles in Settings.
 
+Stage 46b in progress on branch `stage-46b` (review fixes): 46b-1 and 46b-2 done and checked live (seen-id cap, logo retries, quiet re-check of notification access); 46b-3 done (settings dialog roles, tab keys, focus trap and focus return), waiting for the user's live check and `pytest`. Not merged into `main`; merge only with the user's consent.
