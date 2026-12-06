@@ -22,6 +22,7 @@ from friday.ui_events import (
     EdgeSensitivityChanged,
     IslandTransparencyChanged,
     IslandViewChanged,
+    InputIndicatorTriggered,
     IslandGlassChanged,
     WallpaperChanging,
     LevelChanged,
@@ -73,6 +74,7 @@ class StateShower(Protocol):
     def start_reveal(self, text: str) -> None: ...
     def reveal_chunk(self, start: int, end: int, seconds: float) -> None: ...
     def finish_reveal(self) -> None: ...
+    def show_indicator(self, kind: str, label: str, active: bool) -> None: ...
 
 
 class IslandBridge:
@@ -169,6 +171,8 @@ class IslandBridge:
             )
         elif isinstance(event, LevelChanged):
             self._island.set_mic_level(event.level)
+        elif isinstance(event, InputIndicatorTriggered):
+            self._island.show_indicator(event.kind, event.label, event.active)
         elif isinstance(event, MessageAdded) and event.role == "assistant":
             text = _squash(event.text)
             if not text:

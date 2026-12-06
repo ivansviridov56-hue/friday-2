@@ -63,6 +63,7 @@ from friday.island_expand import (
 from friday.island_buttons import BUTTONS, ButtonState, button_at, button_icons
 from friday.island_seek import SeekClick, bar_geometry, in_zone, seek_position, seekable
 from friday.island_hover import HoverTracker, pointer_in_zone
+from friday.island_indicator import IslandIndicator
 from friday.island_lyrics import IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
 from friday.island_player import content_alpha
@@ -150,6 +151,7 @@ class IslandModel:
         self._measure = measure
         self._line_h = float(line_height)
         self._lyrics = IslandLyrics(lyric_measure or measure, line_height)
+        self._indicator = IslandIndicator()
         self._panel = IslandPanel()
         self._track = NO_TRACK
         self._track_at = 0.0
@@ -218,7 +220,7 @@ class IslandModel:
     @property
     def body_w(self) -> float:
         base = _lerp(CAP_W, self._open_w, self._expand)
-        return self._panel.body_w(self._lyrics.body_w(base))
+        return self._panel.body_w(self._indicator.body_w(self._lyrics.body_w(base)))
 
     @property
     def body_h(self) -> float:
@@ -231,6 +233,10 @@ class IslandModel:
         return self._lyrics
 
     @property
+    def indicator(self) -> IslandIndicator:
+        return self._indicator
+
+    @property
     def panel(self) -> IslandPanel:
         return self._panel
 
@@ -240,8 +246,10 @@ class IslandModel:
 
     @property
     def icon_scale(self) -> float:
-        """The eyes get smaller to make room for a lyric line; other looks do not."""
-        return self._lyrics.icon_scale if self._look == "eyes" else 1.0
+        """The eyes get smaller to make room for a lyric line or indicator; other looks do not."""
+        if self._look != "eyes":
+            return 1.0
+        return min(self._lyrics.icon_scale, self._indicator.icon_scale)
 
     @property
     def lines_h(self) -> float:
@@ -290,6 +298,8 @@ class IslandModel:
     @property
     def dot_color(self) -> str:
         base = self._base_dot_color()
+        if self._indicator.blend > 0.0:
+            base = mix_hex(base, self._indicator.accent_for(base), self._indicator.blend)
         if self._look == "eyes":
             flash = self._composed_eye_expression().flash
             if flash > 0.0:
@@ -704,6 +714,9 @@ class IslandModel:
     def set_lyrics(self, index: int, current: str, next_line: str) -> None:
         self._lyrics.set_frame(index, current, next_line)
 
+    def show_indicator(self, kind: str, label: str, active: bool = True) -> None:
+        self._indicator.trigger(kind, label, active)
+
     def set_edge(self, name: str) -> None:
         self._edge = edge_or_default(name)
 
@@ -824,7 +837,17 @@ class IslandModel:
             animate=self._panel.blend > 0.0,
             playing=self._track.playing,
         )
-        lyrics_allowed = self._state == "idle" and not self._answer_open()
+        indicator_allowed = (
+            self._state == "idle"
+            and not self._answer_open()
+            and not self._panel.wanted_open
+        )
+        self._indicator.tick(dt, indicator_allowed)
+        lyrics_allowed = (
+            self._state == "idle"
+            and not self._answer_open()
+            and not self._indicator.active
+        )
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)
         self._spans = live_spans(self._spans, now)
@@ -870,7 +893,11 @@ class IslandModel:
         return self._look == "eyes" and self._state == "idle" and not self._answer_open()
 
     def _gaze_active(self) -> bool:
-        return self._calm_eyes() and not self._lyrics.active
+        return (
+            self._calm_eyes()
+            and not self._lyrics.active
+            and not self._indicator.active
+        )
 
     def _groove_active(self) -> bool:
         return self._eye_music != "off" and self._calm_eyes()

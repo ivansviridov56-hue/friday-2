@@ -273,3 +273,15 @@ def test_set_island_transparency_writes_line_and_ignores_bad_values():
     for bad in (-1, 101, True, None, "50", float("nan")):
         island.set_island_transparency(bad)  # type: ignore[arg-type]
     assert proc.stdin.lines == ["islandtr 40\n"]
+
+
+def test_show_indicator_writes_encoded_line() -> None:
+    proc = FakeProc()
+    island = make(proc)
+    island.start()
+    island.show_indicator("language", "RU", True)
+    island.show_indicator("caps", "CAPS ВЫКЛ", False)
+    assert proc.stdin.lines == [
+        f"indicator language 1 {base64.b64encode(b'RU').decode('ascii')}\n",
+        f"indicator caps 0 {'CAPS ВЫКЛ'.encode('utf-8') and base64.b64encode('CAPS ВЫКЛ'.encode('utf-8')).decode('ascii')}\n",
+    ]

@@ -12,6 +12,7 @@ from friday.ui_events import (
     EyeSensitivityChanged,
     EdgeSensitivityChanged,
     IslandTransparencyChanged,
+    InputIndicatorTriggered,
 )
 
 
@@ -34,6 +35,7 @@ class FakeIsland:
         self.mic_levels: list[float] = []
         self.glass_modes: list[str] = []
         self.veils = 0
+        self.indicators: list[tuple[str, str, bool]] = []
 
     def set_mic_level(self, level: float) -> None:
         self.mic_levels.append(level)
@@ -46,6 +48,9 @@ class FakeIsland:
 
     def wallpaper_changing(self) -> None:
         self.veils += 1
+
+    def show_indicator(self, kind: str, label: str, active: bool) -> None:
+        self.indicators.append((kind, label, active))
 
     def set_eye_sensitivity(self, percent: int) -> None:
         self.eye_sensitivities.append(percent)
@@ -317,3 +322,19 @@ def test_island_transparency_is_forwarded_and_replayed_on_late_start():
     assert island.island_transparencies == [40]
     bus.publish(IslandTransparencyChanged(75))
     assert island.island_transparencies == [40, 75]
+
+
+def test_input_indicator_is_forwarded_to_island() -> None:
+    bus = UiEventBus()
+    island = FakeIsland()
+    bridge = IslandBridge(bus, island)
+    bridge.start()
+
+    bus.publish(InputIndicatorTriggered("language", "EN", True))
+    bus.publish(InputIndicatorTriggered("caps", "CAPS ВКЛ", True))
+
+    assert island.indicators == [
+        ("language", "EN", True),
+        ("caps", "CAPS ВКЛ", True),
+    ]
+    bridge.close()

@@ -470,4 +470,63 @@ Item {
             }
         }
     }
+    Item {
+        id: indicatorBox
+        readonly property color indColor: backend.indicatorAccent
+        x: (root.width - backend.bodyW) / 2
+        y: 0
+        width: backend.bodyW
+        height: Math.min(backend.bodyH, 34)
+        opacity: backend.indicatorAlpha
+        visible: backend.indicatorAlpha > 0
+        Rectangle {
+            visible: backend.indicatorKind === "language"
+            anchors.right: parent.right
+            anchors.rightMargin: backend.indicatorRight
+            anchors.verticalCenter: parent.verticalCenter
+            width: langText.implicitWidth + 14
+            height: 20
+            radius: 5
+            color: Qt.rgba(indicatorBox.indColor.r, indicatorBox.indColor.g, indicatorBox.indColor.b, 0.16)
+            Text {
+                id: langText
+                anchors.centerIn: parent
+                text: backend.indicatorLabel
+                color: indicatorBox.indColor
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                font.family: backend.fontFamily
+                font.letterSpacing: 0.6
+            }
+        }
+        Row {
+            visible: backend.indicatorKind === "caps"
+            anchors.right: parent.right
+            anchors.rightMargin: backend.indicatorRight
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
+            Shape {
+                width: 10
+                height: 10
+                anchors.verticalCenter: parent.verticalCenter
+                preferredRendererType: Shape.GeometryRenderer
+                layer.enabled: true
+                layer.samples: 4
+                ShapePath {
+                    fillColor: indicatorBox.indColor
+                    strokeColor: "transparent"
+                    PathSvg { path: "M 5 1 L 9 5 L 7 5 L 7 9 L 3 9 L 3 5 L 1 5 Z" }
+                }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: backend.indicatorLabel
+                color: indicatorBox.indColor
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                font.family: backend.fontFamily
+                font.letterSpacing: 0.5
+            }
+        }
+    }
 }

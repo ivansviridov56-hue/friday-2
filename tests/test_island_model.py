@@ -137,3 +137,29 @@ def test_a_long_pause_between_ticks_is_clamped():
 def test_line_height_must_be_positive():
     with pytest.raises(ValueError):
         IslandModel(fake_measure, 0)
+
+
+def test_input_indicator_expands_island_and_yields_lyrics() -> None:
+    m = make()
+    m.set_lyric_mode("one")
+    m.set_lyrics(0, "Строка песни для теста", "")
+    run(m, 0.6)
+    assert m.lyrics.text_alpha == pytest.approx(1.0)
+
+    m.show_indicator("language", "EN", True)
+    run(m, 0.35)
+    assert m.indicator.text_alpha == pytest.approx(1.0)
+    assert m.body_w >= 204.0
+
+    # After 1.5s TTL + close, indicator fades out and lyrics return
+    run(m, 2.3)
+    assert not m.indicator.active
+    assert m.lyrics.text_alpha == pytest.approx(1.0)
+
+
+def test_input_indicator_ignored_while_speaking() -> None:
+    m = make()
+    m.set_state("speaking")
+    m.show_indicator("caps", "CAPS ВКЛ", True)
+    run(m, 0.35)
+    assert not m.indicator.active

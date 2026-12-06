@@ -19,6 +19,7 @@ from friday.island_expand import (
     format_expand_arg,
     parse_hotkey_result,
 )
+from friday.island_indicator import format_indicator_arg
 from friday.island_track import TrackInfo, format_track_arg
 from friday.transparency import parse_percent
 
@@ -231,6 +232,11 @@ class IslandProcess:
         """How the panel opens ('off', 'hover', 'keys', 'both') and the hotkey text ("" =
         none). Ignored when not running."""
         self._send(f"expand {format_expand_arg(mode, hotkey)}\n")
+
+    def show_indicator(self, kind: str, label: str, active: bool) -> None:
+        """Show a brief layout or Caps Lock indicator on the island."""
+        arg = format_indicator_arg(kind, label, active)
+        self._send(f"indicator {arg}\n")
 
     def _send_percent(self, command: str, percent: object) -> None:
         value = parse_percent(percent)

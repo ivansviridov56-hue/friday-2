@@ -63,6 +63,11 @@ from friday.island_lyrics import (
     LYRIC_TEXT_RIGHT,
     LYRIC_WRAP_W,
 )
+from friday.island_indicator import (
+    INDICATOR_ICON_X,
+    INDICATOR_TEXT_RIGHT,
+    parse_indicator_arg,
+)
 from friday.island_lyrics_wire import parse_lyric_line
 from friday.island_panel import panel_window_height
 from friday.island_shape import FLARE, edge_geometry
@@ -386,6 +391,9 @@ class IslandBackend(QObject):
     def set_lyrics(self, index: int, current: str, next_line: str) -> None:
         self._model.set_lyrics(index, current, next_line)
 
+    def show_indicator(self, kind: str, label: str, active: bool) -> None:
+        self._model.show_indicator(kind, label, active)
+
     def show_text(self, text: str) -> None:
         self._model.show_text(text)
 
@@ -558,6 +566,7 @@ class IslandBackend(QObject):
         left = (WINDOW_W - m.body_w) / 2
         x = WINDOW_W / 2 + (left + DOT_LEFT - WINDOW_W / 2) * m.expand
         x += (left + LYRIC_ICON_X - x) * m.lyrics.blend
+        x += (left + INDICATOR_ICON_X - x) * m.indicator.blend
         return m.panel.center_x(x, WINDOW_W / 2)
 
     @Property(int, constant=True)
@@ -583,6 +592,26 @@ class IslandBackend(QObject):
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def lyricRows(self) -> list:  # noqa: N802
         return [[row.text, row.y, row.alpha] for row in self._model.lyrics.rows]
+
+    @Property(int, constant=True)
+    def indicatorRight(self) -> int:  # noqa: N802
+        return int(INDICATOR_TEXT_RIGHT)
+
+    @Property(float, notify=changed)
+    def indicatorAlpha(self) -> float:  # noqa: N802
+        return self._model.indicator.text_alpha
+
+    @Property(str, notify=changed)
+    def indicatorKind(self) -> str:  # noqa: N802
+        return self._model.indicator.kind
+
+    @Property(str, notify=changed)
+    def indicatorLabel(self) -> str:  # noqa: N802
+        return self._model.indicator.label
+
+    @Property(str, notify=changed)
+    def indicatorAccent(self) -> str:  # noqa: N802
+        return self._model.indicator.accent_for(self._model.dot_color)
 
     @Property(str, notify=changed)
     def visibleText(self) -> str:  # noqa: N802
@@ -706,8 +735,19 @@ class IslandBackend(QObject):
 
     @Property(str, notify=changed)
     def lineColor(self) -> str:  # noqa: N802
-        color = QColor(self._model.text_color)
-        color.setAlpha(round(70 + 25 * self._model.gloss_opacity))
+        m = self._model
+        ind_blend = m.indicator.blend
+        if ind_blend > 0.0:
+            base = QColor(m.text_color)
+            accent = QColor(m.indicator.accent_for(m.dot_color))
+            r = round(base.red() + (accent.red() - base.red()) * ind_blend)
+            g = round(base.green() + (accent.green() - base.green()) * ind_blend)
+            b = round(base.blue() + (accent.blue() - base.blue()) * ind_blend)
+            a0 = 70 + 25 * m.gloss_opacity
+            a = round(a0 + (215 - a0) * ind_blend)
+            return QColor(r, g, b, a).name(QColor.NameFormat.HexArgb)
+        color = QColor(m.text_color)
+        color.setAlpha(round(70 + 25 * m.gloss_opacity))
         return color.name(QColor.NameFormat.HexArgb)
 
 
@@ -728,6 +768,7 @@ class _Commands(QObject):
     mic_level = Signal(float)
     spectrum = Signal(object)
     lyric = Signal(int, str, str)
+    indicator = Signal(str, str, bool)
     lyric_mode = Signal(str)
     track = Signal(object)
     cover = Signal(str, str)
@@ -823,6 +864,10 @@ def _read_stdin(commands: _Commands) -> None:
             lyric = parse_lyric_line(arg)
             if lyric is not None:
                 commands.lyric.emit(*lyric)
+        elif name == "indicator" and arg:
+            ind = parse_indicator_arg(arg)
+            if ind is not None:
+                commands.indicator.emit(*ind)
         elif name == "level" and arg:
             try:
                 level = float(arg)
@@ -931,6 +976,7 @@ def main() -> None:
     commands.mic_level.connect(backend.set_mic_level)
     commands.spectrum.connect(backend.set_spectrum)
     commands.lyric.connect(backend.set_lyrics)
+    commands.indicator.connect(backend.show_indicator)
     commands.track.connect(backend.set_track)
     commands.cover.connect(backend.set_cover)
     commands.lyric_mode.connect(backend.set_lyric_mode)

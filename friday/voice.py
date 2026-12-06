@@ -24,6 +24,7 @@ from friday.wallpaper_source import FileWallpaperSource
 from friday.wallpaper_watcher import WallpaperWatcher
 from friday.accent_publisher import AccentPublisher
 from friday.accent_source import RegistryAccentSource
+from friday.input_state import InputStatePublisher, Win32InputStateSource
 from friday.settings_service import SettingsService
 from friday.settings_store import SettingsStore
 from friday.text_input import TextInput
@@ -265,6 +266,8 @@ def main() -> None:
         FileWallpaperSource(), lambda: bus.publish(WallpaperChanging())
     )
     wallpaper_watcher.start()
+    input_publisher = InputStatePublisher(bus, Win32InputStateSource())
+    input_publisher.start()
     stop = threading.Event()
     text_input = TextInput()
     controls = WindowControls()
@@ -364,6 +367,7 @@ def main() -> None:
         island.stop()
         tray.close()
         stop.set()
+        input_publisher.close()
         accent_publisher.close()
         wallpaper_watcher.close()
         worker.join(timeout=5)
