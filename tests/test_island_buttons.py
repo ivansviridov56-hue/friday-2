@@ -13,6 +13,7 @@ from friday.island_buttons import (
     button_at,
     button_center,
     button_icons,
+    toggle_path,
 )
 from friday.island_model import CAP_H, IslandModel
 from friday.island_panel import PANEL_H, PANEL_W
@@ -76,10 +77,24 @@ def test_a_point_finds_its_button_only_inside_the_circle() -> None:
         assert button_at(x + 14, y + 14) is None  # the corner of the square
 
 
-def test_the_middle_icon_follows_playback() -> None:
-    playing, paused = button_icons(True), button_icons(False)
-    assert playing[1] != paused[1]
-    assert (playing[0], playing[2]) == (paused[0], paused[2])
+def test_the_middle_icon_runs_between_pause_and_play() -> None:
+    assert toggle_path(0.0) != toggle_path(1.0)
+    assert toggle_path(0.5) not in (toggle_path(0.0), toggle_path(1.0))
+    assert toggle_path(-1) == toggle_path(0.0) and toggle_path(5) == toggle_path(1.0)
+    assert button_icons(1.0)[0] == button_icons(0.0)[0]
+    # four points in each of the two shapes, always the same count
+    assert toggle_path(0.3).count("L") == toggle_path(1.0).count("L") == 6
+
+
+def test_the_icon_follows_playback_smoothly() -> None:
+    model = make(TrackInfo("Song", "Artist", False, 1.0, 100.0))
+    play = model.button_icons[1]
+    model.set_track(TrackInfo("Song", "Artist", True, 1.0, 100.0), 1.0)
+    model.tick(0.1, 1.0)
+    halfway = model.button_icons[1]
+    run(model, 0.5)
+    assert len({play, halfway, model.button_icons[1]}) == 3
+    assert model.button_icons[1] == toggle_path(1.0)
 
 
 def test_the_circle_fades_in_and_out() -> None:

@@ -19,23 +19,45 @@ BUTTON_SPACING = 52  # px between the centres of neighbours
 BUTTON_CY = 94  # px from the top of the text column: its bottom matches the cover's
 HOVER_ALPHA = 0.14  # opacity of the circle (in the text colour)
 HOVER_SECONDS = 0.15
-PRESS_ALPHA = 0.28  # the circle while the button is held down
-PRESS_SCALE = 0.88  # the icon while the button is held down
-PRESS_SECONDS = 0.08
+PRESS_ALPHA = 0.22  # the circle while the button is held down
+PRESS_SCALE = 0.94  # the icon while the button is held down
+PRESS_SECONDS = 0.16  # slow enough that a quick click does not twitch
+MORPH_SECONDS = 0.25  # play <-> pause
 OFF_ALPHA = 0.35  # the buttons while the shown track is not live: dimmed, not clickable
 ENABLE_SECONDS = 0.25
 _LINE_PREFIX = "panel button "
 
 # SVG paths in a BUTTON_D x BUTTON_D box.
 _PREVIOUS = "M 9 10 h 3 v 12 h -3 Z M 23 10 L 13 16 L 23 22 Z"
-_PLAY = "M 12 9 L 23 16 L 12 23 Z"  # a bit right of the middle: looks centred
-_PAUSE = "M 11 9 h 3.5 v 14 h -3.5 Z M 17.5 9 h 3.5 v 14 h -3.5 Z"
+# Pause and play are two quadrilaterals each (top left, top right, bottom right, bottom
+# left), so one turns into the other point by point: the bars become the triangle.
+_PAUSE_QUADS = (
+    ((11.0, 9.0), (14.5, 9.0), (14.5, 23.0), (11.0, 23.0)),
+    ((17.5, 9.0), (21.0, 9.0), (21.0, 23.0), (17.5, 23.0)),
+)
+_PLAY_QUADS = (  # the triangle (12, 9) (23, 16) (12, 23), cut at x = 17.5
+    ((12.0, 9.0), (17.5, 12.14), (17.5, 19.86), (12.0, 23.0)),
+    ((17.5, 12.14), (23.0, 16.0), (23.0, 16.0), (17.5, 19.86)),
+)
 _NEXT = "M 9 10 L 19 16 L 9 22 Z M 20 10 h 3 v 12 h -3 Z"
 
 
-def button_icons(playing: bool) -> list[str]:
+def toggle_path(pause: float) -> str:
+    """The middle icon: 0 = play, 1 = pause, in between = on its way."""
+    t = min(1.0, max(0.0, pause))
+    parts = []
+    for play, bars in zip(_PLAY_QUADS, _PAUSE_QUADS, strict=True):
+        points = [
+            (p[0] + (b[0] - p[0]) * t, p[1] + (b[1] - p[1]) * t)
+            for p, b in zip(play, bars, strict=True)
+        ]
+        parts.append("M " + " L ".join(f"{x:.2f} {y:.2f}" for x, y in points) + " Z")
+    return " ".join(parts)
+
+
+def button_icons(pause: float) -> list[str]:
     """The paths in the order of BUTTONS; the middle one shows what a press would do."""
-    return [_PREVIOUS, _PAUSE if playing else _PLAY, _NEXT]
+    return [_PREVIOUS, toggle_path(pause), _NEXT]
 
 
 def button_center(index: int) -> tuple[float, float]:
@@ -76,6 +98,7 @@ class ButtonState:
         self._armed: int | None = None  # the button the current press started on
         self._q = [0.0] * len(BUTTONS)
         self._on = 1.0
+        self._morph = 0.0
 
     @property
     def target(self) -> int | None:
@@ -106,11 +129,24 @@ class ButtonState:
         """1 = usable buttons, OFF_ALPHA = dimmed."""
         return OFF_ALPHA + (1.0 - OFF_ALPHA) * smoothstep(self._on)
 
-    def tick(self, dt: float, enabled: bool = True, animate: bool = True) -> None:
+    @property
+    def pause_blend(self) -> float:
+        """0..1: how far the middle icon is on its way from play to pause."""
+        return smoothstep(self._morph)
+
+    def tick(
+        self,
+        dt: float,
+        enabled: bool = True,
+        animate: bool = True,
+        playing: bool = False,
+    ) -> None:
         """`enabled` dims the row when False; without `animate` (nothing is on screen)
         it changes at once."""
         target = 1.0 if enabled else 0.0
         self._on = step_toward(self._on, target, dt, ENABLE_SECONDS) if animate else target
+        goal = 1.0 if playing else 0.0
+        self._morph = step_toward(self._morph, goal, dt, MORPH_SECONDS) if animate else goal
         self._p = [
             step_toward(p, 1.0 if i == self._target else 0.0, dt, HOVER_SECONDS)
             for i, p in enumerate(self._p)

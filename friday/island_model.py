@@ -561,7 +561,7 @@ class IslandModel:
 
     @property
     def button_icons(self) -> list[str]:
-        return button_icons(self._track.playing)
+        return button_icons(self._buttons.pause_blend)
 
     @property
     def track(self) -> TrackInfo:
@@ -795,7 +795,12 @@ class IslandModel:
         self._panel.tick(dt, not self._answer_open(), self._track.present)
         if not self._buttons_ready():
             self._buttons.point(None)
-        self._buttons.tick(dt, self._track.live, animate=self._panel.blend > 0.0)
+        self._buttons.tick(
+            dt,
+            self._track.live,
+            animate=self._panel.blend > 0.0,
+            playing=self._track.playing,
+        )
         lyrics_allowed = self._state == "idle" and not self._answer_open()
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)
