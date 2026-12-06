@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 POLL_SECONDS = 2.0
 FAST_SECONDS = 0.2  # the pause between polls right after a track change ...
 FAST_FOR = 2.0  # ... for this long; the cover is also re-read then, it may lag behind
+SEARCH_SECONDS = 0.5  # while a track still has no cover (slow network) ...
+SEARCH_FOR = 10.0  # ... look this often, for this long after the track change
 HOLD_SECONDS = 1.0  # a new track whose cover is missing or the old one waits this long
 
 
@@ -44,6 +46,7 @@ class CoverPublisher:
         self._clock = clock
         self._seen: tuple[str, str] | None = None
         self._fast_until = 0.0
+        self._search_until = 0.0
         self._wake = threading.Event()
         self._last_key: tuple[str, str] | None = None
         self._last_url: str | None = None
@@ -71,12 +74,20 @@ class CoverPublisher:
 
     def refresh(self) -> None:
         """Look now, and often for a while."""
-        self._fast_until = self._clock() + FAST_FOR
+        now = self._clock()
+        self._fast_until = now + FAST_FOR
+        self._search_until = now + SEARCH_FOR
         self._wake.set()
 
     def next_delay(self) -> float:
         if self._clock() < self._fast_until:
             return min(FAST_SECONDS, self._interval)
+        if (
+            self._last_key is not None
+            and self._last_url is None
+            and self._clock() < self._search_until
+        ):
+            return min(SEARCH_SECONDS, self._interval)
         return self._interval
 
     def _poll(self) -> None:

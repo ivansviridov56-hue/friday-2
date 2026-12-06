@@ -182,3 +182,21 @@ def test_fast_switching_restarts_the_hold_for_the_last_track() -> None:
     source.data = PNG2
     publisher.poll_once()
     assert [e.track for e in events] == [("Old", "Artist"), ("C", "Artist")]
+
+
+def test_a_track_without_a_cover_is_searched_for_a_while_then_left_alone() -> None:
+    from friday.cover_publisher import SEARCH_FOR
+
+    bus, publisher, source, clock, _events = make_publisher()
+    source.data = None
+    publisher.poll_once()
+    bus.publish(TrackChanged("Old", "Artist", True, 0.0, 100.0))
+    clock[0] += 3.0  # the quick polling of the first seconds is over
+    assert 0.2 < publisher.next_delay() <= 0.5
+    clock[0] += SEARCH_FOR
+    assert publisher.next_delay() == 2.0
+    source.data = PNG
+    publisher.poll_once()
+    bus.publish(TrackChanged("New", "Artist", True, 0.0, 100.0))
+    clock[0] += 3.0
+    assert publisher.next_delay() == 2.0  # it has its cover
