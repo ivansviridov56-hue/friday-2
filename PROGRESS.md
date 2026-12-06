@@ -308,9 +308,10 @@ User decisions: the panel opens by hover and / or a hotkey, chosen in the settin
 - 45g (Step 4) done and checked live by the user (`pytest`: 2552 passed in 7.27 s): Settings UI and persistence in `data/settings.json` for `island_notifications` (`off`/`on`, default `off`), conditional `island_notif_style` (`card`/`compact`, default `card`, hidden when notifications are `off`), `island_language` (`off`/`on`, default `off`), and `island_caps` (`off`/`on`, default `off`). Added `IslandNotificationsChanged`, `IslandNotifStyleChanged`, `IslandLanguageChanged`, and `IslandCapsChanged` in `friday/ui_events.py`, wired through `friday/settings_store.py`, `friday/settings_service.py`, `friday/window_api.py`, `friday/ui_bridge.py`, `friday/island_bridge.py`, `friday/input_state.py`, `friday/notif_publisher.py`, `friday/voice.py`, and `friday/ui/` (`index.html`, `app.js`, `styles.css`). Tests in `tests/test_stage45_settings.py` and updated settings/bridge/UI/API test modules.
 - Stage 45 is in `main` (`stage-45` and `main` point at the same commit); `pytest`: 2552 passed in 7.27 s (user's run).
 
-## Stage 46: settings panel redesign (A/B attempt `try-b`: centered overlay + category tabs)
+## Stage 46: settings panel redesign (done, merged into `main`)
 
-- `try-b` built from `main`: turns `#settings` into a centered frosted glass modal (`656 x 464 px` max) with `#settings-backdrop` (click outside / Esc / close button), a left `.settings-nav` sidebar with 4 category tabs (`Внешний вид`, `Остров`, `Музыка и текст`, `Уведомления`), frosted `.setting-card` sections, pill toggle switches (`renderSwitch`), custom progress-filled range sliders with `%` pills (`--p`), segmented controls, and theme color swatches (`tests/test_ui_settings_redesign.py`).
+- A/B comparison (`try-a` right drawer + accordion vs `try-b` centered overlay + category tabs): user verified `pytest` green and chose `try-b`; `try-a` discarded.
+- Centered frosted glass modal (`656 x 464 px` max) with `#settings-backdrop` (click outside / Esc / close button), a left `.settings-nav` sidebar with 4 category tabs (`Внешний вид`, `Остров`, `Музыка и текст`, `Уведомления`), frosted `.setting-card` sections, pill toggle switches (`renderSwitch`), custom progress-filled range sliders with `%` pills (`--p`), segmented controls, and theme color swatches (`tests/test_ui_settings_redesign.py`).
 
 ## Next
 Ideas backlog (nothing chosen yet, ask the user): see IDEAS.md.
