@@ -735,16 +735,55 @@ async function openSettings() {
   }
   settingsPanel.classList.remove("closed");
   settingsPanel.setAttribute("aria-hidden", "false");
+  const activeTab = settingsPanel.querySelector(".nav-tab.active");
+  if (activeTab) {
+    activeTab.focus({ preventScroll: true });
+  }
 }
 
 function closeSettings() {
+  if (settingsPanel.classList.contains("closed")) {
+    return;
+  }
+  const hadFocus = settingsPanel.contains(document.activeElement);
   if (settingsBackdrop) {
     settingsBackdrop.classList.add("closed");
     settingsBackdrop.setAttribute("aria-hidden", "true");
   }
   settingsPanel.classList.add("closed");
   settingsPanel.setAttribute("aria-hidden", "true");
+  if (hadFocus) {
+    settingsButton.focus({ preventScroll: true });
+  }
 }
+
+// Keep Tab / Shift+Tab inside the open settings dialog.
+function settingsFocusables() {
+  const selector = 'button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+  return Array.from(settingsPanel.querySelectorAll(selector)).filter(
+    (el) => !el.disabled && el.getClientRects().length > 0
+  );
+}
+
+settingsPanel.addEventListener("keydown", (event) => {
+  if (event.key !== "Tab") {
+    return;
+  }
+  const items = settingsFocusables();
+  if (items.length === 0) {
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const current = document.activeElement;
+  if (event.shiftKey && (current === first || !settingsPanel.contains(current))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (current === last || !settingsPanel.contains(current))) {
+    event.preventDefault();
+    first.focus();
+  }
+});
 
 if (settingsBackdrop) {
   settingsBackdrop.addEventListener("click", closeSettings);
@@ -869,21 +908,46 @@ if (islandSlider) {
   });
 }
 const settingsBody = document.getElementById("settings-body");
-for (const tab of document.querySelectorAll(".nav-tab")) {
-  tab.addEventListener("click", () => {
-    const target = tab.dataset.tab;
-    for (const btn of document.querySelectorAll(".nav-tab")) {
-      const active = btn === tab;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-selected", String(active));
+const settingsTabs = Array.from(document.querySelectorAll(".nav-tab"));
+
+function activateSettingsTab(tab, moveFocus) {
+  const target = tab.dataset.tab;
+  for (const btn of settingsTabs) {
+    const active = btn === tab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+    btn.tabIndex = active ? 0 : -1;
+  }
+  for (const pane of document.querySelectorAll(".tab-pane")) {
+    const active = pane.dataset.pane === target;
+    pane.classList.toggle("active", active);
+    pane.hidden = !active;
+  }
+  if (settingsBody) {
+    settingsBody.scrollTop = 0;
+  }
+  if (moveFocus) {
+    tab.focus();
+  }
+}
+
+for (const tab of settingsTabs) {
+  tab.addEventListener("click", () => activateSettingsTab(tab, false));
+  tab.addEventListener("keydown", (event) => {
+    const index = settingsTabs.indexOf(tab);
+    let next = -1;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      next = (index + 1) % settingsTabs.length;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      next = (index - 1 + settingsTabs.length) % settingsTabs.length;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = settingsTabs.length - 1;
     }
-    for (const pane of document.querySelectorAll(".tab-pane")) {
-      const active = pane.dataset.pane === target;
-      pane.classList.toggle("active", active);
-      pane.hidden = !active;
-    }
-    if (settingsBody) {
-      settingsBody.scrollTop = 0;
+    if (next >= 0) {
+      event.preventDefault();
+      activateSettingsTab(settingsTabs[next], true);
     }
   });
 }
