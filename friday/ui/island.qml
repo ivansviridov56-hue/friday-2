@@ -664,7 +664,7 @@ Item {
                             maximumLineCount: 1
                             textFormat: Text.PlainText
                             color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.78)
-                            font.pixelSize: 11.5
+                            font.pixelSize: 11
                             font.family: backend.fontFamily
                         }
                     }
@@ -722,7 +722,7 @@ Item {
                             maximumLineCount: 1
                             textFormat: Text.PlainText
                             color: notifBox.tc
-                            font.pixelSize: 12.5
+                            font.pixelSize: 13
                             font.weight: Font.DemiBold
                             font.family: backend.fontFamily
                         }
@@ -736,7 +736,7 @@ Item {
                             maximumLineCount: 1
                             textFormat: Text.PlainText
                             color: Qt.rgba(notifBox.tc.r, notifBox.tc.g, notifBox.tc.b, 0.78)
-                            font.pixelSize: 11.5
+                            font.pixelSize: 12
                             font.family: backend.fontFamily
                         }
                     }

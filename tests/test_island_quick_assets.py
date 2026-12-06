@@ -24,3 +24,8 @@ def test_the_frame_slot_the_page_calls_exists():
 
 def test_the_page_is_driven_by_the_frame_animation():
     assert "FrameAnimation" in QML.read_text(encoding="utf-8")
+
+def test_font_pixel_sizes_are_integers():
+    qml = QML.read_text(encoding="utf-8")
+    decimals = re.findall(r"font\.pixelSize:\s*\d+\.\d+", qml)
+    assert decimals == []
