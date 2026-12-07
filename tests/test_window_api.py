@@ -48,7 +48,6 @@ def test_public_methods_are_the_whole_page_api():
     names = {name for name in dir(WindowApi) if not name.startswith("_")}
     assert names == {
         "submit_text",
-        "debug_log",
         "minimize_window",
         "close_window",
         "resize_window",
@@ -219,11 +218,3 @@ def test_set_island_glass_forwards_and_rejects_non_strings():
     assert api.set_island_glass("gloss") is True
     assert service.snapshot()["current"]["island_glass"] == "gloss"
     assert api.set_island_glass(123) is False
-
-
-def test_debug_log_writes_a_line_and_rejects_non_text(caplog):
-    api, _, _ = make_api()
-    with caplog.at_level("INFO"):
-        assert api.debug_log("use dots") is True
-    assert "circles-debug: use dots" in caplog.text
-    assert api.debug_log(5) is False
