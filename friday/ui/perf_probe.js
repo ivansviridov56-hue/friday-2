@@ -20,7 +20,15 @@
   try {
     new PerformanceObserver((list) => {
       list.getEntries().forEach((e) => {
-        log("long-animation-frame", Math.round(e.duration) + "ms blocking=" + Math.round(e.blockingDuration || 0) + "ms");
+        const scripts = (e.scripts || []).reduce((sum, item) => sum + item.duration, 0);
+        const styleLayout = e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0;
+        const beforeRender = e.renderStart ? e.renderStart - e.startTime : 0;
+        log(
+          "long-animation-frame",
+          Math.round(e.duration) + "ms blocking=" + Math.round(e.blockingDuration || 0) +
+            "ms scripts=" + Math.round(scripts) + "ms before-render=" + Math.round(beforeRender) +
+            "ms style+layout+paint=" + Math.round(styleLayout) + "ms"
+        );
       });
     }).observe({ type: "long-animation-frame", buffered: false });
   } catch (error) { /* not supported */ }
