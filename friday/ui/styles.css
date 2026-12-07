@@ -359,7 +359,7 @@ body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0
 #music-orb:hover #music-cover { transform: scale(1.02); }
 #music-orb:active:not(.hidden),
 #music-orb.pressed {
-  transform: scale(0.92);
+  transform: scale(0.93);
   transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #music-orb:focus-visible { outline: 2px solid var(--orb-stroke-hover, rgba(6, 198, 212, 0.6)); outline-offset: 3px; }
@@ -370,7 +370,8 @@ body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0
   #music-orb:hover #music-cover { transform: none; }
 }
 
-/* Track tooltip above the music circle (stage 19b-2). */
+/* Track tooltip above the music circle (stage 19b-2).
+   Kept always visibility:visible + opacity:0 so its GPU texture stays resident and never drops frame 1 on hover. */
 #music-orb-wrap {
   position: relative; flex: none;
   width: 44px;
@@ -381,7 +382,7 @@ body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0
 }
 #music-tooltip {
   position: absolute; left: 50%; bottom: calc(100% + 10px);
-  transform: translateX(-50%) translateY(4px) scale(0.97);
+  transform: translateX(-50%) translateY(10px) scale(0.94);
   z-index: 3; pointer-events: none;
   display: flex; flex-direction: column; gap: 1px; text-align: center;
   width: max-content; max-width: min(220px, calc(100vw - 32px));
@@ -389,15 +390,14 @@ body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0
   background: var(--surface);
   border: 1px solid var(--stroke);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  opacity: 0; visibility: hidden;
+  opacity: 0; backface-visibility: hidden;
   will-change: opacity, transform;
-  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.2s;
+  transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 :root[data-theme="win11"] #music-tooltip { background: rgba(28, 28, 30, 0.82); }
 #music-orb-wrap:has(#music-orb:not(.hidden):is(:hover, :focus-visible)) #music-tooltip.has-track {
-  opacity: 1; visibility: visible;
+  opacity: 1;
   transform: translateX(-50%) translateY(0) scale(1);
-  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 #music-tooltip-title,
 #music-tooltip-artist {
@@ -409,7 +409,7 @@ body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0
 #music-tooltip-title:empty,
 #music-tooltip-artist:empty { display: none; }
 @media (max-width: 520px) {
-  #music-tooltip { left: auto; right: 0; text-align: right; transform: translateY(4px) scale(0.97); }
+  #music-tooltip { left: auto; right: 0; text-align: right; transform: translateY(10px) scale(0.94); }
   #music-orb-wrap:has(#music-orb:not(.hidden):is(:hover, :focus-visible)) #music-tooltip.has-track {
     transform: translateY(0) scale(1);
   }

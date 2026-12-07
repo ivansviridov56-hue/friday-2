@@ -1164,6 +1164,12 @@ for (const tab of settingsTabs) {
   orb.addEventListener("pointerdown", () => {
     downAt = performance.now();
   });
+  orb.addEventListener("pointercancel", () => {
+    downAt = 0;
+  });
+  orb.addEventListener("pointerleave", () => {
+    downAt = 0;
+  });
   function pulseOrb(ms) {
     clearTimeout(pressTimer);
     if (ms > 0) {

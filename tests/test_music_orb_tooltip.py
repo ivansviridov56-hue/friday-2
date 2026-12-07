@@ -69,6 +69,8 @@ def test_tooltip_is_positioned_above_the_orb_without_blur() -> None:
     assert "text-overflow: ellipsis" in CSS
     assert "@media (prefers-reduced-motion: reduce)" in CSS
     assert "#music-tooltip { transition: none; }" in CSS
+    assert "visibility: hidden" not in block
+    assert "translateY(10px)" in block
 
 
 def test_js_updates_tooltip_safely_and_clears_when_hidden() -> None:
