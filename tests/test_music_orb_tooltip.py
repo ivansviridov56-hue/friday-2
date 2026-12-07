@@ -11,7 +11,7 @@ from friday.ui_events import CoverChanged
 UI = Path(__file__).resolve().parent.parent / "friday" / "ui"
 HTML = (UI / "index.html").read_text(encoding="utf-8")
 CSS = (UI / "styles.css").read_text(encoding="utf-8")
-JS = (UI / "app.js").read_text(encoding="utf-8")
+JS = (UI / "music_orb.js").read_text(encoding="utf-8")
 
 
 def test_bridge_sends_track_to_orb_tooltip() -> None:
@@ -82,10 +82,10 @@ def test_js_updates_tooltip_clamps_bounds_and_clears_when_hidden() -> None:
     assert "setOrbTrack(title, artist)" in JS
     assert "positionOrbTooltip" in JS
     assert "clearOrbTrack" in JS
-    body = JS.split("setOrbTrack(title, artist) {", 1)[1].split("setTheme", 1)[0]
+    body = JS.split("setOrbTrack(title, artist) {", 1)[1].split("setMusicPlaying(playing)", 1)[0]
     assert "textContent" in body
     assert "innerHTML" not in body
     assert 'classList.toggle("has-track"' in body
     assert "positionOrbTooltip()" in body
-    cover_body = JS.split("setCover(image) {", 1)[1].split("setCirclesStyle", 1)[0]
+    cover_body = JS.split("setCover(image) {", 1)[1].split("setMusicPlaying(playing)", 1)[0]
     assert "clearOrbTrack()" in cover_body

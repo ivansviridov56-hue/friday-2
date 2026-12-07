@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 UI = Path(__file__).resolve().parent.parent / "friday" / "ui"
-JS = (UI / "app.js").read_text(encoding="utf-8")
+JS = (UI / "music_orb.js").read_text(encoding="utf-8")
 CSS = (UI / "styles.css").read_text(encoding="utf-8")
 
 
 def test_cover_is_decoded_before_orb_becomes_visible() -> None:
-    body = JS.split("setCover(image) {", 1)[1].split("setCirclesStyle", 1)[0]
+    body = JS.split("setCover(image) {", 1)[1].split("setMusicPlaying(playing)", 1)[0]
     assert 'const appearing = orb.classList.contains("hidden")' in body
     assert "decodeImg(cover).then" in body
     assert body.index("decodeImg(cover)") < body.index('orb.classList.remove("hidden")')

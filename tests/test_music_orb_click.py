@@ -9,7 +9,7 @@ from friday.window_api import WindowApi
 from friday.window_controls import WindowControls
 
 UI = Path(__file__).resolve().parent.parent / "friday" / "ui"
-JS = (UI / "app.js").read_text(encoding="utf-8")
+JS = (UI / "music_orb.js").read_text(encoding="utf-8")
 HTML = (UI / "index.html").read_text(encoding="utf-8")
 CSS = (UI / "styles.css").read_text(encoding="utf-8")
 

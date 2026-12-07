@@ -10,7 +10,7 @@ from friday.ui_events import TrackChanged, UiEventBus
 UI = Path(__file__).resolve().parent.parent / "friday" / "ui"
 HTML = (UI / "index.html").read_text(encoding="utf-8")
 CSS = (UI / "styles.css").read_text(encoding="utf-8")
-JS = (UI / "app.js").read_text(encoding="utf-8")
+JS = (UI / "music_orb.js").read_text(encoding="utf-8")
 
 
 def test_html_wraps_stacked_covers_in_spin_container() -> None:

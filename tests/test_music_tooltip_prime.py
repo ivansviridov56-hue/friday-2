@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 UI = Path(__file__).resolve().parent.parent / "friday" / "ui"
-JS = (UI / "app.js").read_text(encoding="utf-8")
+JS = (UI / "music_orb.js").read_text(encoding="utf-8")
 CSS = (UI / "styles.css").read_text(encoding="utf-8")
 
 
@@ -37,5 +37,5 @@ def test_prime_runs_once_after_a_delay_and_never_during_hover():
 def test_prime_is_requested_when_orb_appears_and_when_track_text_arrives():
     set_cover = JS[JS.index("setCover(image) {") : JS.index("setOrbTrack(title, artist) {")]
     assert "primeOrbTooltip()" in set_cover
-    set_track = JS[JS.index("setOrbTrack(title, artist) {") : JS.index("setCirclesStyle(name)")]
+    set_track = JS[JS.index("setOrbTrack(title, artist) {") : JS.index("setMusicPlaying(playing)")]
     assert "primeOrbTooltip()" in set_track
