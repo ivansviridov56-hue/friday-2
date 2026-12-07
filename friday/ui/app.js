@@ -240,13 +240,10 @@ window.fridayUi = {
                 if (token !== coverSwapToken) {
                   return;
                 }
-                cancelOrbWarmUp(false);
+                cancelOrbWarmUp();
                 orb.classList.remove("hidden");
                 orb.removeAttribute("aria-hidden");
                 orb.tabIndex = 0;
-                if (pageVisibleForWarmUp) {
-                  scheduleLateOrbWarmUp();
-                }
               });
             });
           });
@@ -257,14 +254,13 @@ window.fridayUi = {
     } else {
       currentCoverSrc = "";
       cover.classList.remove("swapping");
-      cancelOrbWarmUp(false);
+      cancelOrbWarmUp();
       orb.classList.add("hidden");
       orb.setAttribute("aria-hidden", "true");
       orb.tabIndex = -1;
       const tip = document.getElementById("music-tooltip");
       if (tip) {
-        cancelTooltipWarmUp(false);
-        tooltipWarmedTrack = "";
+        cancelTooltipWarmUp();
         tip.classList.remove("has-track");
         tip.setAttribute("aria-hidden", "true");
       }
@@ -300,8 +296,7 @@ window.fridayUi = {
     if (hasTrack) {
       warmUpTooltip();
     } else {
-      cancelTooltipWarmUp(false);
-      tooltipWarmedTrack = "";
+      cancelTooltipWarmUp();
     }
   },
   setTheme(name) {
@@ -872,44 +867,18 @@ let settingsWarmedUp = false;
 let pageVisibleForWarmUp = false;
 let orbLayersWarmed = false;
 let orbWarmTimer = 0;
-let orbWarmFrame = 0;
-let lateOrbWarmTimer = 0;
-let tooltipWarmedTrack = "";
+let tooltipWarmed = false;
 let tooltipWarmTimer = 0;
-let tooltipWarmFrame = 0;
 
-function cancelOrbWarmUp(preserveTransition) {
-  if (lateOrbWarmTimer) {
-    clearTimeout(lateOrbWarmTimer);
-    lateOrbWarmTimer = 0;
-  }
-  if (orbWarmFrame) {
-    cancelAnimationFrame(orbWarmFrame);
-    orbWarmFrame = 0;
-  }
+function cancelOrbWarmUp() {
   if (orbWarmTimer) {
     clearTimeout(orbWarmTimer);
     orbWarmTimer = 0;
   }
   const orb = document.getElementById("music-orb");
-  if (!orb) {
-    return;
+  if (orb) {
+    orb.classList.remove("warm-orb");
   }
-  if (
-    !orb.classList.contains("warm-orb") &&
-    !orb.classList.contains("warm-orb-prep") &&
-    !orb.classList.contains("warm-orb-reset")
-  ) {
-    return;
-  }
-  if (preserveTransition) {
-    orb.classList.remove("warm-orb-prep", "warm-orb", "warm-orb-reset");
-    return;
-  }
-  orb.classList.add("warm-orb-reset");
-  orb.classList.remove("warm-orb-prep", "warm-orb");
-  void orb.offsetHeight;
-  orb.classList.remove("warm-orb-reset");
 }
 
 function warmUpOrbLayers() {
@@ -921,100 +890,42 @@ function warmUpOrbLayers() {
     return;
   }
   orbLayersWarmed = true;
-  cancelOrbWarmUp(false);
-  orb.classList.add("warm-orb-prep");
-  void orb.offsetHeight;
-  orbWarmFrame = requestAnimationFrame(() => {
-    orbWarmFrame = 0;
-    if (!orb.classList.contains("warm-orb-prep")) {
-      return;
-    }
-    orb.classList.remove("warm-orb-prep");
-    orb.classList.add("warm-orb");
-    orbWarmTimer = setTimeout(() => {
-      orbWarmTimer = 0;
-      cancelOrbWarmUp(false);
-    }, WARM_UP_HOLD_MS);
-  });
+  orb.classList.add("warm-orb");
+  orbWarmTimer = setTimeout(() => {
+    orbWarmTimer = 0;
+    cancelOrbWarmUp();
+  }, WARM_UP_HOLD_MS);
 }
 
-function scheduleLateOrbWarmUp() {
-  if (lateOrbWarmTimer) {
-    clearTimeout(lateOrbWarmTimer);
-  }
-  lateOrbWarmTimer = setTimeout(() => {
-    lateOrbWarmTimer = 0;
-    orbLayersWarmed = false;
-    tooltipWarmedTrack = "";
-    warmUpOrbLayers();
-    warmUpTooltip();
-  }, 520);
-}
-
-function cancelTooltipWarmUp(preserveTransition) {
-  if (tooltipWarmFrame) {
-    cancelAnimationFrame(tooltipWarmFrame);
-    tooltipWarmFrame = 0;
-  }
+function cancelTooltipWarmUp() {
   if (tooltipWarmTimer) {
     clearTimeout(tooltipWarmTimer);
     tooltipWarmTimer = 0;
   }
   const tip = document.getElementById("music-tooltip");
-  if (!tip) {
-    return;
+  if (tip) {
+    tip.classList.remove("warm-tip");
   }
-  if (
-    !tip.classList.contains("warm-tip") &&
-    !tip.classList.contains("warm-tip-prep") &&
-    !tip.classList.contains("warm-tip-reset")
-  ) {
-    return;
-  }
-  if (preserveTransition) {
-    tip.classList.remove("warm-tip-prep", "warm-tip", "warm-tip-reset");
-    return;
-  }
-  tip.classList.add("warm-tip-reset");
-  tip.classList.remove("warm-tip-prep", "warm-tip");
-  void tip.offsetHeight;
-  tip.classList.remove("warm-tip-reset");
 }
 
 function warmUpTooltip() {
-  if (!pageVisibleForWarmUp) {
+  if (tooltipWarmed || !pageVisibleForWarmUp) {
     return;
   }
   const orb = document.getElementById("music-orb");
   const tip = document.getElementById("music-tooltip");
-  const titleEl = document.getElementById("music-tooltip-title");
-  const artistEl = document.getElementById("music-tooltip-artist");
   if (!orb || !tip || !tip.classList.contains("has-track")) {
     return;
   }
   if (orb.matches(":hover, :focus-visible")) {
     return;
   }
-  const trackKey = (titleEl ? titleEl.textContent : "") + "\n" + (artistEl ? artistEl.textContent : "");
-  if (!trackKey.trim() || trackKey === tooltipWarmedTrack) {
-    return;
-  }
-  tooltipWarmedTrack = trackKey;
-  cancelTooltipWarmUp(false);
-  tip.classList.add("warm-tip-prep");
-  void tip.offsetHeight;
-  tooltipWarmFrame = requestAnimationFrame(() => {
-    tooltipWarmFrame = 0;
-    if (!tip.classList.contains("warm-tip-prep")) {
-      return;
-    }
-    tip.classList.remove("warm-tip-prep");
-    tip.classList.add("warm-tip");
-    tooltipWarmTimer = setTimeout(() => {
-      tooltipWarmTimer = 0;
-      cancelTooltipWarmUp(false);
-    }, WARM_UP_HOLD_MS);
-  });
+  tooltipWarmed = true;
+  tip.classList.add("warm-tip");
+  tooltipWarmTimer = setTimeout(() => {
+    tooltipWarmTimer = 0;
+    cancelTooltipWarmUp();
+  }, WARM_UP_HOLD_MS);
 }
 
 function warmUpSettings() {
@@ -1340,15 +1251,15 @@ for (const tab of settingsTabs) {
     }
   }
   orb.addEventListener("pointerenter", () => {
-    cancelOrbWarmUp(true);
-    cancelTooltipWarmUp(true);
+    cancelOrbWarmUp();
+    cancelTooltipWarmUp();
   });
   orb.addEventListener("focus", () => {
-    cancelOrbWarmUp(true);
-    cancelTooltipWarmUp(true);
+    cancelOrbWarmUp();
+    cancelTooltipWarmUp();
   });
   orb.addEventListener("pointerdown", () => {
-    cancelOrbWarmUp(true);
+    cancelOrbWarmUp();
     if (!orb.classList.contains("hidden")) {
       pulseOrb(220);
     }
