@@ -283,8 +283,13 @@ header h1, #status { position: relative; pointer-events: none; }
 #composer {
   flex: 0 1 220px;
   padding: 4px 6px 4px 18px;
-  transition: flex-basis 0.6s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.3s,
+  translate: 0 0;
+  transition: translate 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+              flex-basis 0.6s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.3s,
               height 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+#dock:has(#music-orb.hidden) #composer {
+  translate: 28px 0;
 }
 #composer:hover,
 #composer:focus-within,
@@ -297,14 +302,15 @@ header h1, #status { position: relative; pointer-events: none; }
 
 
 /* Music circle, take 2: shows the cover, hidden when nothing is playing.
-   #music-orb stays 44x44 so the circle is never squished during reveal; #music-orb-wrap
-   animates the horizontal dock space smoothly. */
+   #music-orb stays 44x44 and #composer centers via GPU translate, so reveal never triggers
+   flexbox reflow or backdrop-filter re-rasterization. */
 #music-orb {
   width: 44px; height: 44px; margin-bottom: 1px; overflow: hidden;
+  opacity: 1;
   backface-visibility: hidden;
 }
 #music-orb.hidden {
-  opacity: 0; transform: scale(0.75);
+  opacity: 0; transform: scale(0.72);
   border-color: transparent; pointer-events: none;
 }
 #music-spin {
@@ -329,14 +335,14 @@ header h1, #status { position: relative; pointer-events: none; }
      cost a re-blur on every frame of the hover. The glow is switched, not animated:
      a 20 px shadow redrawn each frame was the other cause of the jerk. */
   backdrop-filter: none;
-  transition: opacity 0.36s ease,
-              transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.32s ease,
+              transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
               border-color 0.25s;
 }
 #music-cover {
   transform: scale(1); will-change: transform, opacity; backface-visibility: hidden;
   opacity: 1;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
 #music-cover.swapping { opacity: 0; }
 /* Hover light: a white veil that only changes its opacity (no filter, no repaint). */
@@ -344,21 +350,21 @@ header h1, #status { position: relative; pointer-events: none; }
 #music-orb::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: rgba(255, 255, 255, 0.12); opacity: 0; will-change: opacity;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
 }
 #music-orb:hover::after { opacity: 1; }
 /* The resting shadow stays on hover: a changing shadow was redrawn on the first hover. */
 body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
-#music-orb:hover { transform: scale(1.07); }
-#music-orb:hover #music-cover { transform: scale(1.04); }
+#music-orb:hover { transform: scale(1.06); }
+#music-orb:hover #music-cover { transform: scale(1.02); }
 #music-orb:active:not(.hidden),
 #music-orb.pressed {
   transform: scale(0.92);
-  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #music-orb:focus-visible { outline: 2px solid var(--orb-stroke-hover, rgba(6, 198, 212, 0.6)); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
-  #music-orb, #music-orb-wrap { transition: none; }
+  #composer, #music-orb, #music-orb-wrap { transition: none; }
   #music-spin { animation: none; }
   #music-cover { transition: none; }
   #music-orb:hover #music-cover { transform: none; }
@@ -369,11 +375,9 @@ body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0
   position: relative; flex: none;
   width: 44px;
   display: flex; align-items: flex-end; justify-content: center;
-  transition: width 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-              margin 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #music-orb-wrap:has(#music-orb.hidden) {
-  width: 0; margin-left: -12px; pointer-events: none;
+  pointer-events: none;
 }
 #music-tooltip {
   position: absolute; left: 50%; bottom: calc(100% + 10px);
