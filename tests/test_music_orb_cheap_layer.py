@@ -29,3 +29,13 @@ def test_orb_shadow_is_static_and_hover_does_not_repaint_it():
         assert "border-color" not in body
     for theme in THEMES:
         assert "#music-orb:hover" not in theme
+
+
+def test_sheen_is_never_opacity_zero_so_its_layer_is_drawn_before_the_first_hover():
+    # An opacity: 0 layer is not drawn at all, so its first hover / press had to create and
+    # draw it (~90 ms stall, found with FRIDAY_PERF_CSS=sheen). 1 % is invisible but drawn.
+    rule = re.search(r"#music-orb::after\s*\{([^}]*)\}", CSS)
+    assert rule, "missing #music-orb::after rule"
+    assert "opacity: 0.01;" in rule.group(1)
+    assert "opacity: 0;" not in rule.group(1)
+    assert "#music-orb:hover::after { opacity: 1; }" in CSS

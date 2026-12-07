@@ -69,7 +69,7 @@ def test_the_circle_looks_clickable_and_uses_gpu_only_hover() -> None:
 def test_the_hover_sheen_and_rim_use_gpu_opacity_only() -> None:
     assert "#music-orb::after" in CSS
     veil = CSS.split("#music-orb::after {", 1)[1].split("}", 1)[0]
-    assert "opacity: 0;" in veil
+    assert "opacity: 0.01;" in veil  # not 0: see test_music_orb_cheap_layer
     assert "will-change: opacity;" in veil
     assert "transition: opacity" in veil
     assert "var(--orb-stroke-hover" in veil
