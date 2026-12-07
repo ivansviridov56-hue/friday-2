@@ -33,7 +33,7 @@ def test_css_fades_cover_smoothly_and_uses_calm_orb_easing() -> None:
     assert "#music-cover.swapping { opacity: 0; }" in CSS
     orb_block = CSS.split("#music-orb {\n  will-change: transform;", 1)[1].split("}", 1)[0]
     assert "cubic-bezier(0.34, 1.56" not in orb_block
-    assert "cubic-bezier(0.22, 1, 0.36, 1)" in orb_block
+    assert "cubic-bezier(0.33, 1, 0.68, 1)" in orb_block
 
 
 def test_js_predecodes_and_crossfades_cover_without_resetting_spin() -> None:
