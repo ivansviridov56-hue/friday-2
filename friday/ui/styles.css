@@ -388,6 +388,12 @@ header h1, #status { position: relative; pointer-events: none; }
   transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.50s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Warm-up (see primeOrbTooltip in app.js): drawn once at 1 % so the first real show is smooth. */
+#music-tooltip.tip-prime {
+  opacity: 0.01;
+  transform: translate3d(calc(-50% + var(--tip-shift)), 0, 0) scale(1);
+  transition: none;
+}
 #music-tooltip-text {
   display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: center;
   transition: opacity 0.26s ease;

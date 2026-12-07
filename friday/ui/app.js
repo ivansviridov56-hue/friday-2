@@ -250,6 +250,37 @@ function positionOrbTooltip() {
   }
   tip.style.setProperty("--tip-shift", Math.round(shift) + "px");
 }
+// The tooltip is invisible (opacity 0) until the first hover, and the browser does not draw
+// invisible things. So its first real show had to draw the layer, the shadow and the text in
+// the middle of the animation. Once the circle and a track are there, the tooltip is drawn once
+// at 1 % opacity (invisible, not clickable), like the settings overlay below.
+const TIP_PRIME_DELAY_MS = 700;
+const TIP_PRIME_HOLD_MS = 450;
+let tipPrimed = false;
+let tipPrimeTimer = 0;
+function primeOrbTooltip() {
+  if (tipPrimed || tipPrimeTimer) {
+    return;
+  }
+  tipPrimeTimer = setTimeout(() => {
+    tipPrimeTimer = 0;
+    const orb = document.getElementById("music-orb");
+    const tip = document.getElementById("music-tooltip");
+    if (tipPrimed || !orb || !tip) {
+      return;
+    }
+    if (orb.classList.contains("hidden") || !tip.classList.contains("has-track")) {
+      return;
+    }
+    if (orb.matches(":hover, :focus-visible")) {
+      return;
+    }
+    tipPrimed = true;
+    positionOrbTooltip();
+    tip.classList.add("tip-prime");
+    setTimeout(() => tip.classList.remove("tip-prime"), TIP_PRIME_HOLD_MS);
+  }, TIP_PRIME_DELAY_MS);
+}
 function clearOrbTrack() {
   const tip = document.getElementById("music-tooltip");
   const titleEl = document.getElementById("music-tooltip-title");
@@ -313,6 +344,7 @@ window.fridayUi = {
               orb.removeAttribute("aria-hidden");
               orb.tabIndex = 0;
               positionOrbTooltip();
+              primeOrbTooltip();
             });
           });
         });
@@ -363,6 +395,7 @@ window.fridayUi = {
     tip.setAttribute("aria-hidden", hasTrack ? "false" : "true");
     if (hasTrack) {
       positionOrbTooltip();
+      primeOrbTooltip();
     }
   },
   setCirclesStyle(name) {
