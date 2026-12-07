@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+import pytest
+
 from friday.window_reveal import SETTLE_DELAY, TIMEOUT, WindowReveal
 
 
@@ -27,11 +29,14 @@ class FakeTimer:
 
 
 class Rig:
-    def __init__(self, results: list[bool] | None = None) -> None:
+    def __init__(self, results: list[bool] | None = None, wait_for_assistant: bool = False) -> None:
         self.calls = 0
+        self.now = 100.0
         self.timers: list[FakeTimer] = []
         self._results = results or []
-        self.reveal = WindowReveal(self._uncloak, self._timer)
+        self.reveal = WindowReveal(
+            self._uncloak, self._timer, wait_for_assistant=wait_for_assistant, clock=lambda: self.now
+        )
 
     def _uncloak(self) -> bool:
         self.calls += 1
@@ -140,3 +145,84 @@ def test_delays_are_sensible() -> None:
     # The page fades in for 0.5 s; that must finish while the window is still cloaked.
     assert SETTLE_DELAY >= 0.5
     assert SETTLE_DELAY < TIMEOUT <= 10
+
+
+def test_waiting_window_is_not_revealed_by_the_page_alone() -> None:
+    rig = Rig(wait_for_assistant=True)
+    rig.reveal.arm(True)
+    rig.reveal.ready()
+    assert [t.delay for t in rig.timers] == [TIMEOUT]
+    assert rig.calls == 0
+
+
+def test_assistant_ready_after_the_page_only_waits_for_the_rest_of_the_settle_time() -> None:
+    rig = Rig(wait_for_assistant=True)
+    rig.reveal.arm(True)
+    rig.reveal.ready()
+    rig.now += 0.25
+    rig.reveal.assistant_ready()
+    assert rig.timers[1].delay == pytest.approx(SETTLE_DELAY - 0.25)
+    rig.timers[1].fire()
+    assert rig.calls == 1
+
+
+def test_assistant_ready_long_after_the_page_reveals_at_once() -> None:
+    rig = Rig(wait_for_assistant=True)
+    rig.reveal.arm(True)
+    rig.reveal.ready()
+    rig.now += 3.0
+    rig.reveal.assistant_ready()
+    assert rig.timers[1].delay == 0.0
+
+
+def test_page_ready_after_the_assistant_waits_the_full_settle_time() -> None:
+    rig = Rig(wait_for_assistant=True)
+    rig.reveal.arm(True)
+    rig.reveal.assistant_ready()
+    assert [t.delay for t in rig.timers] == [TIMEOUT]
+    rig.reveal.ready()
+    assert rig.timers[1].delay == SETTLE_DELAY
+
+
+def test_both_ready_before_arm_are_remembered() -> None:
+    rig = Rig(wait_for_assistant=True)
+    rig.reveal.ready()
+    rig.reveal.assistant_ready()
+    rig.reveal.arm(True)
+    assert [t.delay for t in rig.timers] == [TIMEOUT, SETTLE_DELAY]
+
+
+def test_safety_timer_reveals_when_the_assistant_never_gets_ready() -> None:
+    rig = Rig(wait_for_assistant=True)
+    rig.reveal.arm(True)
+    rig.reveal.ready()
+    rig.timers[0].fire()
+    assert rig.calls == 1
+
+
+def test_assistant_ready_twice_starts_one_timer() -> None:
+    rig = Rig(wait_for_assistant=True)
+    rig.reveal.arm(True)
+    rig.reveal.ready()
+    rig.reveal.assistant_ready()
+    rig.reveal.assistant_ready()
+    assert len(rig.timers) == 2
+
+
+def test_assistant_ready_is_harmless_without_waiting() -> None:
+    rig = Rig()
+    rig.reveal.arm(True)
+    rig.reveal.assistant_ready()
+    assert [t.delay for t in rig.timers] == [TIMEOUT]
+    rig.reveal.ready()
+    assert rig.timers[1].delay == SETTLE_DELAY
+
+
+def test_voice_waits_for_the_assistant_unless_it_is_switched_off() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "friday"
+    voice = (root / "voice.py").read_text(encoding="utf-8")
+    window = (root / "window.py").read_text(encoding="utf-8")
+    assert 'wait_for_assistant="assistant" not in off' in voice
+    assert "State.LOADING" in window and "reveal.assistant_ready()" in window

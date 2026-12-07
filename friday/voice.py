@@ -383,6 +383,7 @@ def main() -> None:
             ),
             controls,
             lifecycle,
+            wait_for_assistant="assistant" not in off,
         )  # blocks until the tray "Выйти"
     finally:
         if on_edge is not None:

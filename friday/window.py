@@ -63,8 +63,12 @@ def run_window(
     api: WindowApi | None = None,
     controls: WindowControls | None = None,
     lifecycle: WindowLifecycle | None = None,
+    wait_for_assistant: bool = False,
 ) -> None:
-    """Show the window and block until it is closed. Must run on the main thread."""
+    """Show the window and block until it is closed. Must run on the main thread.
+
+    `wait_for_assistant`: keep the window hidden until the assistant has loaded its models.
+    """
     import webview
     from friday.win_backdrop import Backdrop
     from friday.win_center import center_window
@@ -109,7 +113,15 @@ def run_window(
         activate=WindowFocus(window).activate,
         report=(lambda text: logger.info("perf: %s", text)) if perf_enabled(os.environ) else None,
     )
-    reveal = WindowReveal(lambda: fade.appear(cloak.uncloak))
+    reveal = WindowReveal(lambda: fade.appear(cloak.uncloak), wait_for_assistant=wait_for_assistant)
+
+    def on_assistant_state(event: object) -> None:
+        if isinstance(event, StateChanged) and event.state is not State.LOADING:
+            logger.info("window: the assistant is ready (%s), the window may be shown", event.state.value)
+            reveal.assistant_ready()
+
+    if wait_for_assistant:
+        bus.subscribe(on_assistant_state)  # the bus replays the last state, so none is missed
 
     centered = False
 
@@ -165,6 +177,7 @@ def run_window(
         reveal.close()
         fade.close()
         bus.unsubscribe(bridge.on_event)
+        bus.unsubscribe(on_assistant_state)
         if controls is not None:
             controls.unbind()
         if lifecycle is not None:
