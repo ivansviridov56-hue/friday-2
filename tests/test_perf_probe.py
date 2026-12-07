@@ -56,7 +56,7 @@ def test_perf_css_names_are_parsed_and_unknown_ones_ignored():
 
     assert perf_css_names({}) == []
     assert perf_css_names({"FRIDAY_PERF_CSS": " Circles , orb ,nope"}) == ["circles", "orb"]
-    assert set(PERF_CSS) == {"circles", "orb"}
+    assert set(PERF_CSS) == {"circles", "orb", "spin", "sheen", "scale", "tipshadow"}
 
 
 def test_install_adds_a_style_element_for_the_chosen_variants():
@@ -72,3 +72,14 @@ def test_no_css_variants_means_a_single_script():
     scripts = []
     PerfProbe(lambda js: scripts.append(js)).install()
     assert len(scripts) == 1
+
+
+def test_orb_variant_is_the_sum_of_its_four_parts():
+    from friday.perf_probe import PERF_CSS
+
+    for part in ("spin", "sheen", "scale", "tipshadow"):
+        assert PERF_CSS[part] in PERF_CSS["orb"]
+    assert "animation: none" in PERF_CSS["spin"]
+    assert "::after" in PERF_CSS["sheen"]
+    assert "transform: none" in PERF_CSS["scale"]
+    assert "box-shadow: none" in PERF_CSS["tipshadow"] and "#music-tooltip" in PERF_CSS["tipshadow"]

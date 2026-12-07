@@ -20,16 +20,21 @@ PROBE_JS = (Path(__file__).resolve().parent / "ui" / "perf_probe.js").read_text(
 DRAIN_JS = "window.__fridayPerf ? window.__fridayPerf.drain() : ''"
 POLL_SECONDS = 2.0
 
-# FRIDAY_PERF_CSS=circles,orb switches page parts off, to find which one makes the stalls.
+# FRIDAY_PERF_CSS=circles,orb,spin,sheen,scale,tipshadow switches page parts off, to find which
+# one makes the stalls (orb = spin + sheen + scale + tipshadow).
+_PARTS = {
+    "spin": "#music-spin { animation: none !important; }",
+    "sheen": "#music-orb::after { display: none !important; }",
+    "scale": (
+        "#music-orb, #music-orb:hover, #music-orb:active, #music-orb.pressed"
+        " { transform: none !important; will-change: auto !important; transition: none !important; }"
+    ),
+    "tipshadow": "#music-tooltip { box-shadow: none !important; }",
+}
 PERF_CSS = {
     "circles": "#bg-layer, #circles-custom { display: none !important; }",
-    "orb": (
-        "#music-spin { animation: none !important; }"
-        " #music-orb::after { display: none !important; }"
-        " #music-orb, #music-orb:hover, #music-orb:active, #music-orb.pressed"
-        " { transform: none !important; will-change: auto !important; transition: none !important; }"
-        " #music-tooltip { box-shadow: none !important; }"
-    ),
+    **_PARTS,
+    "orb": " ".join(_PARTS.values()),
 }
 
 
