@@ -99,10 +99,11 @@ class CoverPublisher:
             if self._last_key is None:
                 self._gone_since = None
                 return
-            if self._gone_since is None:
-                self._gone_since = now
-            if now - self._gone_since < GONE_AFTER:
-                return
+            if self._last_url is not None:
+                if self._gone_since is None:
+                    self._gone_since = now
+                if now - self._gone_since < GONE_AFTER:
+                    return
             self._gone_since = None
             self._hold_key = None
             self._last_key, self._last_url = None, None
