@@ -59,12 +59,14 @@ class CoverChanged:
 
     `idle` says there is no track at all (not just a track without a cover): the island
     panel then keeps the last cover. `track` is the (title, artist) the cover belongs
-    to (never logged).
+    to (never logged). `color` is the accent colour of the cover (r, g, b) for the circle
+    and its tooltip; None when there is none.
     """
 
     image: str | None
     idle: bool = field(default=False, compare=False)
     track: tuple[str, str] | None = field(default=None, compare=False, repr=False)
+    color: tuple[int, int, int] | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)

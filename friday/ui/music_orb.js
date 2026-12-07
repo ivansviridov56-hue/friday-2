@@ -181,6 +181,7 @@ window.fridayOrb = {
       orb.setAttribute("aria-hidden", "true");
       orb.tabIndex = -1;
       clearOrbTrack();
+      window.fridayTint.clear();
     }
   },
   setOrbTrack(title, artist) {

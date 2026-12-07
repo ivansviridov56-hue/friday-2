@@ -165,6 +165,9 @@ class UiBridge:
             return f"window.fridayUi.setLevel({level:.3f})"
         if isinstance(event, CoverChanged):
             script = f"window.fridayUi.setCover({json.dumps(event.image)})"
+            if event.color is not None:
+                r, g, b = event.color
+                script += f"; window.fridayUi.setCoverColor(\"{r}, {g}, {b}\")"
             if event.track is not None:
                 title, artist = event.track
                 script += (

@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable
 from typing import Protocol
 
+from friday.cover_color import dominant_color
 from friday.cover_data import to_data_url
 from friday.ui_events import CoverChanged, TrackChanged, UiEventBus
 
@@ -114,14 +115,16 @@ class CoverPublisher:
         fresh = now < self._fast_until
         if same and self._last_url is not None and not fresh:
             return
-        url = to_data_url(self._source.cover())
+        raw = self._source.cover()
+        url = to_data_url(raw)
         if same and (url == self._last_url or url is None):
             return
         if not same and self._holding(key, url):
             return
         self._hold_key = None
         self._last_key, self._last_url = key, url
-        self._bus.publish(CoverChanged(url, idle=False, track=key))
+        color = dominant_color(raw) if url is not None else None
+        self._bus.publish(CoverChanged(url, idle=False, track=key, color=color))
 
     def _holding(self, key: tuple[str, str] | None, url: str | None) -> bool:
         """Music reports a new title a moment before its picture: a missing or unchanged

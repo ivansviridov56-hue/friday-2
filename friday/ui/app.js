@@ -185,6 +185,9 @@ window.fridayUi = {
   setOrbTrack(title, artist) {
     window.fridayOrb.setOrbTrack(title, artist);
   },
+  setCoverColor(rgb) {
+    window.fridayTint.set(rgb);
+  },
   setCirclesStyle(name) {
     window.fridayCircles.use(name);
   },

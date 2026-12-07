@@ -361,6 +361,25 @@ header h1, #status { position: relative; pointer-events: none; }
   outline-offset: 3px;
 }
 
+/* Cover colour (stage 19e-2): cover_tint.js sets --cover-color on the wrap and the class .tinted. The
+   registered property lets the browser fade from the old colour to the new one. */
+@property --cover-color {
+  syntax: "<color>"; inherits: true; initial-value: rgb(128 128 128);
+}
+#music-orb-wrap.tinted {
+  --tip-bg-cover: color-mix(in srgb, var(--cover-color) 24%, var(--tooltip-bg, var(--surface)));
+  --tip-border-cover: color-mix(in srgb, var(--cover-color) 50%, var(--tooltip-border, var(--stroke-open)));
+  transition: --cover-color 0.62s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+#music-orb-wrap.tint-instant { transition: none; }
+#music-orb::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+}
+#music-orb-wrap.tinted #music-orb::before {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cover-color) 80%, white),
+              0 0 16px color-mix(in srgb, var(--cover-color) 55%, transparent);
+}
+
 /* Track tooltip above the music circle (stage 19b-2): pure GPU opacity + transform without per-frame backdrop blur. */
 #music-tooltip {
   --tip-shift: 0px;
@@ -370,8 +389,8 @@ header h1, #status { position: relative; pointer-events: none; }
   display: flex; align-items: center; justify-content: center;
   width: max-content; max-width: min(250px, calc(100vw - 24px));
   padding: 8px 15px; border-radius: 15px;
-  background: var(--tooltip-bg, var(--surface));
-  border: 1px solid var(--tooltip-border, var(--stroke-open));
+  background: var(--tip-bg-cover, var(--tooltip-bg, var(--surface)));
+  border: 1px solid var(--tip-border-cover, var(--tooltip-border, var(--stroke-open)));
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   opacity: 0;
   transform: translate3d(calc(-50% + var(--tip-shift)), 8px, 0) scale(0.97);
@@ -424,7 +443,7 @@ header h1, #status { position: relative; pointer-events: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #composer, #music-orb, #music-orb-wrap, #music-tooltip, #music-cover-next, #music-tooltip-text { transition: none; }
+  #composer, #music-orb, #music-orb-wrap, #music-orb-wrap.tinted, #music-tooltip, #music-cover-next, #music-tooltip-text { transition: none; }
   #music-spin { animation: none; }
   #music-cover { transition: none; }
   #music-orb:hover #music-cover { transform: none; }
