@@ -61,3 +61,9 @@ def test_page_sends_preview_on_input_and_save_on_change() -> None:
     assert "updateTransparencySlider(transparencySlider.value, false)" in JS
     assert "updateTransparencySlider(transparencySlider.value, true)" in JS
     assert "api.set_transparency(next.value, next.save)" in JS
+
+
+def test_page_ignores_echoed_updates_while_dragging() -> None:
+    assert "transparencyDragging" in JS
+    body = JS.split("setTransparency(percent) {", 1)[1].split("setAccent(", 1)[0]
+    assert "if (transparencyDragging || transparencyPending !== null || transparencySending)" in body

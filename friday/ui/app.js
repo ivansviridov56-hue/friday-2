@@ -272,10 +272,10 @@ window.fridayUi = {
   },
   setTransparency(percent) {
     const value = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
-    root.style.setProperty("--transparency", String(value));
-    if (transparencyPending !== null || transparencySending) {
+    if (transparencyDragging || transparencyPending !== null || transparencySending) {
       return;
     }
+    root.style.setProperty("--transparency", String(value));
     const slider = document.getElementById("transparency");
     const label = document.getElementById("transparency-value");
     if (slider) {
@@ -940,6 +940,7 @@ const transparencySlider = document.getElementById("transparency");
 const transparencyLabel = document.getElementById("transparency-value");
 let transparencyPending = null;
 let transparencySending = false;
+let transparencyDragging = false;
 
 async function flushTransparency() {
   if (transparencySending || transparencyPending === null) {
@@ -979,11 +980,22 @@ function updateTransparencySlider(value, save) {
   flushTransparency();
 }
 
+transparencySlider.addEventListener("pointerdown", () => {
+  transparencyDragging = true;
+});
+window.addEventListener("pointerup", () => {
+  transparencyDragging = false;
+});
+transparencySlider.addEventListener("blur", () => {
+  transparencyDragging = false;
+});
+
 transparencySlider.addEventListener("input", () => {
   updateTransparencySlider(transparencySlider.value, false);
 });
 
 transparencySlider.addEventListener("change", () => {
+  transparencyDragging = false;
   updateTransparencySlider(transparencySlider.value, true);
 });
 // Island sensitivity sliders: live preview while dragging, save to disk on release.
