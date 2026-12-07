@@ -33,6 +33,7 @@ from friday.text_input import TextInput
 from friday.window_api import WindowApi
 from friday.window_controls import WindowControls
 from friday.wake_listener import WakeListener
+from friday.debug_off import switched_off
 from friday.wake_setup import SerializedTranscriber, WakeIndicator, env_flag
 from friday.screen_capture import capture_screen
 from friday.screen_handler import make_screen_handler
@@ -259,20 +260,26 @@ def main() -> None:
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
 
+    off = switched_off()
+    if off:
+        log.warning("switched off for debugging: %s", sorted(off))
     bus = UiEventBus()
     settings = SettingsService(bus, SettingsStore(), os.environ)
     settings.publish_initial()
     accent_publisher = AccentPublisher(bus, RegistryAccentSource())
-    accent_publisher.start()
+    if "pollers" not in off:
+        accent_publisher.start()
     wallpaper_watcher = WallpaperWatcher(
         FileWallpaperSource(), lambda: bus.publish(WallpaperChanging())
     )
-    wallpaper_watcher.start()
+    if "pollers" not in off:
+        wallpaper_watcher.start()
     input_publisher = InputStatePublisher(
         bus, Win32InputStateSource(), language_enabled=False, caps_enabled=False
     )
     bus.subscribe(input_publisher.on_event)
-    input_publisher.start()
+    if "pollers" not in off:
+        input_publisher.start()
     stop = threading.Event()
     text_input = TextInput()
     controls = WindowControls()
@@ -288,7 +295,7 @@ def main() -> None:
     panel_cover = None
     notif_publisher = None
     on_edge = None
-    if island.start():
+    if "island" not in off and island.start():
         island_bridge = IslandBridge(bus, island)
         island_bridge.start()
         lyrics = LyricsSwitch(
@@ -358,7 +365,8 @@ def main() -> None:
         name="assistant",
         daemon=True,
     )
-    worker.start()
+    if "assistant" not in off:
+        worker.start()
     try:
         run_window(
             bus, WindowApi(text_input, controls, settings), controls, lifecycle
@@ -389,7 +397,8 @@ def main() -> None:
         input_publisher.close()
         accent_publisher.close()
         wallpaper_watcher.close()
-        worker.join(timeout=5)
+        if worker.is_alive():
+            worker.join(timeout=5)
 
 
 if __name__ == "__main__":
