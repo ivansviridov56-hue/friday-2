@@ -513,6 +513,12 @@ function renderSettings() {
   if (!settingsData || !settingsData.themes) {
     return;
   }
+  // The chosen look of the circles is applied here too, not only by the event from Python:
+  // an event that got lost left the circles as they were while the settings showed the new
+  // choice. `use` does nothing when the look is already on.
+  if (window.fridayCircles && settingsData.current && settingsData.current.circles) {
+    window.fridayCircles.use(settingsData.current.circles);
+  }
   renderOptions("opt-theme", settingsData.themes, THEME_LABELS,
                 settingsData.current.theme, "set_theme", "theme");
   renderOptions("opt-circles", settingsData.circles, CIRCLES_LABELS,
