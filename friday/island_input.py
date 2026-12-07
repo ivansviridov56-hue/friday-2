@@ -13,6 +13,7 @@ from collections.abc import Callable
 
 _GWL_EXSTYLE = -20
 _WS_EX_TRANSPARENT = 0x00000020
+_IDC_ARROW = 32512
 
 
 def set_click_through(hwnd: int, through: bool) -> None:
@@ -30,6 +31,37 @@ def set_click_through(hwnd: int, through: bool) -> None:
     wanted = style | _WS_EX_TRANSPARENT if through else style & ~_WS_EX_TRANSPARENT
     if wanted != style:
         set_long(hwnd, _GWL_EXSTYLE, wanted)
+
+
+def refresh_cursor() -> None:
+    """Show the arrow now. No-op off Windows. Call it from the thread of the island window.
+
+    Windows asks a window for its cursor only when the mouse moves. When the panel opens
+    under a still mouse, the cursor of the program below would stay (it could be a busy
+    ring), so the arrow is set at once.
+    """
+    if sys.platform != "win32":
+        return
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.LoadCursorW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    user32.LoadCursorW.restype = ctypes.c_void_p
+    user32.SetCursor.argtypes = [ctypes.c_void_p]
+    user32.SetCursor.restype = ctypes.c_void_p
+    arrow = user32.LoadCursorW(None, ctypes.c_void_p(_IDC_ARROW))
+    if arrow:
+        user32.SetCursor(arrow)
+
+
+def apply_input_mode(
+    hwnd: int,
+    through: bool,
+    set_through: Callable[[int, bool], None] = set_click_through,
+    refresh: Callable[[], None] = refresh_cursor,
+) -> None:
+    """Switch the window between click-through and solid; a solid window shows the arrow."""
+    set_through(hwnd, through)
+    if not through:
+        refresh()
 
 
 class InputGate:

@@ -93,3 +93,34 @@ def test_both_island_windows_have_an_explicit_arrow_cursor() -> None:
     backdrop = (root / "island_backdrop.py").read_text(encoding="utf-8")
     assert "view.setCursor(QCursor(Qt.CursorShape.ArrowCursor))" in quick
     assert "hCursor=arrow" in backdrop and "_IDC_ARROW = 32512" in backdrop
+
+
+def test_a_solid_window_gets_the_arrow_after_the_style_change() -> None:
+    from friday.island_input import apply_input_mode
+
+    calls: list[object] = []
+    apply_input_mode(
+        7, False, set_through=lambda hwnd, through: calls.append(("style", hwnd, through)),
+        refresh=lambda: calls.append("arrow"),
+    )
+    assert calls == [("style", 7, False), "arrow"]
+
+
+def test_a_click_through_window_does_not_touch_the_cursor() -> None:
+    from friday.island_input import apply_input_mode
+
+    calls: list[object] = []
+    apply_input_mode(
+        7, True, set_through=lambda hwnd, through: calls.append(("style", hwnd, through)),
+        refresh=lambda: calls.append("arrow"),
+    )
+    assert calls == [("style", 7, True)]
+
+
+def test_refresh_cursor_is_a_no_op_off_windows() -> None:
+    import sys
+
+    from friday.island_input import refresh_cursor
+
+    if sys.platform != "win32":
+        refresh_cursor()  # must not raise

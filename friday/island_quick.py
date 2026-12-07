@@ -96,7 +96,7 @@ from friday.island_expand import (
     parse_expand_arg,
 )
 from friday.island_hotkey import HotkeyListener
-from friday.island_input import InputGate, set_click_through
+from friday.island_input import InputGate, apply_input_mode
 from friday.island_player import (
     ARTIST_ALPHA,
     ARTIST_PX,
@@ -236,7 +236,7 @@ class IslandBackend(QObject):
 
     def set_input_window(self, hwnd: int) -> None:
         """The island window that catches the mouse over the open panel (else click-through)."""
-        self._input_gate = InputGate(lambda through: set_click_through(hwnd, through))
+        self._input_gate = InputGate(lambda through: apply_input_mode(hwnd, through))
 
     def window_height(self) -> int:
         return self._height
