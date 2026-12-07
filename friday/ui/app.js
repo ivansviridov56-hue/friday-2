@@ -185,8 +185,12 @@ window.fridayUi = {
     if (image) {
       cover.src = image;
       orb.classList.remove("hidden");
+      orb.removeAttribute("aria-hidden");
+      orb.tabIndex = 0;
     } else {
       orb.classList.add("hidden");
+      orb.setAttribute("aria-hidden", "true");
+      orb.tabIndex = -1;
     }
   },
   setCirclesStyle(name) {
@@ -999,3 +1003,35 @@ for (const tab of settingsTabs) {
     }
   });
 }
+
+
+// Music circle: a click (or Enter / Space) pauses or resumes Yandex Music.
+(function setupMusicOrb() {
+  const orb = document.getElementById("music-orb");
+  if (!orb) {
+    return;
+  }
+  async function toggleMusic() {
+    if (orb.classList.contains("hidden")) {
+      return;
+    }
+    const api = window.pywebview && window.pywebview.api;
+    if (!api || !api.toggle_music) {
+      return;
+    }
+    orb.classList.add("pressed");
+    setTimeout(() => orb.classList.remove("pressed"), 220);
+    try {
+      await api.toggle_music();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  orb.addEventListener("click", toggleMusic);
+  orb.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      toggleMusic();
+    }
+  });
+})();

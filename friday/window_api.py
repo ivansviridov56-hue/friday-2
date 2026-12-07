@@ -8,6 +8,7 @@ does not expose those).
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 from friday.settings_service import SettingsService
 from friday.text_input import TextInput
@@ -28,15 +29,24 @@ class WindowApi:
         text_input: TextInput,
         controls: WindowControls,
         settings: SettingsService | None = None,
+        music_toggle: Callable[[], None] | None = None,
     ) -> None:
         self._text_input = text_input
         self._controls = controls
         self._settings = settings
+        self._music_toggle = music_toggle
 
     def submit_text(self, text: object) -> bool:
         if not isinstance(text, str):
             return False
         return self._text_input.submit(text)
+
+    def toggle_music(self) -> bool:
+        """A click on the music circle: pause or resume Yandex Music."""
+        if self._music_toggle is None:
+            return False
+        self._music_toggle()
+        return True
 
     def minimize_window(self) -> bool:
         return self._controls.minimize()

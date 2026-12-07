@@ -1,0 +1,62 @@
+"""Stage 19b-1: a click on the music circle pauses or resumes Yandex Music."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from friday.text_input import TextInput
+from friday.window_api import WindowApi
+from friday.window_controls import WindowControls
+
+UI = Path(__file__).resolve().parent.parent / "friday" / "ui"
+JS = (UI / "app.js").read_text(encoding="utf-8")
+HTML = (UI / "index.html").read_text(encoding="utf-8")
+CSS = (UI / "styles.css").read_text(encoding="utf-8")
+
+
+def make_api(music_toggle=None) -> WindowApi:
+    return WindowApi(TextInput(), WindowControls(), None, music_toggle=music_toggle)
+
+
+def test_toggle_music_calls_the_handler() -> None:
+    calls: list[str] = []
+    api = make_api(lambda: calls.append("toggle"))
+    assert api.toggle_music() is True
+    assert calls == ["toggle"]
+
+
+def test_toggle_music_without_a_handler_is_refused() -> None:
+    assert make_api().toggle_music() is False
+
+
+def test_each_click_is_forwarded() -> None:
+    calls: list[str] = []
+    api = make_api(lambda: calls.append("toggle"))
+    api.toggle_music()
+    api.toggle_music()
+    assert calls == ["toggle", "toggle"]
+
+
+def test_the_page_calls_the_api_on_click_and_keys() -> None:
+    assert "api.toggle_music" in JS
+    assert 'orb.addEventListener("click"' in JS
+    assert '"Enter"' in JS and '" "' in JS
+
+
+def test_a_hidden_circle_does_not_react() -> None:
+    body = JS.split("async function toggleMusic()", 1)[1].split("}", 1)[0]
+    assert 'classList.contains("hidden")' in body
+
+
+def test_the_circle_is_a_labelled_button_reachable_by_keyboard() -> None:
+    orb = HTML.split('id="music-orb"', 1)[1].split(">", 1)[0]
+    assert 'role="button"' in orb and "aria-label=" in orb
+    assert "tabIndex = 0" in JS and "tabIndex = -1" in JS
+
+
+def test_the_circle_looks_clickable() -> None:
+    assert "#music-orb { cursor: pointer; }" in CSS
+    assert "#music-orb:hover #music-cover" in CSS
+    assert "#music-orb.pressed" in CSS
+    assert "#music-orb:focus-visible" in CSS
+    assert "prefers-reduced-motion" in CSS

@@ -374,7 +374,15 @@ def main() -> None:
         worker.start()
     try:
         run_window(
-            bus, WindowApi(text_input, controls, settings), controls, lifecycle
+            bus,
+            WindowApi(
+                text_input,
+                controls,
+                settings,
+                music_toggle=lambda: player.press("toggle") if player else None,
+            ),
+            controls,
+            lifecycle,
         )  # blocks until the tray "Выйти"
     finally:
         if on_edge is not None:

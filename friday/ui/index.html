@@ -46,7 +46,7 @@ window.addEventListener("error", function (e) {
       <textarea id="text-input" rows="1" maxlength="500" placeholder="Напишите сообщение…" autocomplete="off" spellcheck="false"></textarea>
       <button id="send" type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </form>
-    <div id="music-orb" class="hidden" aria-hidden="true">
+    <div id="music-orb" class="hidden" role="button" tabindex="-1" aria-label="Пауза или продолжить" aria-hidden="true">
       <img id="music-cover" alt="">
     </div>
   </div>
