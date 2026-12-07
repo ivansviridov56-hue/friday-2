@@ -2,6 +2,17 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<script>
+// Collects load and script errors so Python can report why the page did not start.
+window.__fridayErrors = [];
+window.addEventListener("error", function (e) {
+  var t = e.target;
+  var what = t && t !== window && (t.src || t.href)
+    ? "load failed: " + (t.src || t.href)
+    : (e.message || "error") + " @" + (e.filename || "") + ":" + (e.lineno || 0);
+  window.__fridayErrors.push(what);
+}, true);
+</script>
 <title>Пятница</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="themes/windows.css">

@@ -94,8 +94,10 @@ def run_window(
 
     def page_ready() -> bool:
         state = window.evaluate_js(
-            "typeof window.fridayUi === 'object' ? 'ready' "
-            ": document.readyState + ' ' + location.href"
+            "typeof window.fridayUi === 'object' ? 'ready' : [document.readyState, "
+            "location.href, 'level=' + typeof window.fridayLevel, "
+            "'scripts=' + document.scripts.length, "
+            "'errors=' + JSON.stringify(window.__fridayErrors || 'none')].join(' | ')"
         )
         if state == "ready":
             return True
@@ -104,7 +106,11 @@ def run_window(
             logger.info("window: page is not ready yet (%s)", state)
         return False
 
-    bridge = UiBridge(window.evaluate_js, page_ready)
+    bridge = UiBridge(
+        window.evaluate_js,
+        page_ready,
+        recover=lambda: window.evaluate_js("location.reload()"),
+    )
     bus.subscribe(bridge.on_event)
     backdrop = Backdrop(window, TITLE, on_ready=reveal.ready)
     tint = BackdropTint(backdrop.set_tint)

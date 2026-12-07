@@ -51,6 +51,7 @@ logger = logging.getLogger(__name__)
 
 RETRY_SECONDS = 0.25
 MAX_TRIES = 60  # about 15 s, then wait for the next `loaded` event
+RECOVER_AFTER = 12  # about 3 s: ask once for a page reload
 
 
 class UiBridge:
@@ -59,6 +60,8 @@ class UiBridge:
         evaluate_js: Callable[[str], object],
         page_ready: Callable[[], bool] | None = None,
         *,
+        recover: Callable[[], object] | None = None,
+        recover_after: int = RECOVER_AFTER,
         retry_seconds: float = RETRY_SECONDS,
         max_tries: int = MAX_TRIES,
         timer_factory: Callable[..., threading.Timer] = threading.Timer,
@@ -68,6 +71,9 @@ class UiBridge:
         self._retry_seconds = retry_seconds
         self._max_tries = max_tries
         self._timer_factory = timer_factory
+        self._recover = recover
+        self._recover_after = recover_after
+        self._recovered = False
         self._ready = False
         self._pending: list[str] = []
         self._lock = threading.Lock()
@@ -104,6 +110,13 @@ class UiBridge:
         if tries > self._max_tries:
             logger.warning("the page is still not ready, events wait for the next load")
             return
+        if self._recover is not None and not self._recovered and tries >= self._recover_after:
+            self._recovered = True  # only once, so a broken page cannot reload in a loop
+            logger.warning("the page did not start, reloading it once")
+            try:
+                self._recover()
+            except Exception:
+                logger.exception("could not reload the page")
         timer = self._timer_factory(self._retry_seconds, self._retry_step, args=(tries,))
         timer.daemon = True
         timer.start()

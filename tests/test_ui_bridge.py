@@ -289,3 +289,40 @@ def test_a_failing_readiness_check_counts_as_not_ready():
     bridge.mark_ready()
     assert scripts == []
     assert len(ManualTimer.scheduled) == 1
+
+
+def test_a_page_that_never_starts_is_reloaded_once_then_flushed_after_the_reload():
+    ManualTimer.scheduled = []
+    scripts = []
+    reloads = []
+    answers = iter([False] * 5 + [True])
+    bridge = UiBridge(
+        scripts.append,
+        lambda: next(answers),
+        recover=lambda: reloads.append(1),
+        recover_after=3,
+        timer_factory=ManualTimer,
+    )
+    bridge.on_event(StateChanged(State.IDLE))
+    bridge.mark_ready()
+    while ManualTimer.scheduled:
+        ManualTimer.scheduled.pop(0)()
+    assert reloads == [1]
+    assert scripts == [state_js("idle")]
+
+
+def test_reload_is_asked_only_once_even_if_the_page_stays_broken():
+    ManualTimer.scheduled = []
+    reloads = []
+    bridge = UiBridge(
+        lambda _s: None,
+        lambda: False,
+        recover=lambda: reloads.append(1),
+        recover_after=1,
+        max_tries=6,
+        timer_factory=ManualTimer,
+    )
+    bridge.mark_ready()
+    while ManualTimer.scheduled:
+        ManualTimer.scheduled.pop(0)()
+    assert reloads == [1]
