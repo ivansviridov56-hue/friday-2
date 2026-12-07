@@ -1,4 +1,4 @@
-"""Stage 19b-2: frosted glass track tooltip above the music circle."""
+"""Stage 19b-2: pure-GPU frosted-look track tooltip above the music circle."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def test_bridge_never_logs_track_title_or_artist(caplog) -> None:
     assert "Secret Band" not in caplog.text
 
 
-def test_html_has_frosted_tooltip_with_equalizer_in_orb_wrapper() -> None:
+def test_html_has_tooltip_with_equalizer_in_orb_wrapper() -> None:
     assert 'id="music-orb-wrap"' in HTML
     assert 'id="music-tooltip"' in HTML
     assert 'role="tooltip"' in HTML
@@ -57,17 +57,20 @@ def test_html_has_frosted_tooltip_with_equalizer_in_orb_wrapper() -> None:
     assert 'aria-describedby="music-tooltip"' in orb
 
 
-def test_tooltip_uses_frosted_glass_and_theme_tokens() -> None:
+def test_tooltip_uses_gpu_only_transitions_and_theme_tokens() -> None:
     block = CSS.split("#music-tooltip {", 1)[1].split("}", 1)[0]
     assert "bottom: calc(100% +" in block
     assert "pointer-events: none" in block
-    assert "backdrop-filter: blur(" in block
+    assert "backdrop-filter" not in block
+    assert "contain: layout style" in block
+    assert "will-change: opacity, transform" in block
     assert "--tooltip-bg" in block
     assert "--tooltip-border" in block
     assert "--tip-shift" in block
     assert "#music-orb:not(.hidden):is(:hover, :focus-visible) + #music-tooltip.has-track" in CSS
-    assert "tooltip-eq" in CSS
-    assert "@keyframes tooltip-eq" in CSS
+    eq_anim = CSS.split("@keyframes tooltip-eq {", 1)[1].split("}\n", 1)[0]
+    assert "scaleY" in eq_anim
+    assert "height:" not in eq_anim
     assert "text-overflow: ellipsis" in CSS
     for theme in ("windows.css", "black.css", "win11.css"):
         theme_css = (UI / "themes" / theme).read_text(encoding="utf-8")

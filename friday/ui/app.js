@@ -164,7 +164,7 @@ let currentCoverSrc = "";
 let coverSwapToken = 0;
 let coverSwapTimer = 0;
 let tooltipPulseTimer = 0;
-const COVER_FADE_MS = 340;
+const COVER_FADE_MS = 620;
 function decodeImg(img) {
   return typeof img.decode === "function"
     ? img.decode().catch(() => {})
@@ -353,7 +353,7 @@ window.fridayUi = {
         tip.setAttribute("aria-hidden", "false");
         positionOrbTooltip();
         textWrap.classList.remove("updating");
-      }, 90);
+      }, 130);
       return;
     }
     titleEl.textContent = cleanTitle;

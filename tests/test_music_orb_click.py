@@ -54,21 +54,25 @@ def test_the_circle_is_a_labelled_button_reachable_by_keyboard() -> None:
     assert "tabIndex = 0" in JS and "tabIndex = -1" in JS
 
 
-def test_the_circle_looks_clickable_and_uses_theme_glow() -> None:
+def test_the_circle_looks_clickable_and_uses_gpu_only_hover() -> None:
     assert "cursor: pointer;" in CSS
     assert "#music-orb:hover #music-cover" in CSS
     assert "#music-orb.pressed" in CSS
     assert "#music-orb:focus-visible" in CSS
     assert "prefers-reduced-motion" in CSS
-    assert "border-color: var(--orb-stroke-hover);" in CSS
-    assert "box-shadow: var(--orb-glow)" in CSS
+    orb_block = CSS.split("#music-orb {\n  position: relative;", 1)[1].split("}", 1)[0]
+    assert "box-shadow" not in orb_block
+    assert "border-color" not in orb_block
+    assert "#music-orb:hover { box-shadow: var(--orb-glow); }" in CSS
 
 
-def test_the_hover_sheen_uses_pseudo_element_without_filtering_cover() -> None:
+def test_the_hover_sheen_and_rim_use_gpu_opacity_only() -> None:
     assert "#music-orb::after" in CSS
     veil = CSS.split("#music-orb::after {", 1)[1].split("}", 1)[0]
-    assert "opacity: 0" in veil
+    assert "opacity: 0;" in veil
+    assert "will-change: opacity;" in veil
     assert "transition: opacity" in veil
+    assert "var(--orb-stroke-hover" in veil
     assert "#music-orb:hover::after { opacity: 1; }" in CSS
     hover = CSS.split("#music-orb:hover #music-cover {", 1)[1].split("}", 1)[0]
     assert "filter" not in hover

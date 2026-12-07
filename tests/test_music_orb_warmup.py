@@ -31,8 +31,8 @@ def test_orb_reveal_uses_gpu_translate_without_warmup_hacks() -> None:
     assert "border-color" not in hidden
 
 
-def test_click_press_has_fast_active_and_pressed_feedback() -> None:
+def test_click_press_has_smooth_active_and_pressed_feedback() -> None:
     assert "#music-orb:active:not(.hidden)" in CSS
     press_block = CSS.split("#music-orb:active:not(.hidden)", 1)[1].split("}", 1)[0]
     assert "transform: scale(0.93)" in press_block
-    assert "transform 0.2s" in press_block
+    assert "transform 0.28s" in press_block
