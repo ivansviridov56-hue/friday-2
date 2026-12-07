@@ -101,6 +101,8 @@ Stage 19b done (merged into `main` by fast-forward from `stage-19b` at the user'
 
 Stage 19c on branch `stage-19c` (merged into `main` by fast-forward at the user's request, a9adee3; the first-appearance, first-hover and first-click stalls are fixed and checked live in 19c-12): the cover is shrunk to at most 256 px on the Python side before it goes to the page (`MAX_COVER_SIDE` in `friday/cover_data.py`, `tests/test_cover_downscale.py`), to find out whether decoding the full system thumbnail caused the small stutter at the very start. The user's real complaint: the first show of the track tooltip and the first click stutter (circle appearance and circle hover are fine). 19c-4 primes the tooltip (invisible draw); the click is untouched. `FRIDAY_PERF=1` in `.env` logs page timings as `perf:` lines (19c-3); ask the user to hover, click once and paste them, then fix the click from the numbers (see PROGRESS.md, Stage 19c).
 
+Stage 19e-0 on branch `stage-19e` (not merged into `main` yet, waiting for the user's consent; checked live, 2683 tests): the music circle code lives in `friday/ui/music_orb.js` (`window.fridayOrb`), `app.js` only forwards `setCover` / `setOrbTrack` / `setMusicPlaying` to it. `app.js` is still 1057 lines. Left on the list: 19e design of the tooltip and circle (ask the user style questions first), further split of `app.js` (optional), removal of the `FRIDAY_PERF` / `FRIDAY_OFF` debug switches.
+
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
 - Interface: desktop window (PyWebView). Brain: cloud LLM, with a chain of
