@@ -61,6 +61,10 @@ def test_tooltip_is_positioned_above_the_orb_without_blur() -> None:
     assert "pointer-events: none" in block
     assert "backdrop-filter" not in block
     assert "will-change: opacity, transform" in block
+    assert "var(--surface)" in block
+    assert "var(--stroke)" in block
+    assert "border-radius: 18px" in block
+    assert "text-align: center" in block
     assert "#music-orb-wrap:has(#music-orb:not(.hidden):is(:hover, :focus-visible)) #music-tooltip.has-track" in CSS
     assert "text-overflow: ellipsis" in CSS
     assert "@media (prefers-reduced-motion: reduce)" in CSS
