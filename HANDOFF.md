@@ -99,6 +99,8 @@ Stage 46c (merged into `main` by fast-forward at the user's request, af8259e; br
 
 Stage 19b done (merged into `main` by fast-forward from `stage-19b` at the user's request, checked live; minor stutter remains only at the very start): music orb click/Enter/Space playback toggle (`friday/ui/app.js`, `WindowApi.toggle_music`), `WindowFocus` first-hover fix (`friday/win_focus.py`), pure-GPU frosted track tooltip `#music-tooltip` without equalizer (`setOrbTrack`, `positionOrbTooltip`), zero-gray two-layer cover cross-fade (`#music-cover` + `#music-cover-next`), vinyl cover spin at 15 s/rev with pause-angle preservation (`CoverPublisher` hold gaps, `setMusicPlaying`), GPU-only classic circles & neutral glass orb hover/press curves, circles script load guard (`friday/ui/index.html`, `friday/ui/circles/core.js`, `friday/window.py`), startup monitor centering (`friday/win_center.py`), and 120 fps CSS tint live preview on transparency slider (`body::before` + `--tint-rgb`, `friday/backdrop_logic.py`). See PROGRESS.md "Stage 19b".
 
+Stage 19c on branch `stage-19c` (not merged into `main` yet, waiting for the live check): the cover is shrunk to at most 256 px on the Python side before it goes to the page (`MAX_COVER_SIDE` in `friday/cover_data.py`, `tests/test_cover_downscale.py`), to find out whether decoding the full system thumbnail caused the small stutter at the very start. If the stutter stays, the next step is a DevTools performance trace (see PROGRESS.md, Stage 19c).
+
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
 - Interface: desktop window (PyWebView). Brain: cloud LLM, with a chain of
@@ -256,7 +258,7 @@ Stage 46b done (merged into `main` by fast-forward at the user's request, `pytes
 
 Fix `fix-circles-sync` (merged into `main` by fast-forward at the user's request, 5867c1c, checked live, 2594 tests): the page applies the chosen circles look itself (at start and after each click). The rare circles failure was later caught on `stage-19b` via temporary `debug-circles` logs (PyWebView's HTTP server dropped `circles/blobs.js` and `circles/equalizer.js` on startup): `index.html` now retries failed assets once, `circles/core.js` exposes `hasAll`/`registered` and applies late-registered pending styles, and `page_ready_script` in `friday/window.py` waits for all `CIRCLE_STYLES` and zero load errors (`tests/test_circles_load_guard.py`; checked live, temporary tracing reverted in `6ab4d0d`).
 
-Stage 19b on branch `stage-19b` (not merged into `main` yet; frosted-glass tooltip `19b-2` and zero-gray cover cross-fade added, waiting for live check):
+Stage 19b details (the work is merged into `main`; `stage-19b` and `main` point to the same commit, all of it checked live):
 - Music circle (`19b-1`..`19b-1f`, checked live): click / Enter / Space pauses and resumes Music; `WindowFocus` (`friday/win_focus.py`) gives the window focus on appear/show so the first hover never jerks (no taskbar flash); orb reveal uses GPU-only `#composer` slide, neutral glass `--orb-stroke`, and post-uncloak `::after` warm-up without cyan-green outline or flicker.
 - Window centering (`friday/win_center.py`): centers on the monitor work area once on first `before_show` (keeps in-session drags).
 - Window transparency live preview: `#transparency` slider previews via `save=False` while dragging (1-in-flight queue in `app.js` -> CSS `body::before` tint over static clear DWM blur) and saves on release (`tests/test_transparency_preview.py`, `tests/test_win_backdrop.py`).
