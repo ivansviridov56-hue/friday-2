@@ -146,8 +146,8 @@ def test_island_glass_event_is_ignored_without_a_warning(caplog):
     assert caplog.records == []
 
 
-def test_track_event_is_ignored_without_a_warning(caplog):
-    # Regression (44c-1): the window logged a warning with the title and the artist.
+def test_track_event_sends_only_playing_state_without_title_or_warning(caplog):
+    # Regression (44c-1): the window never logs or receives the title/artist from TrackChanged.
     from friday.ui_events import TrackChanged
 
     scripts = []
@@ -155,7 +155,13 @@ def test_track_event_is_ignored_without_a_warning(caplog):
     bridge.mark_ready()
     with caplog.at_level(logging.WARNING, logger="friday.ui_bridge"):
         bridge.on_event(TrackChanged("Secret title", "Secret artist", True, 1.0, 200.0))
-    assert scripts == []
+        bridge.on_event(TrackChanged("Secret title", "Secret artist", True, 6.0, 200.0))
+        bridge.on_event(TrackChanged("Secret title", "Secret artist", False, 6.0, 200.0))
+    assert scripts == [
+        "window.fridayUi.setMusicPlaying(true)",
+        "window.fridayUi.setMusicPlaying(false)",
+    ]
+    assert "Secret" not in "".join(scripts)
     assert caplog.records == []
 
 

@@ -160,6 +160,33 @@ function scrollChatToBottom(duration = CHAT_SCROLL_MS) {
   chatScrollFrame = requestAnimationFrame(step);
 }
 
+let currentCoverSrc = "";
+let coverSwapToken = 0;
+let coverSwapTimer = 0;
+
+function swapCoverSmooth(cover, image, token) {
+  const loader = new Image();
+  loader.src = image;
+  const ready = typeof loader.decode === "function"
+    ? loader.decode().catch(() => {})
+    : Promise.resolve();
+  ready.then(() => {
+    if (token !== coverSwapToken) {
+      return;
+    }
+    cover.classList.add("swapping");
+    coverSwapTimer = setTimeout(() => {
+      coverSwapTimer = 0;
+      if (token !== coverSwapToken) {
+        return;
+      }
+      currentCoverSrc = image;
+      cover.src = image;
+      requestAnimationFrame(() => cover.classList.remove("swapping"));
+    }, 180);
+  });
+}
+
 window.fridayUi = {
   setState(state) {
     document.body.className = "state-" + state;
@@ -182,8 +209,13 @@ window.fridayUi = {
   setCover(image) {
     const orb = document.getElementById("music-orb");
     const cover = document.getElementById("music-cover");
+    coverSwapToken += 1;
+    const token = coverSwapToken;
+    if (coverSwapTimer) {
+      clearTimeout(coverSwapTimer);
+      coverSwapTimer = 0;
+    }
     if (image) {
-      cover.src = image;
       const appearing = orb.classList.contains("hidden");
       orb.classList.remove("hidden");
       if (appearing) {
@@ -191,7 +223,16 @@ window.fridayUi = {
       }
       orb.removeAttribute("aria-hidden");
       orb.tabIndex = 0;
+      if (appearing || !currentCoverSrc) {
+        currentCoverSrc = image;
+        cover.classList.remove("swapping");
+        cover.src = image;
+      } else if (image !== currentCoverSrc) {
+        swapCoverSmooth(cover, image, token);
+      }
     } else {
+      currentCoverSrc = "";
+      cover.classList.remove("swapping");
       orb.classList.add("hidden");
       orb.setAttribute("aria-hidden", "true");
       orb.tabIndex = -1;
@@ -204,6 +245,12 @@ window.fridayUi = {
   },
   setCirclesStyle(name) {
     window.fridayCircles.use(name);
+  },
+  setMusicPlaying(playing) {
+    const orb = document.getElementById("music-orb");
+    if (orb) {
+      orb.classList.toggle("playing", Boolean(playing));
+    }
   },
   setOrbTrack(title, artist) {
     const tip = document.getElementById("music-tooltip");

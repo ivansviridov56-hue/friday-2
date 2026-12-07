@@ -65,12 +65,42 @@ def test_track_change_publishes_new_cover():
 
 
 def test_music_closed_hides_the_circle():
-    _, got, source, pub = make()
+    from friday.cover_publisher import GONE_AFTER
+
+    bus = UiEventBus()
+    got = []
+    bus.subscribe(got.append)
+    source = FakeSource()
+    clock = [100.0]
+    pub = CoverPublisher(bus, source, clock=lambda: clock[0])
     source.key_value, source.data = ("Song", "Artist"), PNG
     pub.poll_once()
     source.key_value = None
     pub.poll_once()
+    assert len(got) == 1  # brief gap: held back
+    clock[0] += GONE_AFTER
+    pub.poll_once()
     assert got[-1] == CoverChanged(None)
+
+
+def test_brief_gap_on_prev_or_next_track_does_not_hide_circle():
+    from friday.cover_publisher import GONE_AFTER
+
+    bus = UiEventBus()
+    got = []
+    bus.subscribe(got.append)
+    source = FakeSource()
+    clock = [100.0]
+    pub = CoverPublisher(bus, source, clock=lambda: clock[0])
+    source.key_value, source.data = ("Song", "Artist"), PNG
+    pub.poll_once()
+    source.key_value = None
+    pub.poll_once()
+    clock[0] += GONE_AFTER - 0.5
+    pub.poll_once()
+    source.key_value, source.data = ("Prev", "Artist"), PNG2
+    pub.poll_once()
+    assert [e.track for e in got] == [("Song", "Artist"), ("Prev", "Artist")]
 
 
 def test_missing_cover_is_retried_until_it_appears():

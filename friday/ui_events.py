@@ -303,6 +303,7 @@ class UiEventBus:
         self._listeners: list[Listener] = []
         self._last_state: StateChanged | None = None
         self._last_cover: CoverChanged | None = None
+        self._last_track: TrackChanged | None = None
         self._last_style: CirclesStyleChanged | None = None
         self._last_theme: ThemeChanged | None = None
         self._last_accent: AccentChanged | None = None
@@ -350,6 +351,7 @@ class UiEventBus:
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
+                    self._last_track,
                     self._last_style,
                 )
                 if e is not None
@@ -368,6 +370,8 @@ class UiEventBus:
                 self._last_state = event
             elif isinstance(event, CoverChanged):
                 self._last_cover = event
+            elif isinstance(event, TrackChanged):
+                self._last_track = event
             elif isinstance(event, CirclesStyleChanged):
                 self._last_style = event
             elif isinstance(event, ThemeChanged):
