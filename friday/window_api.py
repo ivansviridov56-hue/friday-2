@@ -7,12 +7,15 @@ does not expose those).
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Callable
 
 from friday.settings_service import SettingsService
 from friday.text_input import TextInput
 from friday.window_controls import WindowControls
+
+logger = logging.getLogger(__name__)
 
 
 def _is_number(value: object) -> bool:
@@ -35,6 +38,13 @@ class WindowApi:
         self._controls = controls
         self._settings = settings
         self._music_toggle = music_toggle
+
+    def debug_log(self, text: object) -> bool:
+        # TEMPORARY (branch debug-circles): the page reports each step of a circles switch.
+        if not isinstance(text, str):
+            return False
+        logger.info("circles-debug: %s", text[:300])
+        return True
 
     def submit_text(self, text: object) -> bool:
         if not isinstance(text, str):

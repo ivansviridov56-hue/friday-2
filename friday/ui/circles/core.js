@@ -26,16 +26,57 @@
     return "rgb(" + c.map(Math.round).join(",") + ")";
   }
 
+  // TEMPORARY (branch debug-circles): one line per step goes to the terminal.
+  function trace(text) {
+    try {
+      const api = window.pywebview && window.pywebview.api;
+      if (api && api.debug_log) {
+        api.debug_log(text);
+      }
+    } catch (error) {
+      // diagnostics must never break the page
+    }
+  }
+
+  function snapshot() {
+    const box = document.getElementById("circles-custom");
+    const canvas = box && box.querySelector("canvas");
+    const anchor = document.querySelector(".circles-anchor");
+    return (
+      "name=" + currentName +
+      " data-circles=" + document.body.dataset.circles +
+      " box-children=" + (box ? box.childElementCount : "no-box") +
+      " canvas=" + (canvas ? canvas.clientWidth + "x" + canvas.clientHeight : "none") +
+      " classic-display=" + (anchor ? getComputedStyle(anchor).display : "none")
+    );
+  }
+
+  window.addEventListener("error", (event) => {
+    trace("page error: " + event.message + " @" + event.filename + ":" + event.lineno);
+  });
+
   window.fridayCircles = {
     register(name, style) {
       styles[name] = style;
     },
     use(name) {
+      try {
+        trace("use(" + name + ") in: " + snapshot());
+        this.useInner(name);
+        trace("use(" + name + ") out: " + snapshot());
+        setTimeout(() => trace("use(" + name + ") +400ms: " + snapshot()), 400);
+      } catch (error) {
+        trace("use(" + name + ") THREW: " + error);
+        throw error;
+      }
+    },
+    useInner(name) {
       const wanted = styles[name] ? name : "classic";
       if (!styles[name]) {
         console.warn("unknown circles style: " + name);
       }
       if (wanted === currentName) {
+        trace("use(" + name + ") skipped: already on");
         return;
       }
       if (current && current.unmount) {

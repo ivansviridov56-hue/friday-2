@@ -198,6 +198,10 @@ window.fridayUi = {
     }
   },
   setCirclesStyle(name) {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.debug_log) {
+      api.debug_log("event CirclesChanged(" + name + ") reached the page");
+    }
     window.fridayCircles.use(name);
   },
   setTheme(name) {
@@ -447,7 +451,11 @@ function renderOptions(boxId, names, labels, current, apiMethod, key) {
         return;
       }
       try {
-        if (await api[apiMethod](name)) {
+        const accepted = await api[apiMethod](name);
+        if (apiMethod === "set_circles_style" && api.debug_log) {
+          api.debug_log("click " + name + " -> python returned " + accepted);
+        }
+        if (accepted) {
           settingsData.current[key] = name;
           renderSettings();
         }
