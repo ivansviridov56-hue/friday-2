@@ -3,6 +3,7 @@
 
 :root {
   --bg: #0c0f1d;
+  --tint-rgb: 12, 15, 29;
   --text: #d1d9ff;
   --muted: #7d86b3;
   --c1: #2f5ef1;
@@ -23,6 +24,15 @@ html, body {
   width: 100%; height: 100%; overflow: hidden;
   background: transparent; color: var(--text);
   font-family: "Rubik", "Segoe UI", system-ui, sans-serif;
+}
+/* Window tint layer in CSS over the clear DWM blur (avoids live DWM flicker on Windows 11). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: rgba(var(--tint-rgb, 12, 15, 29), calc((100 - var(--transparency, 0)) / 100));
 }
 
 /* Background circles */

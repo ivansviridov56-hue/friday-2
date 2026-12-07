@@ -66,4 +66,19 @@ def test_page_sends_preview_on_input_and_save_on_change() -> None:
 def test_page_ignores_echoed_updates_while_dragging() -> None:
     assert "transparencyDragging" in JS
     body = JS.split("setTransparency(percent) {", 1)[1].split("setAccent(", 1)[0]
-    assert "if (transparencyDragging || transparencyPending !== null || transparencySending)" in body
+    assert "if (transparencyDragging || transparencyPending !== null || transparencySending || performance.now() < transparencyLocalUntil)" in body
+
+
+def test_css_renders_window_tint_over_clear_blur() -> None:
+    ui = Path(__file__).resolve().parent.parent / "friday" / "ui"
+    css = (ui / "styles.css").read_text(encoding="utf-8")
+    assert "body::before" in css
+    assert "--tint-rgb" in css
+    assert "--transparency" in css
+    for theme in ("windows.css", "black.css", "win11.css"):
+        assert "--tint-rgb" in (ui / "themes" / theme).read_text(encoding="utf-8")
+    win_py = (Path(__file__).resolve().parent.parent / "friday" / "window.py").read_text(
+        encoding="utf-8"
+    )
+    assert "opacity=0.0" in win_py
+    assert "BackdropTint(" not in win_py

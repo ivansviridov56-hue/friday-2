@@ -159,12 +159,13 @@ class Backdrop:
         window: object,
         title: str,
         on_ready: Callable[[], object] | None = None,
+        opacity: float = DEFAULT_OPACITY,
     ) -> None:
         self._on_ready = on_ready
         self._window = window
         self._title = title
         self._lock = threading.Lock()
-        self._wanted: tuple[str, float] = (DEFAULT_TINT, DEFAULT_OPACITY)
+        self._wanted: tuple[str, float] = (DEFAULT_TINT, opacity)
         self._applied: tuple[str, float] | None = None
         self._enabled = False
         self._worker: threading.Thread | None = None

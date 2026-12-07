@@ -16,7 +16,6 @@ from friday.circles_style import CIRCLE_STYLES
 from friday.window_lifecycle import WindowLifecycle
 from friday.window_fade import WindowFade
 from friday.window_reveal import WindowReveal
-from friday.backdrop_tint import BackdropTint
 from friday.text_input import TextInput
 from friday.window_api import WindowApi
 from friday.window_controls import WindowControls
@@ -146,9 +145,7 @@ def run_window(
         recover=lambda: window.evaluate_js("location.reload()"),
     )
     bus.subscribe(bridge.on_event)
-    backdrop = Backdrop(window, TITLE, on_ready=reveal.ready)
-    tint = BackdropTint(backdrop.set_tint)
-    bus.subscribe(tint.on_event)
+    backdrop = Backdrop(window, TITLE, on_ready=reveal.ready, opacity=0.0)
     window.events.loaded += bridge.mark_ready
     window.events.loaded += backdrop.start
     try:
@@ -157,7 +154,6 @@ def run_window(
         reveal.close()
         fade.close()
         bus.unsubscribe(bridge.on_event)
-        bus.unsubscribe(tint.on_event)
         if controls is not None:
             controls.unbind()
         if lifecycle is not None:

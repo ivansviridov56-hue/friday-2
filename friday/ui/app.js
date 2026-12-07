@@ -278,11 +278,12 @@ window.fridayUi = {
     tip.setAttribute("aria-hidden", hasTrack ? "false" : "true");
   },
   setTheme(name) {
+    transparencyLocalUntil = 0;
     document.documentElement.dataset.theme = name;
   },
   setTransparency(percent) {
     const value = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
-    if (transparencyDragging || transparencyPending !== null || transparencySending) {
+    if (transparencyDragging || transparencyPending !== null || transparencySending || performance.now() < transparencyLocalUntil) {
       return;
     }
     root.style.setProperty("--transparency", String(value));
@@ -951,6 +952,7 @@ const transparencyLabel = document.getElementById("transparency-value");
 let transparencyPending = null;
 let transparencySending = false;
 let transparencyDragging = false;
+let transparencyLocalUntil = 0;
 
 async function flushTransparency() {
   if (transparencySending || transparencyPending === null) {
@@ -974,6 +976,7 @@ async function flushTransparency() {
 }
 
 function updateTransparencySlider(value, save) {
+  transparencyLocalUntil = performance.now() + 400;
   const clean = clampPercent(value, 0);
   root.style.setProperty("--transparency", String(clean));
   transparencySlider.style.setProperty("--p", clean + "%");

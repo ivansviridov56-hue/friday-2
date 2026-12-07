@@ -1,5 +1,6 @@
 /* Theme "black": near-black, neutral greys. Only colours. */
 :root[data-theme="black"] {
+  --tint-rgb: 14, 14, 14;
   --bg: #000000;
   --text: #ececec;
   --muted: #8a8a8a;
