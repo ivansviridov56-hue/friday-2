@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from friday.circles_style import CIRCLE_STYLES
-from friday.perf_probe import PerfProbe, perf_enabled
+from friday.perf_probe import PerfProbe, perf_css_names, perf_enabled
 from friday.window_lifecycle import WindowLifecycle
 from friday.window_fade import WindowFade
 from friday.window_reveal import WindowReveal
@@ -150,7 +150,9 @@ def run_window(
     backdrop = Backdrop(window, TITLE, on_ready=reveal.ready, opacity=0.0)
     window.events.loaded += bridge.mark_ready
     window.events.loaded += backdrop.start
-    probe = PerfProbe(window.evaluate_js) if perf_enabled(os.environ) else None
+    probe = (
+        PerfProbe(window.evaluate_js, perf_css_names(os.environ)) if perf_enabled(os.environ) else None
+    )
     if probe is not None:
         logger.info("window: FRIDAY_PERF=1, page timings go to the log (lines start with 'perf:')")
         window.events.loaded += probe.on_loaded

@@ -49,3 +49,26 @@ def test_poll_ignores_empty_none_and_errors(caplog):
 
     PerfProbe(boom).poll_once()
     assert "perf:" not in caplog.text
+
+
+def test_perf_css_names_are_parsed_and_unknown_ones_ignored():
+    from friday.perf_probe import PERF_CSS, perf_css_names
+
+    assert perf_css_names({}) == []
+    assert perf_css_names({"FRIDAY_PERF_CSS": " Circles , orb ,nope"}) == ["circles", "orb"]
+    assert set(PERF_CSS) == {"circles", "orb"}
+
+
+def test_install_adds_a_style_element_for_the_chosen_variants():
+    scripts = []
+    probe = PerfProbe(lambda js: scripts.append(js), css_names=["circles", "orb"])
+    probe.install()
+    assert len(scripts) == 2
+    assert "#bg-layer" in scripts[1] and "#music-spin" in scripts[1]
+    assert "createElement('style')" in scripts[1]
+
+
+def test_no_css_variants_means_a_single_script():
+    scripts = []
+    PerfProbe(lambda js: scripts.append(js)).install()
+    assert len(scripts) == 1

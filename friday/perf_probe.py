@@ -8,6 +8,7 @@ No track names or other personal text are collected.
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 from collections.abc import Callable, Mapping
@@ -19,14 +20,32 @@ PROBE_JS = (Path(__file__).resolve().parent / "ui" / "perf_probe.js").read_text(
 DRAIN_JS = "window.__fridayPerf ? window.__fridayPerf.drain() : ''"
 POLL_SECONDS = 2.0
 
+# FRIDAY_PERF_CSS=circles,orb switches page parts off, to find which one makes the stalls.
+PERF_CSS = {
+    "circles": "#bg-layer, #circles-custom { display: none !important; }",
+    "orb": (
+        "#music-spin { animation: none !important; }"
+        " #music-orb::after { display: none !important; }"
+        " #music-orb, #music-orb:hover, #music-orb:active, #music-orb.pressed"
+        " { transform: none !important; will-change: auto !important; transition: none !important; }"
+        " #music-tooltip { box-shadow: none !important; }"
+    ),
+}
+
 
 def perf_enabled(env: Mapping[str, str]) -> bool:
     return env.get("FRIDAY_PERF", "").strip() == "1"
 
 
+def perf_css_names(env: Mapping[str, str]) -> list[str]:
+    names = [part.strip().lower() for part in env.get("FRIDAY_PERF_CSS", "").split(",")]
+    return [name for name in names if name in PERF_CSS]
+
+
 class PerfProbe:
-    def __init__(self, evaluate_js: Callable[[str], object]) -> None:
+    def __init__(self, evaluate_js: Callable[[str], object], css_names: list[str] | None = None) -> None:
         self._evaluate_js = evaluate_js
+        self._css = " ".join(PERF_CSS[name] for name in css_names or [])
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -34,6 +53,11 @@ class PerfProbe:
         """Put the collector into the page (call after every page load)."""
         try:
             self._evaluate_js(PROBE_JS)
+            if self._css:
+                self._evaluate_js(
+                    "(function(){var s=document.createElement('style');s.id='perf-css';"
+                    f"s.textContent={json.dumps(self._css)};document.head.appendChild(s);}})()"
+                )
         except Exception:
             logger.debug("perf: install failed", exc_info=True)
 
