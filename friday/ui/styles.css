@@ -286,16 +286,15 @@ header h1, #status { position: relative; pointer-events: none; }
 #send { margin-bottom: 2px; }
 
 
-/* Music circle, take 2: shows the cover, hidden when nothing is playing. */
+/* Music circle, take 2: shows the cover, hidden when nothing is playing.
+   #music-orb stays 44x44 so the circle is never squished during reveal; #music-orb-wrap
+   animates the horizontal dock space smoothly. */
 #music-orb {
   width: 44px; height: 44px; margin-bottom: 1px; overflow: hidden;
-  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-              margin 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-              opacity 0.42s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.3s, box-shadow 0.3s;
+  backface-visibility: hidden;
 }
 #music-orb.hidden {
-  width: 0; margin-left: -12px; opacity: 0; transform: scale(0.86);
+  opacity: 0; transform: scale(0.75);
   border-color: transparent; pointer-events: none;
 }
 #music-spin {
@@ -313,23 +312,21 @@ header h1, #status { position: relative; pointer-events: none; }
 
 /* The circle is a button: pause / resume on click (stage 19b). */
 #music-orb { cursor: pointer; }
-/* Layers are made up front (will-change, explicit start values): the first hover used to
-   jerk while the browser built them. */
+/* Layers are made up front (will-change, explicit start values) so hover and click stay GPU-composited. */
 #music-orb {
   will-change: transform;
   /* The cover hides everything behind the circle, so the blur could not be seen; it only
      cost a re-blur on every frame of the hover. The glow is switched, not animated:
      a 20 px shadow redrawn each frame was the other cause of the jerk. */
   backdrop-filter: none;
-  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-              margin 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-              opacity 0.42s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.3s;
+  transition: opacity 0.36s ease,
+              transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.25s;
 }
 #music-cover {
   transform: scale(1); will-change: transform, opacity; backface-visibility: hidden;
   opacity: 1;
-  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.22s ease;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
 #music-cover.swapping { opacity: 0; }
 /* Hover light: a white veil that only changes its opacity (no filter, no repaint). */
@@ -337,21 +334,21 @@ header h1, #status { position: relative; pointer-events: none; }
 #music-orb::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: rgba(255, 255, 255, 0.12); opacity: 0; will-change: opacity;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.25s ease;
 }
 #music-orb:hover::after { opacity: 1; }
 /* The resting shadow stays on hover: a changing shadow was redrawn on the first hover. */
 body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+#music-orb:hover { transform: scale(1.07); }
 #music-orb:hover #music-cover { transform: scale(1.04); }
-#music-orb.pressed { transform: scale(0.92); }
-/* Warm-up (app.js warmUpOrb): the hover state for two frames while the circle fades in, with no
-   transitions, so the browser builds the hover layers before the first real hover. */
-#music-orb.warmup, #music-orb.warmup::after, #music-orb.warmup #music-cover { transition: none; }
-#music-orb.warmup { transform: scale(1.1); border-color: rgba(6, 198, 212, 0.45); }
-#music-orb.warmup::after { opacity: 1; }
-#music-orb.warmup #music-cover { transform: scale(1.04); }
+#music-orb:active:not(.hidden),
+#music-orb.pressed {
+  transform: scale(0.92);
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
 #music-orb:focus-visible { outline: 2px solid var(--orb-stroke-hover, rgba(6, 198, 212, 0.6)); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
+  #music-orb, #music-orb-wrap { transition: none; }
   #music-spin { animation: none; }
   #music-cover { transition: none; }
   #music-orb:hover #music-cover { transform: none; }
@@ -360,13 +357,14 @@ body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0
 /* Track tooltip above the music circle (stage 19b-2). */
 #music-orb-wrap {
   position: relative; flex: none;
-  display: flex; align-items: flex-end;
-  transition: margin 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 44px;
+  display: flex; align-items: flex-end; justify-content: center;
+  transition: width 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+              margin 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #music-orb-wrap:has(#music-orb.hidden) {
   width: 0; margin-left: -12px; pointer-events: none;
 }
-#music-orb-wrap #music-orb.hidden { margin-left: 0; }
 #music-tooltip {
   position: absolute; left: 50%; bottom: calc(100% + 10px);
   transform: translateX(-50%) translateY(4px) scale(0.97);

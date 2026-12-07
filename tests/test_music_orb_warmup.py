@@ -1,4 +1,4 @@
-"""Stage 19b-1e: the circle is warmed up while it fades in, so the first hover does not jerk."""
+"""Music circle reveal and click feedback: pre-decoded appear, no transition snap."""
 
 from __future__ import annotations
 
@@ -9,20 +9,26 @@ JS = (UI / "app.js").read_text(encoding="utf-8")
 CSS = (UI / "styles.css").read_text(encoding="utf-8")
 
 
-def test_warm_up_runs_only_when_the_circle_appears() -> None:
+def test_cover_is_decoded_before_orb_becomes_visible() -> None:
     body = JS.split("setCover(image) {", 1)[1].split("setCirclesStyle", 1)[0]
     assert 'const appearing = orb.classList.contains("hidden")' in body
-    assert "if (appearing)" in body and "warmUpOrb(orb)" in body
+    assert "decodeCover(image).then" in body
+    assert body.index("decodeCover(image)") < body.index('orb.classList.remove("hidden")')
+    assert "requestAnimationFrame" in body
+    assert "warmUpOrb" not in JS
 
 
-def test_warm_up_class_is_removed_after_two_frames() -> None:
-    body = JS.split("function warmUpOrb(orb)", 1)[1].split("(function setupMusicOrb", 1)[0]
-    assert 'classList.add("warmup")' in body
-    assert body.count("requestAnimationFrame") == 2
-    assert 'classList.remove("warmup")' in body
+def test_orb_does_not_snap_with_transition_none_or_squish_cover_on_appear() -> None:
+    assert ".warmup" not in CSS
+    wrap = CSS.split("\n#music-orb-wrap {", 1)[1].split("}", 1)[0]
+    assert "width: 44px" in wrap
+    assert "transition: width" in wrap
+    hidden = CSS.split("#music-orb.hidden {", 1)[1].split("}", 1)[0]
+    assert "width: 0" not in hidden
 
 
-def test_warm_up_style_copies_the_hover_without_transitions() -> None:
-    assert "#music-orb.warmup::after { opacity: 1; }" in CSS
-    assert "#music-orb.warmup #music-cover { transform: scale(1.04); }" in CSS
-    assert "#music-orb.warmup, #music-orb.warmup::after, #music-orb.warmup #music-cover { transition: none; }" in CSS
+def test_click_press_has_fast_active_and_pressed_feedback() -> None:
+    assert "#music-orb:active:not(.hidden)" in CSS
+    press_block = CSS.split("#music-orb:active:not(.hidden)", 1)[1].split("}", 1)[0]
+    assert "transform: scale(0.92)" in press_block
+    assert "transition: transform 0.12s" in press_block

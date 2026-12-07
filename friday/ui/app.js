@@ -164,13 +164,16 @@ let currentCoverSrc = "";
 let coverSwapToken = 0;
 let coverSwapTimer = 0;
 
-function swapCoverSmooth(cover, image, token) {
+function decodeCover(image) {
   const loader = new Image();
   loader.src = image;
-  const ready = typeof loader.decode === "function"
+  return typeof loader.decode === "function"
     ? loader.decode().catch(() => {})
     : Promise.resolve();
-  ready.then(() => {
+}
+
+function swapCoverSmooth(cover, image, token) {
+  decodeCover(image).then(() => {
     if (token !== coverSwapToken) {
       return;
     }
@@ -217,16 +220,23 @@ window.fridayUi = {
     }
     if (image) {
       const appearing = orb.classList.contains("hidden");
-      orb.classList.remove("hidden");
-      if (appearing) {
-        warmUpOrb(orb);
-      }
-      orb.removeAttribute("aria-hidden");
-      orb.tabIndex = 0;
       if (appearing || !currentCoverSrc) {
-        currentCoverSrc = image;
-        cover.classList.remove("swapping");
-        cover.src = image;
+        decodeCover(image).then(() => {
+          if (token !== coverSwapToken) {
+            return;
+          }
+          currentCoverSrc = image;
+          cover.classList.remove("swapping");
+          cover.src = image;
+          requestAnimationFrame(() => {
+            if (token !== coverSwapToken) {
+              return;
+            }
+            orb.classList.remove("hidden");
+            orb.removeAttribute("aria-hidden");
+            orb.tabIndex = 0;
+          });
+        });
       } else if (image !== currentCoverSrc) {
         swapCoverSmooth(cover, image, token);
       }
@@ -1131,21 +1141,12 @@ for (const tab of settingsTabs) {
 
 
 // Music circle: a click (or Enter / Space) pauses or resumes Yandex Music.
-// The first real hover used to jerk because the browser built the hover layers only then.
-// While the circle fades in (nobody can see it yet) the hover state is switched on for two
-// frames with no transitions, so the first real hover is the same as every other one.
-function warmUpOrb(orb) {
-  orb.classList.add("warmup");
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => orb.classList.remove("warmup"));
-  });
-}
-
 (function setupMusicOrb() {
   const orb = document.getElementById("music-orb");
   if (!orb) {
     return;
   }
+  let pressTimer = 0;
   async function toggleMusic() {
     if (orb.classList.contains("hidden")) {
       return;
@@ -1154,8 +1155,9 @@ function warmUpOrb(orb) {
     if (!api || !api.toggle_music) {
       return;
     }
+    clearTimeout(pressTimer);
     orb.classList.add("pressed");
-    setTimeout(() => orb.classList.remove("pressed"), 220);
+    pressTimer = setTimeout(() => orb.classList.remove("pressed"), 140);
     try {
       await api.toggle_music();
     } catch (error) {
