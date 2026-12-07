@@ -66,6 +66,7 @@ def run_window(
     """Show the window and block until it is closed. Must run on the main thread."""
     import webview
     from friday.win_backdrop import Backdrop
+    from friday.win_center import center_window
     from friday.win_cloak import WindowCloak
     from friday.win_fade import FormOpacity
     from friday.win_focus import WindowFocus
@@ -108,8 +109,14 @@ def run_window(
     )
     reveal = WindowReveal(lambda: fade.appear(cloak.uncloak))
 
+    centered = False
+
     def on_before_show() -> None:
+        nonlocal centered
         reveal.arm(cloak.cloak())
+        if not centered:
+            centered = True
+            center_window(window)
         motion.attach(fade.minimize)
 
     def show_window() -> None:
