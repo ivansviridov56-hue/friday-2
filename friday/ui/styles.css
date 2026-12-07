@@ -397,15 +397,31 @@ header h1, #status { position: relative; pointer-events: none; }
   transition: opacity 0.26s ease;
 }
 #music-tooltip-text.updating { opacity: 0.45; }
-#music-tooltip-title,
-#music-tooltip-artist {
-  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.tip-line {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   line-height: 1.28;
 }
+.tip-line:has(> :empty) { display: none; }
 #music-tooltip-title { font-size: 12.5px; font-weight: 600; letter-spacing: -0.005em; color: var(--text); }
 #music-tooltip-artist { font-size: 11px; font-weight: 400; color: var(--muted); }
 #music-tooltip-title:empty,
 #music-tooltip-artist:empty { display: none; }
+
+/* Long title or artist (stage 19e-1): while the tooltip is shown, the line holds still, slides to its
+   end, holds, and slides back. music_orb.js sets --marq-shift (px) and --marq-dur (s) and the class
+   .marquee only for a line that does not fit. With reduced motion the line keeps its ellipsis. */
+@media (prefers-reduced-motion: no-preference) {
+  .tip-line.marquee { text-overflow: clip; }
+  .tip-line.marquee > span { display: inline-block; will-change: transform; }
+  #music-orb:not(.hidden):is(:hover, :focus-visible) + #music-tooltip.has-track .tip-line.marquee > span {
+    animation: tip-marquee var(--marq-dur, 6s) ease-in-out infinite;
+  }
+}
+@keyframes tip-marquee {
+  0%, 15% { transform: translate3d(0, 0, 0); }
+  50%, 65% { transform: translate3d(var(--marq-shift, 0px), 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   #composer, #music-orb, #music-orb-wrap, #music-tooltip, #music-cover-next, #music-tooltip-text { transition: none; }

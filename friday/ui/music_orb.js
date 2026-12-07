@@ -89,6 +89,7 @@ function positionOrbTooltip() {
     shift = pad - (centerX - half);
   }
   tip.style.setProperty("--tip-shift", Math.round(shift) + "px");
+  updateTipMarquee(tip);
 }
 // The tooltip is invisible (opacity 0) until the first hover, and the browser does not draw
 // invisible things. So its first real show had to draw the layer, the shadow and the text in
