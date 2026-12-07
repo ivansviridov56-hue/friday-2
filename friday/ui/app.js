@@ -172,6 +172,13 @@ function decodeCover(image) {
     : Promise.resolve();
 }
 
+function warmTip(tip) {
+  tip.classList.add("warm-tip");
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => tip.classList.remove("warm-tip"));
+  });
+}
+
 function swapCoverSmooth(cover, image, token) {
   decodeCover(image).then(() => {
     if (token !== coverSwapToken) {
@@ -235,8 +242,10 @@ window.fridayUi = {
             if (token !== coverSwapToken) {
               return;
             }
+            orb.classList.add("orb-warm");
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
+                orb.classList.remove("orb-warm");
                 if (token !== coverSwapToken) {
                   return;
                 }
@@ -286,6 +295,9 @@ window.fridayUi = {
     const hasTrack = Boolean(cleanTitle || cleanArtist);
     tip.classList.toggle("has-track", hasTrack);
     tip.setAttribute("aria-hidden", hasTrack ? "false" : "true");
+    if (hasTrack) {
+      warmTip(tip);
+    }
   },
   setTheme(name) {
     transparencyLocalUntil = 0;
@@ -1160,16 +1172,6 @@ for (const tab of settingsTabs) {
     return;
   }
   let pressTimer = 0;
-  let downAt = 0;
-  orb.addEventListener("pointerdown", () => {
-    downAt = performance.now();
-  });
-  orb.addEventListener("pointercancel", () => {
-    downAt = 0;
-  });
-  orb.addEventListener("pointerleave", () => {
-    downAt = 0;
-  });
   function pulseOrb(ms) {
     clearTimeout(pressTimer);
     if (ms > 0) {
@@ -1177,6 +1179,11 @@ for (const tab of settingsTabs) {
       pressTimer = setTimeout(() => orb.classList.remove("pressed"), ms);
     }
   }
+  orb.addEventListener("pointerdown", () => {
+    if (!orb.classList.contains("hidden")) {
+      pulseOrb(110);
+    }
+  });
   async function toggleMusic() {
     if (orb.classList.contains("hidden")) {
       return;
@@ -1191,13 +1198,7 @@ for (const tab of settingsTabs) {
       console.error(error);
     }
   }
-  orb.addEventListener("click", (event) => {
-    const held = downAt ? performance.now() - downAt : 0;
-    downAt = 0;
-    // Normal mouse hold already animated via :active; pulse only for keyboard or ultra-fast taps.
-    if (!orb.classList.contains("hidden")) {
-      pulseOrb(event.detail === 0 ? 110 : Math.max(0, 90 - held));
-    }
+  orb.addEventListener("click", () => {
     toggleMusic();
   });
   orb.addEventListener("keydown", (event) => {
