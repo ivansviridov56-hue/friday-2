@@ -151,7 +151,14 @@ class UiBridge:
             level = min(1.0, max(0.0, event.level))
             return f"window.fridayUi.setLevel({level:.3f})"
         if isinstance(event, CoverChanged):
-            return f"window.fridayUi.setCover({json.dumps(event.image)})"
+            script = f"window.fridayUi.setCover({json.dumps(event.image)})"
+            if event.track is not None:
+                title, artist = event.track
+                script += (
+                    f"; window.fridayUi.setOrbTrack("
+                    f"{json.dumps(title)}, {json.dumps(artist)})"
+                )
+            return script
         if isinstance(event, CirclesStyleChanged):
             return f"window.fridayUi.setCirclesStyle({json.dumps(event.name)})"
         if isinstance(event, ThemeChanged):

@@ -195,6 +195,11 @@ window.fridayUi = {
       orb.classList.add("hidden");
       orb.setAttribute("aria-hidden", "true");
       orb.tabIndex = -1;
+      const tip = document.getElementById("music-tooltip");
+      if (tip) {
+        tip.classList.remove("has-track");
+        tip.setAttribute("aria-hidden", "true");
+      }
     }
   },
   setCirclesStyle(name) {
@@ -203,6 +208,21 @@ window.fridayUi = {
       api.debug_log("event CirclesChanged(" + name + ") reached the page");
     }
     window.fridayCircles.use(name);
+  },
+  setOrbTrack(title, artist) {
+    const tip = document.getElementById("music-tooltip");
+    const titleEl = document.getElementById("music-tooltip-title");
+    const artistEl = document.getElementById("music-tooltip-artist");
+    if (!tip || !titleEl || !artistEl) {
+      return;
+    }
+    const cleanTitle = typeof title === "string" ? title.trim() : "";
+    const cleanArtist = typeof artist === "string" ? artist.trim() : "";
+    titleEl.textContent = cleanTitle;
+    artistEl.textContent = cleanArtist;
+    const hasTrack = Boolean(cleanTitle || cleanArtist);
+    tip.classList.toggle("has-track", hasTrack);
+    tip.setAttribute("aria-hidden", hasTrack ? "false" : "true");
   },
   setTheme(name) {
     document.documentElement.dataset.theme = name;
