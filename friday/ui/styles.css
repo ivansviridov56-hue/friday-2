@@ -331,6 +331,12 @@ header h1, #status { position: relative; pointer-events: none; }
 body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
 #music-orb:hover #music-cover { transform: scale(1.04); }
 #music-orb.pressed { transform: scale(0.92); }
+/* Warm-up (app.js warmUpOrb): the hover state for two frames while the circle fades in, with no
+   transitions, so the browser builds the hover layers before the first real hover. */
+#music-orb.warmup, #music-orb.warmup::after, #music-orb.warmup #music-cover { transition: none; }
+#music-orb.warmup { transform: scale(1.1); border-color: rgba(6, 198, 212, 0.45); }
+#music-orb.warmup::after { opacity: 1; }
+#music-orb.warmup #music-cover { transform: scale(1.04); }
 #music-orb:focus-visible { outline: 2px solid var(--orb-stroke-hover, rgba(6, 198, 212, 0.6)); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   #music-cover { transition: none; }

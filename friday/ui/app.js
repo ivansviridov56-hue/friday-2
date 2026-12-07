@@ -184,7 +184,11 @@ window.fridayUi = {
     const cover = document.getElementById("music-cover");
     if (image) {
       cover.src = image;
+      const appearing = orb.classList.contains("hidden");
       orb.classList.remove("hidden");
+      if (appearing) {
+        warmUpOrb(orb);
+      }
       orb.removeAttribute("aria-hidden");
       orb.tabIndex = 0;
     } else {
@@ -1012,6 +1016,16 @@ for (const tab of settingsTabs) {
 
 
 // Music circle: a click (or Enter / Space) pauses or resumes Yandex Music.
+// The first real hover used to jerk because the browser built the hover layers only then.
+// While the circle fades in (nobody can see it yet) the hover state is switched on for two
+// frames with no transitions, so the first real hover is the same as every other one.
+function warmUpOrb(orb) {
+  orb.classList.add("warmup");
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => orb.classList.remove("warmup"));
+  });
+}
+
 (function setupMusicOrb() {
   const orb = document.getElementById("music-orb");
   if (!orb) {
