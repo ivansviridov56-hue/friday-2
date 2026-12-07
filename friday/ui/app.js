@@ -226,6 +226,9 @@ window.fridayUi = {
   setTransparency(percent) {
     const value = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
     root.style.setProperty("--transparency", String(value));
+    if (transparencyPending !== null || transparencySending) {
+      return;
+    }
     const slider = document.getElementById("transparency");
     const label = document.getElementById("transparency-value");
     if (slider) {
@@ -885,23 +888,56 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// Transparency slider: the page previews at once, Python saves when the slider is released.
+// Transparency slider: live preview in Python too (save=false while dragging, save=true on release).
 const transparencySlider = document.getElementById("transparency");
+const transparencyLabel = document.getElementById("transparency-value");
+let transparencyPending = null;
+let transparencySending = false;
 
-transparencySlider.addEventListener("input", () => {
-  window.fridayUi.setTransparency(transparencySlider.value);
-});
-
-transparencySlider.addEventListener("change", async () => {
+async function flushTransparency() {
+  if (transparencySending || transparencyPending === null) {
+    return;
+  }
+  const next = transparencyPending;
+  transparencyPending = null;
   const api = window.pywebview && window.pywebview.api;
   if (!api || !api.set_transparency) {
     return;
   }
+  transparencySending = true;
   try {
-    await api.set_transparency(Number(transparencySlider.value));
+    await api.set_transparency(next.value, next.save);
   } catch (error) {
     console.error(error);
+  } finally {
+    transparencySending = false;
+    flushTransparency();
   }
+}
+
+function updateTransparencySlider(value, save) {
+  const clean = clampPercent(value, 0);
+  root.style.setProperty("--transparency", String(clean));
+  transparencySlider.style.setProperty("--p", clean + "%");
+  if (transparencyLabel) {
+    transparencyLabel.textContent = clean + "%";
+  }
+  if (settingsData && settingsData.percents) {
+    settingsData.percents[settingsData.current.theme] = clean;
+  }
+  transparencyPending = {
+    value: clean,
+    save: save || Boolean(transparencyPending && transparencyPending.save),
+  };
+  flushTransparency();
+}
+
+transparencySlider.addEventListener("input", () => {
+  updateTransparencySlider(transparencySlider.value, false);
+});
+
+transparencySlider.addEventListener("change", () => {
+  updateTransparencySlider(transparencySlider.value, true);
 });
 // Island sensitivity sliders: live preview while dragging, save to disk on release.
 function bindSensitivitySlider(sliderId, labelId, key, apiMethod) {
