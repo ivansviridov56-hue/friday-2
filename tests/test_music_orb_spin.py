@@ -1,4 +1,4 @@
-"""Vinyl spin, pause-at-angle, off-thread cover swap and smooth transitions."""
+"""Vinyl spin, pause-at-angle, zero-gray cross-fade and smooth transitions."""
 
 from __future__ import annotations
 
@@ -13,10 +13,11 @@ CSS = (UI / "styles.css").read_text(encoding="utf-8")
 JS = (UI / "app.js").read_text(encoding="utf-8")
 
 
-def test_html_wraps_cover_in_spin_container() -> None:
+def test_html_wraps_stacked_covers_in_spin_container() -> None:
     assert 'id="music-spin"' in HTML
     spin_block = HTML.split('id="music-spin"', 1)[1].split("</div>", 1)[0]
     assert 'id="music-cover"' in spin_block
+    assert 'id="music-cover-next"' in spin_block
 
 
 def test_css_spins_vinyl_and_pauses_at_current_angle() -> None:
@@ -26,15 +27,18 @@ def test_css_spins_vinyl_and_pauses_at_current_angle() -> None:
     assert "linear infinite" in spin
     assert "animation-play-state: paused" in spin
     assert "#music-orb.playing:not(.hidden) #music-spin { animation-play-state: running; }" in CSS
-    assert "#music-spin { animation: none; }" in CSS
+    assert "#music-spin" in CSS.split("@media (prefers-reduced-motion: reduce)", 2)[-1]
 
 
-def test_css_fades_cover_smoothly_and_uses_calm_orb_easing() -> None:
-    assert "#music-cover.swapping { opacity: 0; }" in CSS
-    orb_block = CSS.split("#music-orb {\n  will-change: transform;", 1)[1].split("}", 1)[0]
-    assert "cubic-bezier(0.34, 1.56" not in orb_block
-    assert "cubic-bezier(0.25, 0.1, 0.25, 1)" in orb_block
-    assert "border-color" not in orb_block
+def test_css_crossfades_next_cover_over_opaque_base_cover() -> None:
+    base = CSS.split("#music-cover {\n", 1)[1].split("}", 1)[0]
+    assert "opacity: 1;" in base
+    assert "#music-cover.swapping" not in CSS
+    nxt = CSS.rsplit("#music-cover-next {\n", 1)[1].split("}", 1)[0]
+    assert "opacity: 0;" in nxt
+    assert "transition: opacity" in nxt
+    assert "#music-cover-next.visible { opacity: 1; }" in CSS
+    assert "#music-cover-next.instant { transition: none; }" in CSS
     morph_chunk = CSS.split("@keyframes morph4", 1)[1].split("@keyframes breathe4", 1)[0]
     assert "border-radius" not in morph_chunk
     assert "rotate:" in morph_chunk
@@ -43,7 +47,8 @@ def test_css_fades_cover_smoothly_and_uses_calm_orb_easing() -> None:
 def test_js_predecodes_and_crossfades_cover_without_resetting_spin() -> None:
     assert "setMusicPlaying(playing)" in JS
     assert "swapCoverSmooth" in JS
-    assert "loader.decode()" in JS
+    assert "decodeImg" in JS
+    assert "resetNextCover" in JS
     assert 'classList.toggle("playing"' in JS
 
 

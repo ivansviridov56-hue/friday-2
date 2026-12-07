@@ -165,14 +165,16 @@ def test_track_event_sends_only_playing_state_without_title_or_warning(caplog):
     assert caplog.records == []
 
 
-def test_cover_event_sends_only_cover_without_tooltip():
+def test_cover_event_sends_cover_and_track_for_tooltip():
     from friday.ui_events import CoverChanged
 
     scripts = []
     bridge = UiBridge(scripts.append)
     bridge.mark_ready()
     bridge.on_event(CoverChanged("data:image/png;base64,AAA", idle=False, track=("Song", "Artist")))
-    assert scripts == ['window.fridayUi.setCover("data:image/png;base64,AAA")']
+    assert scripts == [
+        'window.fridayUi.setCover("data:image/png;base64,AAA"); window.fridayUi.setOrbTrack("Song", "Artist")'
+    ]
 
 
 def test_an_unknown_event_is_logged_by_type_only(caplog):

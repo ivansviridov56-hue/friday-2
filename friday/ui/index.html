@@ -77,9 +77,19 @@ window.__fridayErrors = [];
       <button id="send" type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </form>
     <div id="music-orb-wrap">
-      <div id="music-orb" class="hidden" role="button" tabindex="-1" aria-label="Пауза или продолжить" aria-hidden="true">
+      <div id="music-orb" class="hidden" role="button" tabindex="-1" aria-label="Пауза или продолжить" aria-describedby="music-tooltip" aria-hidden="true">
         <div id="music-spin">
           <img id="music-cover" alt="">
+          <img id="music-cover-next" alt="" aria-hidden="true">
+        </div>
+      </div>
+      <div id="music-tooltip" role="tooltip" aria-hidden="true">
+        <div class="tooltip-eq" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div id="music-tooltip-text">
+          <span id="music-tooltip-title"></span>
+          <span id="music-tooltip-artist"></span>
         </div>
       </div>
     </div>

@@ -19,6 +19,9 @@
   --orb-stroke: rgba(255, 255, 255, 0.12);
   --orb-stroke-hover: rgba(255, 255, 255, 0.3);
   --orb-glow: 0 6px 24px rgba(0, 0, 0, 0.3), 0 0 12px rgba(255, 255, 255, 0.06);
+  --tooltip-bg: rgba(26, 26, 28, 0.80);
+  --tooltip-border: rgba(255, 255, 255, 0.18);
+  --tooltip-accent: var(--accent, #4cc2ff);
   --c4-bg: rgba(255, 255, 255, 0.05);
   --c1-glow: 0 0 70px rgba(255, 255, 255, 0.05);
   --hover: rgba(255, 255, 255, 0.1);
