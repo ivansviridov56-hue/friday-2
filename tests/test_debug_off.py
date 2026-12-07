@@ -18,8 +18,9 @@ def test_names_are_split_by_commas_ignoring_case_and_spaces() -> None:
 
 
 def test_known_names_are_returned() -> None:
-    assert switched_off({ENV_NAME: "island,assistant,pollers"}) == {
+    assert switched_off({ENV_NAME: "island,music,assistant,pollers"}) == {
         "island",
+        "music",
         "assistant",
         "pollers",
     }
@@ -40,3 +41,16 @@ def test_voice_checks_the_switches_before_starting_each_part() -> None:
     assert '"island" not in off and island.start()' in text
     assert text.count('"pollers" not in off') == 3
     assert '"assistant" not in off' in text
+
+
+def test_music_off_skips_only_the_feeders_and_keeps_the_island_process() -> None:
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parent.parent / "friday" / "voice.py").read_text(
+        encoding="utf-8"
+    )
+    head, tail = text.split('if "music" not in off:', 1)
+    assert "island_bridge = IslandBridge(bus, island)" in head  # the process and bridge stay
+    assert head.rstrip().endswith("island_bridge.start()")
+    for feeder in ("LyricsSwitch(", "TrackPublisher(", "PlayerControl(", "YandexAudioWatcher("):
+        assert feeder in tail and feeder not in head
