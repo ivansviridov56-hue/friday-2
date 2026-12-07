@@ -719,16 +719,44 @@ hotkeyField.addEventListener("blur", () => {
 
 const settingsBackdrop = document.getElementById("settings-backdrop");
 
-async function openSettings() {
+// Load and draw the settings once at start, so the first opening has no heavy work left.
+async function prepareSettings() {
   const api = window.pywebview && window.pywebview.api;
-  if (api && api.get_settings) {
-    try {
-      settingsData = await api.get_settings();
-      renderSettings();
-    } catch (error) {
-      console.error(error);
-    }
+  if (!api || !api.get_settings) {
+    return;
   }
+  try {
+    settingsData = await api.get_settings();
+    renderSettings();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+window.addEventListener("pywebviewready", prepareSettings);
+if (window.pywebview && window.pywebview.api) {
+  prepareSettings();
+}
+
+// Resolve after the browser has drawn `count` frames.
+function afterFrames(count) {
+  return new Promise((resolve) => {
+    const step = (left) => {
+      if (left <= 0) {
+        resolve();
+      } else {
+        requestAnimationFrame(() => step(left - 1));
+      }
+    };
+    step(count);
+  });
+}
+
+async function openSettings() {
+  await prepareSettings();
+  // Let the frame with the new content be drawn first, so the opening animation
+  // does not start in a frame that is busy with layout (it was skipped the first time).
+  await afterFrames(2);
   if (settingsBackdrop) {
     settingsBackdrop.classList.remove("closed");
     settingsBackdrop.setAttribute("aria-hidden", "false");
