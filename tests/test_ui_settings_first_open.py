@@ -1,4 +1,8 @@
-"""Settings overlay: the first opening must animate like the later ones."""
+"""Settings overlay: the first opening must animate like the later ones.
+
+The blur of the overlay is set up by the video card the first time it is drawn, which
+swallowed the opening animation. The overlay is drawn once at 1 % after start (warm-up).
+"""
 
 from pathlib import Path
 
@@ -23,19 +27,35 @@ def test_settings_are_prepared_when_the_page_is_ready() -> None:
     assert "get_settings" in body and "renderSettings()" in body
 
 
-def test_opening_waits_for_drawn_frames_before_the_animation_starts() -> None:
+def test_warm_up_waits_for_the_theme_and_runs_once() -> None:
+    assert "scheduleSettingsWarmUp();" in JS
+    assert "dataset.theme" in _function_body("scheduleSettingsWarmUp")
+    body = _function_body("warmUpSettings")
+    assert "settingsWarmedUp" in body
+    assert 'classList.add("warm")' in body and 'classList.remove("warm")' in body
+
+
+def test_warm_up_panel_is_not_reachable_while_it_is_drawn() -> None:
+    assert "settingsPanel.inert = true" in _function_body("warmUpSettings")
+    assert "pointer-events: none" in _rule("#settings.warm") or "pointer-events: none" in CSS[
+        CSS.index("#settings-backdrop.warm") :
+    ]
+
+
+def test_warm_up_is_drawn_but_almost_invisible() -> None:
+    start = CSS.index("#settings-backdrop.warm, #settings.warm {")
+    rule = CSS[start : CSS.index("}", start)]
+    assert "visibility: visible" in rule
+    assert "opacity: 0.01" in rule
+    assert "transition: none" in rule
+
+
+def test_warm_up_rule_comes_after_the_closed_rules() -> None:
+    assert CSS.index("#settings.warm {") > CSS.index("#settings.closed {")
+    assert CSS.index("#settings-backdrop.warm") > CSS.index("#settings-backdrop.closed {")
+
+
+def test_opening_drops_the_warm_up_before_the_animation() -> None:
     body = _function_body("openSettings")
-    assert "await afterFrames(2)" in body
-    assert body.index("await afterFrames(2)") < body.index('classList.remove("closed")')
-
-
-def test_opening_does_not_rebuild_the_page_after_the_frames() -> None:
-    body = _function_body("openSettings")
-    after = body[body.index("await afterFrames(2)") :]
-    assert "renderSettings" not in after and "get_settings" not in after
-
-
-def test_overlay_layers_are_promoted_in_advance() -> None:
-    assert "will-change: transform, opacity" in _rule("#settings")
-    assert "will-change: opacity" in _rule("#settings-backdrop")
-    assert "requestAnimationFrame" in _function_body("afterFrames")
+    assert body.index('classList.remove("warm")') < body.index('classList.remove("closed")')
+    assert "will-change" not in CSS.split("#settings {", 1)[1].split("}", 1)[0]

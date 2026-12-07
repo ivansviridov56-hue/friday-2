@@ -738,25 +738,45 @@ if (window.pywebview && window.pywebview.api) {
   prepareSettings();
 }
 
-// Resolve after the browser has drawn `count` frames.
-function afterFrames(count) {
-  return new Promise((resolve) => {
-    const step = (left) => {
-      if (left <= 0) {
-        resolve();
-      } else {
-        requestAnimationFrame(() => step(left - 1));
-      }
-    };
-    step(count);
-  });
+// The first time the blurred overlay is drawn, the video card needs a moment to set up
+// the blur, and the opening animation was swallowed by that pause. So once the page is
+// visible, the overlay is shown for a moment at 1 % opacity (invisible, not clickable).
+const WARM_UP_DELAY_MS = 900;
+const WARM_UP_HOLD_MS = 500;
+let settingsWarmedUp = false;
+
+function warmUpSettings() {
+  if (settingsWarmedUp || !settingsPanel || !settingsPanel.classList.contains("closed")) {
+    return;
+  }
+  settingsWarmedUp = true;
+  const layers = [settingsBackdrop, settingsPanel].filter(Boolean);
+  layers.forEach((layer) => layer.classList.add("warm"));
+  settingsPanel.inert = true;
+  setTimeout(() => {
+    layers.forEach((layer) => layer.classList.remove("warm"));
+    settingsPanel.inert = false;
+  }, WARM_UP_HOLD_MS);
 }
+
+function scheduleSettingsWarmUp() {
+  // Wait for the theme (the page is hidden until then), then for the page fade-in.
+  const timer = setInterval(() => {
+    if (document.documentElement.dataset.theme) {
+      clearInterval(timer);
+      setTimeout(warmUpSettings, WARM_UP_DELAY_MS);
+    }
+  }, 100);
+}
+
+scheduleSettingsWarmUp();
 
 async function openSettings() {
   await prepareSettings();
-  // Let the frame with the new content be drawn first, so the opening animation
-  // does not start in a frame that is busy with layout (it was skipped the first time).
-  await afterFrames(2);
+  settingsPanel.classList.remove("warm");
+  if (settingsBackdrop) {
+    settingsBackdrop.classList.remove("warm");
+  }
   if (settingsBackdrop) {
     settingsBackdrop.classList.remove("closed");
     settingsBackdrop.setAttribute("aria-hidden", "false");
