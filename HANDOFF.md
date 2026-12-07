@@ -95,7 +95,7 @@ Stage 44 done (merged into `main`, 2500 tests pass; checked live): the expandabl
 
 Stage 46 done (merged into `main` from `try-b`, checked live with green `pytest`; `try-a` discarded): centered frosted glass settings overlay (`656 x 464 px` max) with `#settings-backdrop`, 4 sidebar category tabs (`Внешний вид`, `Остров`, `Музыка и текст`, `Уведомления`), frosted `.setting-card` sections, pill toggle switches, custom progress-filled sliders with `%` badges, segmented controls, and theme swatches (`friday/ui/index.html`, `friday/ui/styles.css`, `friday/ui/app.js`, `friday/ui/themes/`).
 
-Stage 46c (branch `fix-ui-glitches`, NOT merged into `main`, the user has not agreed to a merge): the window / mouse jerk was caused by notification polling decoding every toast on each poll; fixed with a parsed cache (checked live). `FRIDAY_OFF` debug switches stay for now. Open: UI events sent before the page has loaded (`could not update the window ... setTheme`), see PROGRESS.md "Stage 46c".
+Stage 46c (branch `fix-ui-glitches`, NOT merged into `main`, the user has not agreed to a merge): the window / mouse jerk was caused by notification polling decoding every toast on each poll; fixed with a parsed cache (checked live). `FRIDAY_OFF` debug switches stay for now. Page-not-ready at start: safety net added (ready only when `window.fridayUi` exists, retries, one reload, error log); the cause was not found because it did not repeat in 5 live starts. See PROGRESS.md "Stage 46c". Next: the user decides on the merge of `fix-ui-glitches` into `main`.
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
