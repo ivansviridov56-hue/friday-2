@@ -64,8 +64,15 @@ def test_the_circle_looks_clickable() -> None:
 
 def test_the_hover_layers_are_prepared_before_the_first_hover() -> None:
     # without this the very first hover jerked while the browser built the layers
-    assert "#music-orb { will-change: transform; }" in CSS
+    assert "#music-orb {\n  will-change: transform;" in CSS
     cover = CSS.split("#music-cover {\n  filter: brightness(1) saturate(1)", 1)[1]
     cover = cover.split("}", 1)[0]
     assert "transform: scale(1)" in cover
     assert "will-change: transform, filter" in cover
+
+
+def test_the_hover_does_not_redraw_a_blur_or_a_shadow_every_frame() -> None:
+    block = CSS.split("#music-orb {\n  will-change: transform;", 1)[1].split("}", 1)[0]
+    assert "backdrop-filter: none" in block
+    transition = block.split("transition:", 1)[1]
+    assert "box-shadow" not in transition
