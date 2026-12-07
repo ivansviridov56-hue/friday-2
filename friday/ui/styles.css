@@ -416,7 +416,9 @@ header h1, #status { position: relative; pointer-events: none; }
 }
 /* Arrow of the tooltip (stage 19e-3): two triangles, the border colour below and the fill colour on top, so no
    seam shows at its base even when the theme colours are see-through. When the tooltip is moved away from a
-   window edge (--tip-shift), the arrow moves back by the same amount and keeps pointing at the circle. */
+   window edge (--tip-shift), the arrow moves back by the same amount and keeps pointing at the circle.
+   Stage 19e-4: the fill triangle starts 1px above the tooltip's lower edge (same slope), so it fully covers the
+   border line at the arrow's base and the arrow grows out of the tooltip. */
 #music-tooltip::before,
 #music-tooltip::after {
   content: ""; position: absolute; pointer-events: none;
@@ -429,7 +431,7 @@ header h1, #status { position: relative; pointer-events: none; }
   background: var(--tip-border-cover, var(--tooltip-border, var(--stroke-open)));
 }
 #music-tooltip::after {
-  bottom: -6px; width: 12px; height: 6px;
+  bottom: -6px; width: 14px; height: 7px;
   background: var(--tip-bg-cover, var(--tooltip-bg, var(--surface)));
 }
 #music-tooltip-text {
