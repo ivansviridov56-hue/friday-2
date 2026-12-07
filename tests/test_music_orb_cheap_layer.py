@@ -39,3 +39,13 @@ def test_sheen_is_never_opacity_zero_so_its_layer_is_drawn_before_the_first_hove
     assert "opacity: 0.01;" in rule.group(1)
     assert "opacity: 0;" not in rule.group(1)
     assert "#music-orb:hover::after { opacity: 1; }" in CSS
+
+
+def test_hidden_orb_is_never_opacity_zero_so_its_layers_are_drawn_before_it_appears():
+    # An opacity: 0 subtree is not drawn, so every orb layer was created and rasterized at the
+    # moment the circle appeared (~100 ms stall). At 1 % it is invisible but already drawn.
+    rule = re.search(r"#music-orb\.hidden\s*\{([^}]*)\}", CSS)
+    assert rule, "missing #music-orb.hidden rule"
+    assert "opacity: 0.01;" in rule.group(1)
+    assert not re.search(r"opacity:\s*0;", rule.group(1))
+    assert "pointer-events: none;" in rule.group(1)

@@ -296,7 +296,8 @@ header h1, #status { position: relative; pointer-events: none; }
               transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #music-orb.hidden {
-  opacity: 0; transform: scale(0.72);
+  /* 1 %, not 0: an opacity 0 subtree is not drawn, so all orb layers were created at the moment of appearing (~100 ms stall). Drawn here, they are ready under the window fade-in. */
+  opacity: 0.01; transform: scale(0.72);
   pointer-events: none;
 }
 #music-spin {
