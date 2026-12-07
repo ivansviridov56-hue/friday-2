@@ -302,7 +302,14 @@ header h1, #status { position: relative; pointer-events: none; }
 
 /* The circle is a button: pause / resume on click (stage 19b). */
 #music-orb { cursor: pointer; }
-#music-cover { transition: filter 0.3s ease, transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1); }
+/* Layers are made up front (will-change, explicit start values): the first hover used to
+   jerk while the browser built them. */
+#music-orb { will-change: transform; }
+#music-cover {
+  filter: brightness(1) saturate(1); transform: scale(1);
+  will-change: transform, filter; backface-visibility: hidden;
+  transition: filter 0.3s ease, transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
 #music-orb:hover #music-cover { filter: brightness(1.12) saturate(1.08); transform: scale(1.04); }
 #music-orb.pressed { transform: scale(0.92); }
 #music-orb:focus-visible { outline: 2px solid var(--orb-stroke-hover, rgba(6, 198, 212, 0.6)); outline-offset: 3px; }

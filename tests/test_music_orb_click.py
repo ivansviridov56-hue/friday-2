@@ -60,3 +60,12 @@ def test_the_circle_looks_clickable() -> None:
     assert "#music-orb.pressed" in CSS
     assert "#music-orb:focus-visible" in CSS
     assert "prefers-reduced-motion" in CSS
+
+
+def test_the_hover_layers_are_prepared_before_the_first_hover() -> None:
+    # without this the very first hover jerked while the browser built the layers
+    assert "#music-orb { will-change: transform; }" in CSS
+    cover = CSS.split("#music-cover {\n  filter: brightness(1) saturate(1)", 1)[1]
+    cover = cover.split("}", 1)[0]
+    assert "transform: scale(1)" in cover
+    assert "will-change: transform, filter" in cover
