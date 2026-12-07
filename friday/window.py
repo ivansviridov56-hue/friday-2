@@ -45,6 +45,7 @@ def run_window(
     from friday.win_backdrop import Backdrop
     from friday.win_cloak import WindowCloak
     from friday.win_fade import FormOpacity
+    from friday.win_focus import WindowFocus
     from friday.win_minimize import WindowMotion
 
     window = webview.create_window(
@@ -75,7 +76,13 @@ def run_window(
         )
     cloak = WindowCloak(window)
     motion = WindowMotion(window)
-    fade = WindowFade(FormOpacity(window), window.show, window.hide, motion=motion)
+    fade = WindowFade(
+        FormOpacity(window),
+        window.show,
+        window.hide,
+        motion=motion,
+        activate=WindowFocus(window).activate,
+    )
     reveal = WindowReveal(lambda: fade.appear(cloak.uncloak))
 
     def on_before_show() -> None:

@@ -52,8 +52,11 @@ class WindowFade:
         clock: Callable[[], float] = time.perf_counter,
         sleep: Callable[[float], object] = time.sleep,
         motion: Motion | None = None,
+        activate: Callable[[], object] | None = None,
     ) -> None:
         self._motion = motion
+        # Gives the window the focus once it is on screen (None: leave it as it is).
+        self._activate = activate
         # Where the window belongs while it is slid away from there.
         self._home: tuple[int, int] | None = None
         self._set_opacity = set_opacity
@@ -97,6 +100,7 @@ class WindowFade:
             if not uncloak():
                 self._apply(1.0)
                 return False
+            self._take_focus()  # still transparent: the page gets its input before the first hover
         self._spawn(lambda: self._appear_job(request))
         return True
 
@@ -121,9 +125,19 @@ class WindowFade:
                 self._show()
                 if self._motion is not None and self._motion.is_minimized():
                     self._motion.restore()
+                self._take_focus()
             except Exception:
                 log.exception("could not show the window")
             self._fade(1.0, request)
+
+    def _take_focus(self) -> None:
+        if self._activate is None:
+            return
+        try:
+            if self._activate() is False:
+                log.warning("the window did not take the focus")
+        except Exception:
+            log.exception("could not give the window the focus")
 
     def _appear_job(self, request: int) -> None:
         with self._running:
