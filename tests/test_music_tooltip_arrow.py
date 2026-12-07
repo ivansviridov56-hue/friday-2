@@ -33,7 +33,7 @@ def test_arrow_uses_the_same_colours_as_the_tooltip_including_the_cover_tint():
 def test_fill_triangle_starts_above_the_border_line_and_is_on_top_so_the_base_has_no_line():
     border = rule("#music-tooltip::before")
     fill = rule("#music-tooltip::after")
-    assert "width: 14px; height: 7px" in border
+    assert "bottom: -7px; width: 12px; height: 6px" in border
     assert "bottom: -6px; width: 14px; height: 7px" in fill
     assert CSS.rindex("\n#music-tooltip::before {") < CSS.rindex("\n#music-tooltip::after {")
 

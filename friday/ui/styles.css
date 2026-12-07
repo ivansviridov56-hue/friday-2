@@ -427,7 +427,7 @@ header h1, #status { position: relative; pointer-events: none; }
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 #music-tooltip::before {
-  bottom: -7px; width: 14px; height: 7px;
+  bottom: -7px; width: 12px; height: 6px;
   background: var(--tip-border-cover, var(--tooltip-border, var(--stroke-open)));
 }
 #music-tooltip::after {
