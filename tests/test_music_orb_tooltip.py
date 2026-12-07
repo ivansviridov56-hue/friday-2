@@ -1,4 +1,4 @@
-"""Stage 19b-2: pure-GPU frosted-look track tooltip above the music circle."""
+"""Stage 19b-2: pure-GPU track tooltip above the music circle."""
 
 from __future__ import annotations
 
@@ -45,11 +45,11 @@ def test_bridge_never_logs_track_title_or_artist(caplog) -> None:
     assert "Secret Band" not in caplog.text
 
 
-def test_html_has_tooltip_with_equalizer_in_orb_wrapper() -> None:
+def test_html_has_clean_tooltip_without_equalizer() -> None:
     assert 'id="music-orb-wrap"' in HTML
     assert 'id="music-tooltip"' in HTML
     assert 'role="tooltip"' in HTML
-    assert 'class="tooltip-eq"' in HTML
+    assert "tooltip-eq" not in HTML
     assert 'id="music-tooltip-text"' in HTML
     assert 'id="music-tooltip-title"' in HTML
     assert 'id="music-tooltip-artist"' in HTML
@@ -68,15 +68,12 @@ def test_tooltip_uses_gpu_only_transitions_and_theme_tokens() -> None:
     assert "--tooltip-border" in block
     assert "--tip-shift" in block
     assert "#music-orb:not(.hidden):is(:hover, :focus-visible) + #music-tooltip.has-track" in CSS
-    eq_anim = CSS.split("@keyframes tooltip-eq {", 1)[1].split("}\n", 1)[0]
-    assert "scaleY" in eq_anim
-    assert "height:" not in eq_anim
+    assert "tooltip-eq" not in CSS
     assert "text-overflow: ellipsis" in CSS
     for theme in ("windows.css", "black.css", "win11.css"):
         theme_css = (UI / "themes" / theme).read_text(encoding="utf-8")
         assert "--tooltip-bg:" in theme_css
         assert "--tooltip-border:" in theme_css
-        assert "--tooltip-accent:" in theme_css
     reduced_tail = CSS.split("@media (prefers-reduced-motion: reduce)", 2)[-1]
     assert "#music-tooltip" in reduced_tail and "transition: none;" in reduced_tail
 
