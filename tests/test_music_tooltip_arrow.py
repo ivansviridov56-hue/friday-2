@@ -43,3 +43,8 @@ def test_arrow_adds_no_blur_and_no_extra_transition():
     for text in (both, rule("#music-tooltip::before"), rule("#music-tooltip::after")):
         assert "backdrop-filter" not in text and "filter:" not in text
         assert "transition" not in text
+
+
+def test_tooltip_fill_stays_inside_the_border_so_the_arrow_base_leaves_no_seam():
+    body = rule("#music-tooltip")
+    assert "background-clip: padding-box" in body

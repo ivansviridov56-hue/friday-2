@@ -390,6 +390,9 @@ header h1, #status { position: relative; pointer-events: none; }
   width: max-content; max-width: min(250px, calc(100vw - 24px));
   padding: 8px 15px; border-radius: 15px;
   background: var(--tip-bg-cover, var(--tooltip-bg, var(--surface)));
+  /* No second layer of the fill under the 1px border: the arrow's fill then covers the border at its base exactly,
+     with no seam (stage 19e-4). */
+  background-clip: padding-box;
   border: 1px solid var(--tip-border-cover, var(--tooltip-border, var(--stroke-open)));
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   opacity: 0;
