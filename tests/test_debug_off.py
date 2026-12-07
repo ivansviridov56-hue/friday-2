@@ -54,3 +54,23 @@ def test_music_off_skips_only_the_feeders_and_keeps_the_island_process() -> None
     assert head.rstrip().endswith("island_bridge.start()")
     for feeder in ("LyricsSwitch(", "TrackPublisher(", "PlayerControl(", "YandexAudioWatcher("):
         assert feeder in tail and feeder not in head
+
+
+def test_each_music_feeder_has_its_own_switch() -> None:
+    from pathlib import Path
+
+    assert {"lyrics", "track", "notif", "audio"} <= switched_off(
+        {ENV_NAME: "lyrics,track,notif,audio"}
+    )
+    text = (Path(__file__).resolve().parent.parent / "friday" / "voice.py").read_text(
+        encoding="utf-8"
+    )
+    for name, feeder in (
+        ("lyrics", "LyricsSwitch("),
+        ("track", "TrackPublisher("),
+        ("notif", "NotifPublisher("),
+        ("audio", "YandexAudioWatcher("),
+    ):
+        guard = f'if "{name}" not in off:'
+        assert guard in text
+        assert text.index(guard) < text.index(feeder, text.index(guard))

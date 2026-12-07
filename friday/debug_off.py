@@ -5,6 +5,10 @@ Several parts are separated by commas: FRIDAY_OFF=island,pollers
   island     the island process and everything that feeds it (music, covers, lyrics, notices)
   music      only the feeders of the island: track, player, lyrics, cover, notices, audio
              (the island process itself keeps running)
+  lyrics     (inside music) only the lyrics feeder
+  track      (inside music) track publisher, player buttons / seek and the panel cover
+  notif      (inside music) only the Windows notifications feeder
+  audio      (inside music) only the Yandex Music audio capture (edge / dancing eyes)
   assistant  the voice assistant thread (models, microphone, speech)
   pollers    the accent, wallpaper and keyboard-state polling threads
 Not set: nothing is switched off. The window and the tray always run.
@@ -19,7 +23,7 @@ from collections.abc import Mapping
 log = logging.getLogger(__name__)
 
 ENV_NAME = "FRIDAY_OFF"
-KNOWN = frozenset({"island", "music", "assistant", "pollers"})
+KNOWN = frozenset({"island", "music", "lyrics", "track", "notif", "audio", "assistant", "pollers"})
 
 
 def parse_off(value: str | None) -> frozenset[str]:
