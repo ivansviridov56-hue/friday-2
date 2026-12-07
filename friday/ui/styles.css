@@ -285,7 +285,7 @@ header h1, #status { position: relative; pointer-events: none; }
 }
 #music-orb {
   position: relative;
-  width: 44px; height: 44px; margin-bottom: 1px; overflow: hidden;
+  width: 44px; height: 44px; margin-bottom: 1px; /* no overflow: hidden, the layers inside are round themselves; a rounded clip on a scaling, fading subtree needs an extra GPU surface */
   cursor: pointer;
   opacity: 1;
   transform: scale(1);

@@ -49,3 +49,16 @@ def test_hidden_orb_is_never_opacity_zero_so_its_layers_are_drawn_before_it_appe
     assert "opacity: 0.01;" in rule.group(1)
     assert not re.search(r"opacity:\s*0;", rule.group(1))
     assert "pointer-events: none;" in rule.group(1)
+
+
+def test_orb_has_no_rounded_clip_because_its_layers_are_round_themselves():
+    # Bisect (19c-10 logs): the first appearance and the first press stalled ~75 ms while the orb
+    # scaled / faded with a spinning child inside. The orb needs no overflow clip: spin, covers and
+    # sheen all have border-radius 50%, so the clip only cost an extra GPU surface.
+    blocks = re.findall(r"#music-orb\s*\{([^}]*)\}", CSS)
+    main = next(b for b in blocks if "will-change: transform, opacity" in b)
+    assert "overflow" not in main.replace("no overflow: hidden", "")
+    for needle in ("#music-spin {", "#music-cover,\n#music-cover-next {"):
+        rule = CSS.split(needle, 1)[1].split("}", 1)[0]
+        assert "border-radius: 50%" in rule
+    assert "border-radius: 50%" in CSS.split("#music-orb::after {", 1)[1].split("}", 1)[0]
