@@ -19,7 +19,7 @@ def test_probe_script_is_not_part_of_the_page():
 
 
 def test_probe_script_measures_what_we_need_and_never_reads_track_text():
-    for needle in ("longtask", "long-animation-frame", "frame-gap", "pointerenter", "click", "transitionstart", "styleAndLayoutStart", "scripts="):
+    for needle in ("longtask", "long-animation-frame", "frame-gap", "pointerenter", "click", "transitionstart", "styleAndLayoutStart", "scripts=", "hasFocus", "visibilitychange"):
         assert needle in PROBE_JS
     assert "textContent" not in PROBE_JS
     assert "innerHTML" not in PROBE_JS

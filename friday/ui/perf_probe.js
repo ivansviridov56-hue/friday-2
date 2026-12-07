@@ -42,11 +42,15 @@
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+  window.addEventListener("focus", () => log("window focus"));
+  window.addEventListener("blur", () => log("window blur"));
+  document.addEventListener("visibilitychange", () => log("visibilitychange", document.visibilityState));
+  log("start hasFocus=" + document.hasFocus());
   const orb = document.getElementById("music-orb");
   const tip = document.getElementById("music-tooltip");
   if (orb) {
     ["pointerenter", "pointerleave", "pointerdown", "click"].forEach((name) => {
-      orb.addEventListener(name, () => log("EVENT", name), true);
+      orb.addEventListener(name, () => log("EVENT", name, "hasFocus=" + document.hasFocus()), true);
     });
     new MutationObserver(() => log("orb-class", orb.className)).observe(orb, { attributes: true, attributeFilter: ["class"] });
   }
