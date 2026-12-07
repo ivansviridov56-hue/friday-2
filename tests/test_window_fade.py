@@ -172,21 +172,7 @@ def test_close_stops_pending_work() -> None:
     assert rig.events == []
 
 
-def test_fade_in_reports_step_timings_when_asked() -> None:
-    lines: list[str] = []
-    rig = Rig()
-    rig.fade = WindowFade(
-        rig._opacity, lambda: rig._call("show"), lambda: rig._call("hide"),
-        spawn=rig.jobs.append, clock=lambda: rig.now, sleep=rig._sleep, report=lines.append,
-    )
-    rig.fade.appear(lambda: True)
-    rig.run()
-    assert len(lines) == 1
-    assert lines[0].startswith("fade-appear steps=")
-    assert "max-gap=" in lines[0] and "max-apply=" in lines[0]
-
-
-def test_fade_without_report_stays_silent_and_works() -> None:
+def test_first_appearance_fades_in_to_full_opacity() -> None:
     rig = Rig()
     rig.fade.appear(lambda: True)
     rig.run()

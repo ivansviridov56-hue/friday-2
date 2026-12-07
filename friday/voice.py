@@ -33,7 +33,6 @@ from friday.text_input import TextInput
 from friday.window_api import WindowApi
 from friday.window_controls import WindowControls
 from friday.wake_listener import WakeListener
-from friday.debug_off import switched_off
 from friday.wake_setup import SerializedTranscriber, WakeIndicator, env_flag
 from friday.screen_capture import capture_screen
 from friday.screen_handler import make_screen_handler
@@ -260,26 +259,20 @@ def main() -> None:
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
 
-    off = switched_off()
-    if off:
-        log.warning("switched off for debugging: %s", sorted(off))
     bus = UiEventBus()
     settings = SettingsService(bus, SettingsStore(), os.environ)
     settings.publish_initial()
     accent_publisher = AccentPublisher(bus, RegistryAccentSource())
-    if "pollers" not in off:
-        accent_publisher.start()
+    accent_publisher.start()
     wallpaper_watcher = WallpaperWatcher(
         FileWallpaperSource(), lambda: bus.publish(WallpaperChanging())
     )
-    if "pollers" not in off:
-        wallpaper_watcher.start()
+    wallpaper_watcher.start()
     input_publisher = InputStatePublisher(
         bus, Win32InputStateSource(), language_enabled=False, caps_enabled=False
     )
     bus.subscribe(input_publisher.on_event)
-    if "pollers" not in off:
-        input_publisher.start()
+    input_publisher.start()
     stop = threading.Event()
     text_input = TextInput()
     controls = WindowControls()
@@ -295,73 +288,68 @@ def main() -> None:
     panel_cover = None
     notif_publisher = None
     on_edge = None
-    if "island" not in off and island.start():
+    if island.start():
         island_bridge = IslandBridge(bus, island)
         island_bridge.start()
-        if "music" not in off:
-            if "lyrics" not in off:
-                lyrics = LyricsSwitch(
-                    bus, lambda: build_publisher(bus, os.environ.get("YM_TOKEN"))
-                )
-                lyrics.start()
-            if "track" not in off:
-                track_publisher = TrackPublisher(
-                    bus,
-                    SmtcMusicSource(),
-                    memory=TrackMemory(PROJECT_ROOT / "data" / "last_track.json"),
-                )
-                track_publisher.start()
-                player = PlayerControl(MusicController(list_sessions), track_publisher.refresh)
-                player.start()
-                island.set_button_handler(player.press)
-                island.set_seek_handler(player.seek)
-                panel_cover = PanelCoverWriter(
-                    island.set_cover,
-                    cache_folder(PROJECT_ROOT),
-                    keep=PROJECT_ROOT / "data" / "last_cover.png",
-                )
-                panel_cover.restore()
-                bus.subscribe(panel_cover.on_event)
-            if "notif" not in off:
-                notif_publisher = NotifPublisher(
-                    bus,
-                    WinNotifSource(),
-                    NotifIconCache(cache_folder(PROJECT_ROOT)),
-                    enabled=False,
-                )
-                bus.subscribe(notif_publisher.on_event)
-                island.set_notif_handler(notif_publisher.handle_action)
-                notif_publisher.start()
-            if "audio" not in off:
-                watcher = YandexAudioWatcher(island.set_spectrum)
-                watcher.start()
-                ym_audio = watcher
-                audio_lock = threading.Lock()
-                audio_state = {
-                    "edge": DEFAULT_EDGE,
-                    "look": DEFAULT_LOOK,
-                    "eye_music": DEFAULT_EYE_MUSIC,
-                }
+        lyrics = LyricsSwitch(
+            bus, lambda: build_publisher(bus, os.environ.get("YM_TOKEN"))
+        )
+        lyrics.start()
+        track_publisher = TrackPublisher(
+            bus,
+            SmtcMusicSource(),
+            memory=TrackMemory(PROJECT_ROOT / "data" / "last_track.json"),
+        )
+        track_publisher.start()
+        player = PlayerControl(MusicController(list_sessions), track_publisher.refresh)
+        player.start()
+        island.set_button_handler(player.press)
+        island.set_seek_handler(player.seek)
+        panel_cover = PanelCoverWriter(
+            island.set_cover,
+            cache_folder(PROJECT_ROOT),
+            keep=PROJECT_ROOT / "data" / "last_cover.png",
+        )
+        panel_cover.restore()
+        bus.subscribe(panel_cover.on_event)
+        notif_publisher = NotifPublisher(
+            bus,
+            WinNotifSource(),
+            NotifIconCache(cache_folder(PROJECT_ROOT)),
+            enabled=False,
+        )
+        bus.subscribe(notif_publisher.on_event)
+        island.set_notif_handler(notif_publisher.handle_action)
+        notif_publisher.start()
+        watcher = YandexAudioWatcher(island.set_spectrum)
+        watcher.start()
+        ym_audio = watcher
+        audio_lock = threading.Lock()
+        audio_state = {
+            "edge": DEFAULT_EDGE,
+            "look": DEFAULT_LOOK,
+            "eye_music": DEFAULT_EYE_MUSIC,
+        }
 
-                def _sync_audio(event: UiEvent) -> None:
-                    with audio_lock:
-                        if isinstance(event, IslandEdgeChanged):
-                            audio_state["edge"] = event.name
-                        elif isinstance(event, IslandLookChanged):
-                            audio_state["look"] = event.name
-                        elif isinstance(event, EyeMusicChanged):
-                            audio_state["eye_music"] = event.name
-                        else:
-                            return
-                        enabled = should_capture_audio(
-                            audio_state["edge"],
-                            audio_state["look"],
-                            audio_state["eye_music"],
-                        )
-                    watcher.set_enabled(enabled)
+        def _sync_audio(event: UiEvent) -> None:
+            with audio_lock:
+                if isinstance(event, IslandEdgeChanged):
+                    audio_state["edge"] = event.name
+                elif isinstance(event, IslandLookChanged):
+                    audio_state["look"] = event.name
+                elif isinstance(event, EyeMusicChanged):
+                    audio_state["eye_music"] = event.name
+                else:
+                    return
+                enabled = should_capture_audio(
+                    audio_state["edge"],
+                    audio_state["look"],
+                    audio_state["eye_music"],
+                )
+            watcher.set_enabled(enabled)
 
-                on_edge = _sync_audio
-                bus.subscribe(on_edge)
+        on_edge = _sync_audio
+        bus.subscribe(on_edge)
     else:
         log.warning("island is not available, continuing without it")
     worker = threading.Thread(
@@ -370,8 +358,7 @@ def main() -> None:
         name="assistant",
         daemon=True,
     )
-    if "assistant" not in off:
-        worker.start()
+    worker.start()
     try:
         run_window(
             bus,
@@ -383,7 +370,7 @@ def main() -> None:
             ),
             controls,
             lifecycle,
-            wait_for_assistant="assistant" not in off,
+            wait_for_assistant=True,
         )  # blocks until the tray "Выйти"
     finally:
         if on_edge is not None:

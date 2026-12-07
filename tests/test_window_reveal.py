@@ -218,11 +218,11 @@ def test_assistant_ready_is_harmless_without_waiting() -> None:
     assert rig.timers[1].delay == SETTLE_DELAY
 
 
-def test_voice_waits_for_the_assistant_unless_it_is_switched_off() -> None:
+def test_voice_makes_the_window_wait_for_the_assistant() -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1] / "friday"
     voice = (root / "voice.py").read_text(encoding="utf-8")
     window = (root / "window.py").read_text(encoding="utf-8")
-    assert 'wait_for_assistant="assistant" not in off' in voice
+    assert 'wait_for_assistant=True' in voice
     assert "State.LOADING" in window and "reveal.assistant_ready()" in window
