@@ -316,11 +316,20 @@ header h1, #status { position: relative; pointer-events: none; }
               border-color 0.3s;
 }
 #music-cover {
-  filter: brightness(1) saturate(1); transform: scale(1);
-  will-change: transform, filter; backface-visibility: hidden;
-  transition: filter 0.3s ease, transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+  transform: scale(1); will-change: transform; backface-visibility: hidden;
+  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
-#music-orb:hover #music-cover { filter: brightness(1.12) saturate(1.08); transform: scale(1.04); }
+/* Hover light: a white veil that only changes its opacity (no filter, no repaint). */
+#music-orb { position: relative; }
+#music-orb::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: rgba(255, 255, 255, 0.12); opacity: 0; will-change: opacity;
+  transition: opacity 0.3s ease;
+}
+#music-orb:hover::after { opacity: 1; }
+/* The resting shadow stays on hover: a changing shadow was redrawn on the first hover. */
+body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+#music-orb:hover #music-cover { transform: scale(1.04); }
 #music-orb.pressed { transform: scale(0.92); }
 #music-orb:focus-visible { outline: 2px solid var(--orb-stroke-hover, rgba(6, 198, 212, 0.6)); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {

@@ -65,10 +65,8 @@ def test_the_circle_looks_clickable() -> None:
 def test_the_hover_layers_are_prepared_before_the_first_hover() -> None:
     # without this the very first hover jerked while the browser built the layers
     assert "#music-orb {\n  will-change: transform;" in CSS
-    cover = CSS.split("#music-cover {\n  filter: brightness(1) saturate(1)", 1)[1]
-    cover = cover.split("}", 1)[0]
-    assert "transform: scale(1)" in cover
-    assert "will-change: transform, filter" in cover
+    cover = CSS.split("#music-cover {\n  transform: scale(1);", 1)[1].split("}", 1)[0]
+    assert "will-change: transform" in cover
 
 
 def test_the_hover_does_not_redraw_a_blur_or_a_shadow_every_frame() -> None:
@@ -76,3 +74,18 @@ def test_the_hover_does_not_redraw_a_blur_or_a_shadow_every_frame() -> None:
     assert "backdrop-filter: none" in block
     transition = block.split("transition:", 1)[1]
     assert "box-shadow" not in transition
+
+
+def test_the_hover_light_is_a_veil_that_changes_only_its_opacity() -> None:
+    assert "#music-orb::after" in CSS
+    veil = CSS.split("#music-orb::after {", 1)[1].split("}", 1)[0]
+    assert "opacity: 0" in veil and "will-change: opacity" in veil
+    assert "transition: opacity" in veil
+    assert "#music-orb:hover::after { opacity: 1; }" in CSS
+    hover = CSS.split("#music-orb:hover #music-cover {", 1)[1].split("}", 1)[0]
+    assert "filter" not in hover
+
+
+def test_the_shadow_does_not_change_on_hover() -> None:
+    rule = CSS.split("body #music-orb:hover {", 1)[1].split("}", 1)[0]
+    assert "box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4)" in rule
