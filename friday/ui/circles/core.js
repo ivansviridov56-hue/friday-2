@@ -1,11 +1,9 @@
 // Switchable look of the background circles.
 // A style file registers itself:  fridayCircles.register("name", { mount(box) {...}, unmount() {...} })
-
 (function () {
   const styles = {};
   let current = null;
   let currentName = null;
-  let pendingName = null;
   const eased = { c1: null, c2: null };
 
   function parseColor(text) {
@@ -31,22 +29,10 @@
   window.fridayCircles = {
     register(name, style) {
       styles[name] = style;
-      if (pendingName === name) {
-        pendingName = null;
-        this.use(name);
-      }
-    },
-    hasAll(names) {
-      return Array.isArray(names) && names.every((name) => Boolean(styles[name]));
-    },
-    registered() {
-      return Object.keys(styles);
     },
     use(name) {
-      const known = Boolean(styles[name]);
-      const wanted = known ? name : "classic";
-      pendingName = known ? null : name;
-      if (!known) {
+      const wanted = styles[name] ? name : "classic";
+      if (!styles[name]) {
         console.warn("unknown circles style: " + name);
       }
       if (wanted === currentName) {

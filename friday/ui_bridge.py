@@ -75,23 +75,10 @@ class UiBridge:
         self._recover_after = recover_after
         self._recovered = False
         self._ready = False
-        self._last_playing: bool | None = None
         self._pending: list[str] = []
         self._lock = threading.Lock()
 
     def on_event(self, event: UiEvent) -> None:
-        if isinstance(event, TrackChanged):
-            playing = bool(event.live and event.playing)
-            with self._lock:
-                if playing == self._last_playing:
-                    return
-                self._last_playing = playing
-                script = f"window.fridayUi.setMusicPlaying({'true' if playing else 'false'})"
-                if not self._ready:
-                    self._pending.append(script)
-                    return
-                self._run(script)
-            return
         script = self._to_script(event)
         if script is None:
             return
@@ -164,14 +151,7 @@ class UiBridge:
             level = min(1.0, max(0.0, event.level))
             return f"window.fridayUi.setLevel({level:.3f})"
         if isinstance(event, CoverChanged):
-            script = f"window.fridayUi.setCover({json.dumps(event.image)})"
-            if event.track is not None:
-                title, artist = event.track
-                script += (
-                    f"; window.fridayUi.setOrbTrack("
-                    f"{json.dumps(title)}, {json.dumps(artist)})"
-                )
-            return script
+            return f"window.fridayUi.setCover({json.dumps(event.image)})"
         if isinstance(event, CirclesStyleChanged):
             return f"window.fridayUi.setCirclesStyle({json.dumps(event.name)})"
         if isinstance(event, ThemeChanged):
@@ -203,6 +183,7 @@ class UiBridge:
                 IslandNotifStyleChanged,
                 IslandLanguageChanged,
                 IslandCapsChanged,
+                TrackChanged,
                 InputIndicatorTriggered,
                 WinNotificationArrived,
             ),

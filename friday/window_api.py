@@ -109,14 +109,10 @@ class WindowApi:
             return False
         return self._settings.set_island_hotkey(text)
 
-    def set_transparency(self, percent: object, save: object = True) -> bool:
-        if (
-            self._settings is None
-            or not _is_number(percent)
-            or not isinstance(save, bool)
-        ):
+    def set_transparency(self, percent: object) -> bool:
+        if self._settings is None or not _is_number(percent):
             return False
-        return self._settings.set_transparency(percent, save=save)
+        return self._settings.set_transparency(percent)
 
     def set_island_transparency(self, percent: object, save: object = True) -> bool:
         if (

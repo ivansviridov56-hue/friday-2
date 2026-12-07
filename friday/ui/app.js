@@ -160,36 +160,6 @@ function scrollChatToBottom(duration = CHAT_SCROLL_MS) {
   chatScrollFrame = requestAnimationFrame(step);
 }
 
-let currentCoverSrc = "";
-let coverSwapToken = 0;
-let coverSwapTimer = 0;
-
-function decodeCover(image) {
-  const loader = new Image();
-  loader.src = image;
-  return typeof loader.decode === "function"
-    ? loader.decode().catch(() => {})
-    : Promise.resolve();
-}
-
-function swapCoverSmooth(cover, image, token) {
-  decodeCover(image).then(() => {
-    if (token !== coverSwapToken) {
-      return;
-    }
-    cover.classList.add("swapping");
-    coverSwapTimer = setTimeout(() => {
-      coverSwapTimer = 0;
-      if (token !== coverSwapToken) {
-        return;
-      }
-      currentCoverSrc = image;
-      cover.src = image;
-      requestAnimationFrame(() => cover.classList.remove("swapping"));
-    }, 180);
-  });
-}
-
 window.fridayUi = {
   setState(state) {
     document.body.className = "state-" + state;
@@ -212,102 +182,29 @@ window.fridayUi = {
   setCover(image) {
     const orb = document.getElementById("music-orb");
     const cover = document.getElementById("music-cover");
-    coverSwapToken += 1;
-    const token = coverSwapToken;
-    if (coverSwapTimer) {
-      clearTimeout(coverSwapTimer);
-      coverSwapTimer = 0;
-    }
     if (image) {
+      cover.src = image;
       const appearing = orb.classList.contains("hidden");
-      if (appearing || !currentCoverSrc) {
-        decodeCover(image).then(() => {
-          if (token !== coverSwapToken) {
-            return;
-          }
-          currentCoverSrc = image;
-          cover.classList.remove("swapping");
-          cover.src = image;
-          const domReady = typeof cover.decode === "function"
-            ? cover.decode().catch(() => {})
-            : Promise.resolve();
-          domReady.then(() => {
-            if (token !== coverSwapToken) {
-              return;
-            }
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                if (token !== coverSwapToken) {
-                  return;
-                }
-                cancelOrbWarmUp();
-                orb.classList.remove("hidden");
-                orb.removeAttribute("aria-hidden");
-                orb.tabIndex = 0;
-              });
-            });
-          });
-        });
-      } else if (image !== currentCoverSrc) {
-        swapCoverSmooth(cover, image, token);
+      orb.classList.remove("hidden");
+      if (appearing) {
+        warmUpOrb(orb);
       }
+      orb.removeAttribute("aria-hidden");
+      orb.tabIndex = 0;
     } else {
-      currentCoverSrc = "";
-      cover.classList.remove("swapping");
-      cancelOrbWarmUp();
       orb.classList.add("hidden");
       orb.setAttribute("aria-hidden", "true");
       orb.tabIndex = -1;
-      const tip = document.getElementById("music-tooltip");
-      if (tip) {
-        cancelTooltipWarmUp();
-        tip.classList.remove("has-track");
-        tip.setAttribute("aria-hidden", "true");
-      }
     }
   },
   setCirclesStyle(name) {
     window.fridayCircles.use(name);
   },
-  setMusicPlaying(playing) {
-    const orb = document.getElementById("music-orb");
-    if (orb) {
-      orb.classList.toggle("playing", Boolean(playing));
-    }
-  },
-  setOrbTrack(title, artist) {
-    const tip = document.getElementById("music-tooltip");
-    const titleEl = document.getElementById("music-tooltip-title");
-    const artistEl = document.getElementById("music-tooltip-artist");
-    if (!tip || !titleEl || !artistEl) {
-      return;
-    }
-    const cleanTitle = typeof title === "string" ? title.trim() : "";
-    const cleanArtist = typeof artist === "string" ? artist.trim() : "";
-    if (titleEl.textContent !== cleanTitle) {
-      titleEl.textContent = cleanTitle;
-    }
-    if (artistEl.textContent !== cleanArtist) {
-      artistEl.textContent = cleanArtist;
-    }
-    const hasTrack = Boolean(cleanTitle || cleanArtist);
-    tip.classList.toggle("has-track", hasTrack);
-    tip.setAttribute("aria-hidden", hasTrack ? "false" : "true");
-    if (hasTrack) {
-      warmUpTooltip();
-    } else {
-      cancelTooltipWarmUp();
-    }
-  },
   setTheme(name) {
-    transparencyLocalUntil = 0;
     document.documentElement.dataset.theme = name;
   },
   setTransparency(percent) {
     const value = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
-    if (transparencyDragging || transparencyPending !== null || transparencySending || performance.now() < transparencyLocalUntil) {
-      return;
-    }
     root.style.setProperty("--transparency", String(value));
     const slider = document.getElementById("transparency");
     const label = document.getElementById("transparency-value");
@@ -860,73 +757,7 @@ if (window.pywebview && window.pywebview.api) {
 // visible, the overlay is shown for a moment at 1 % opacity (invisible, not clickable).
 const WARM_UP_DELAY_MS = 900;
 const WARM_UP_HOLD_MS = 500;
-// WindowReveal (0.6 s backdrop + 0.6 s settle + 0.35 s opacity fade) finishes around 1.7 s.
-// Orb & tooltip GPU warm-up must run only after the window is uncloaked on Windows 11.
-const ORB_WARM_UP_DELAY_MS = 2200;
 let settingsWarmedUp = false;
-let pageVisibleForWarmUp = false;
-let orbLayersWarmed = false;
-let orbWarmTimer = 0;
-let tooltipWarmed = false;
-let tooltipWarmTimer = 0;
-
-function cancelOrbWarmUp() {
-  if (orbWarmTimer) {
-    clearTimeout(orbWarmTimer);
-    orbWarmTimer = 0;
-  }
-  const orb = document.getElementById("music-orb");
-  if (orb) {
-    orb.classList.remove("warm-orb");
-  }
-}
-
-function warmUpOrbLayers() {
-  if (orbLayersWarmed || !pageVisibleForWarmUp) {
-    return;
-  }
-  const orb = document.getElementById("music-orb");
-  if (!orb || orb.matches(":hover, :focus-visible, :active") || orb.classList.contains("pressed")) {
-    return;
-  }
-  orbLayersWarmed = true;
-  orb.classList.add("warm-orb");
-  orbWarmTimer = setTimeout(() => {
-    orbWarmTimer = 0;
-    cancelOrbWarmUp();
-  }, WARM_UP_HOLD_MS);
-}
-
-function cancelTooltipWarmUp() {
-  if (tooltipWarmTimer) {
-    clearTimeout(tooltipWarmTimer);
-    tooltipWarmTimer = 0;
-  }
-  const tip = document.getElementById("music-tooltip");
-  if (tip) {
-    tip.classList.remove("warm-tip");
-  }
-}
-
-function warmUpTooltip() {
-  if (tooltipWarmed || !pageVisibleForWarmUp) {
-    return;
-  }
-  const orb = document.getElementById("music-orb");
-  const tip = document.getElementById("music-tooltip");
-  if (!orb || !tip || !tip.classList.contains("has-track")) {
-    return;
-  }
-  if (orb.matches(":hover, :focus-visible")) {
-    return;
-  }
-  tooltipWarmed = true;
-  tip.classList.add("warm-tip");
-  tooltipWarmTimer = setTimeout(() => {
-    tooltipWarmTimer = 0;
-    cancelTooltipWarmUp();
-  }, WARM_UP_HOLD_MS);
-}
 
 function warmUpSettings() {
   if (settingsWarmedUp || !settingsPanel || !settingsPanel.classList.contains("closed")) {
@@ -948,11 +779,6 @@ function scheduleSettingsWarmUp() {
     if (document.documentElement.dataset.theme) {
       clearInterval(timer);
       setTimeout(warmUpSettings, WARM_UP_DELAY_MS);
-      setTimeout(() => {
-        pageVisibleForWarmUp = true;
-        warmUpOrbLayers();
-        warmUpTooltip();
-      }, ORB_WARM_UP_DELAY_MS);
     }
   }, 100);
 }
@@ -1039,70 +865,23 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// Transparency slider: live preview in Python too (save=false while dragging, save=true on release).
+// Transparency slider: the page previews at once, Python saves when the slider is released.
 const transparencySlider = document.getElementById("transparency");
-const transparencyLabel = document.getElementById("transparency-value");
-let transparencyPending = null;
-let transparencySending = false;
-let transparencyDragging = false;
-let transparencyLocalUntil = 0;
 
-async function flushTransparency() {
-  if (transparencySending || transparencyPending === null) {
-    return;
-  }
-  const next = transparencyPending;
-  transparencyPending = null;
+transparencySlider.addEventListener("input", () => {
+  window.fridayUi.setTransparency(transparencySlider.value);
+});
+
+transparencySlider.addEventListener("change", async () => {
   const api = window.pywebview && window.pywebview.api;
   if (!api || !api.set_transparency) {
     return;
   }
-  transparencySending = true;
   try {
-    await api.set_transparency(next.value, next.save);
+    await api.set_transparency(Number(transparencySlider.value));
   } catch (error) {
     console.error(error);
-  } finally {
-    transparencySending = false;
-    flushTransparency();
   }
-}
-
-function updateTransparencySlider(value, save) {
-  transparencyLocalUntil = performance.now() + 400;
-  const clean = clampPercent(value, 0);
-  root.style.setProperty("--transparency", String(clean));
-  transparencySlider.style.setProperty("--p", clean + "%");
-  if (transparencyLabel) {
-    transparencyLabel.textContent = clean + "%";
-  }
-  if (settingsData && settingsData.percents) {
-    settingsData.percents[settingsData.current.theme] = clean;
-  }
-  transparencyPending = {
-    value: clean,
-    save: save || Boolean(transparencyPending && transparencyPending.save),
-  };
-  flushTransparency();
-}
-
-transparencySlider.addEventListener("pointerdown", () => {
-  transparencyDragging = true;
-});
-window.addEventListener("pointerup", () => {
-  transparencyDragging = false;
-});
-transparencySlider.addEventListener("blur", () => {
-  transparencyDragging = false;
-});
-
-transparencySlider.addEventListener("input", () => {
-  updateTransparencySlider(transparencySlider.value, false);
-});
-
-transparencySlider.addEventListener("change", () => {
-  transparencyDragging = false;
-  updateTransparencySlider(transparencySlider.value, true);
 });
 // Island sensitivity sliders: live preview while dragging, save to disk on release.
 function bindSensitivitySlider(sliderId, labelId, key, apiMethod) {
@@ -1237,33 +1016,21 @@ for (const tab of settingsTabs) {
 
 
 // Music circle: a click (or Enter / Space) pauses or resumes Yandex Music.
+// The first real hover used to jerk because the browser built the hover layers only then.
+// While the circle fades in (nobody can see it yet) the hover state is switched on for two
+// frames with no transitions, so the first real hover is the same as every other one.
+function warmUpOrb(orb) {
+  orb.classList.add("warmup");
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => orb.classList.remove("warmup"));
+  });
+}
+
 (function setupMusicOrb() {
   const orb = document.getElementById("music-orb");
   if (!orb) {
     return;
   }
-  let pressTimer = 0;
-  function pulseOrb(ms) {
-    clearTimeout(pressTimer);
-    if (ms > 0) {
-      orb.classList.add("pressed");
-      pressTimer = setTimeout(() => orb.classList.remove("pressed"), ms);
-    }
-  }
-  orb.addEventListener("pointerenter", () => {
-    cancelOrbWarmUp();
-    cancelTooltipWarmUp();
-  });
-  orb.addEventListener("focus", () => {
-    cancelOrbWarmUp();
-    cancelTooltipWarmUp();
-  });
-  orb.addEventListener("pointerdown", () => {
-    cancelOrbWarmUp();
-    if (!orb.classList.contains("hidden")) {
-      pulseOrb(220);
-    }
-  });
   async function toggleMusic() {
     if (orb.classList.contains("hidden")) {
       return;
@@ -1272,21 +1039,18 @@ for (const tab of settingsTabs) {
     if (!api || !api.toggle_music) {
       return;
     }
+    orb.classList.add("pressed");
+    setTimeout(() => orb.classList.remove("pressed"), 220);
     try {
       await api.toggle_music();
     } catch (error) {
       console.error(error);
     }
   }
-  orb.addEventListener("click", () => {
-    toggleMusic();
-  });
+  orb.addEventListener("click", toggleMusic);
   orb.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (!orb.classList.contains("hidden")) {
-        pulseOrb(220);
-      }
       toggleMusic();
     }
   });
