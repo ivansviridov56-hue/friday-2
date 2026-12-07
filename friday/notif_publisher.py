@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+import time
 from collections import deque
 from typing import Callable, Protocol
 
@@ -25,6 +26,7 @@ MAX_META_HISTORY = 128
 MAX_SEEN_IDS = 1024
 MAX_LOGO_TRIES = 5
 ACCESS_RETRY_SECONDS = 60.0
+SLOW_READ_SECONDS = 0.15
 
 
 class LogoCache:
@@ -55,6 +57,38 @@ class LogoCache:
     def clear(self) -> None:
         self._logos.clear()
         self._misses.clear()
+
+
+class ParsedCache:
+    """Parsed notifications by id, so each toast is decoded through Windows only once.
+
+    Decoding (app info, text bindings) is many Windows calls per toast; doing it for
+    every toast on every poll made the whole desktop jerky. An entry is kept only when
+    it can no longer change: a toast without text, or one whose logo is read (or given up).
+    """
+
+    def __init__(self) -> None:
+        self._items: dict[int, tuple[WinNotification | None, bytes]] = {}
+
+    def get(self, notif_id: int) -> tuple[WinNotification | None, bytes] | None:
+        return self._items.get(notif_id)
+
+    def put(
+        self,
+        notif_id: int,
+        parsed: WinNotification | None,
+        logo: bytes,
+        logo_final: bool,
+    ) -> None:
+        if parsed is None or logo or logo_final:
+            self._items[notif_id] = (parsed, logo)
+
+    def prune(self, live: set[int]) -> None:
+        for gone in [nid for nid in self._items if nid not in live]:
+            del self._items[gone]
+
+    def clear(self) -> None:
+        self._items.clear()
 
 
 class NotifSource(Protocol):
@@ -144,6 +178,8 @@ class WinNotifSource:
         self._listener: object | None = None
         self._pending_listener: object | None = None
         self._logo_cache = LogoCache()
+        self._parsed = ParsedCache()
+        self._slow_reported = False
 
     def _run(self, coro):
         if self._loop is None:
@@ -192,10 +228,16 @@ class WinNotifSource:
     def read_all(self) -> list[tuple[WinNotification, bytes]] | None:
         if self._listener is None:
             return None
+        started = time.perf_counter()
         try:
-            return self._run(self._read_async())
+            items = self._run(self._read_async())
         except Exception:
             return None
+        took = time.perf_counter() - started
+        if took > SLOW_READ_SECONDS and not self._slow_reported:
+            self._slow_reported = True  # once, so the log does not fill up
+            log.info("notifications: a read took %.0f ms (%d items)", took * 1000, len(items))
+        return items
 
     async def _read_async(self) -> list[tuple[WinNotification, bytes]]:
         from winsdk.windows.ui.notifications import NotificationKinds
@@ -205,10 +247,22 @@ class WinNotifSource:
             await self._listener.get_notifications_async(NotificationKinds.TOAST)  # type: ignore[attr-defined]
         )
         results: list[tuple[WinNotification, bytes]] = []
+        live: set[int] = set()
         for raw in raw_items:
-            parsed, logo = await _parse_raw_notification(raw, self._logo_cache)
+            notif_id = int(getattr(raw, "id", 0))
+            live.add(notif_id)
+            entry = self._parsed.get(notif_id)
+            if entry is None:
+                parsed, logo = await _parse_raw_notification(raw, self._logo_cache)
+                final = parsed is not None and (
+                    self._logo_cache.lookup(parsed.aumid or parsed.app_name) == b""
+                )
+                self._parsed.put(notif_id, parsed, logo, final)
+            else:
+                parsed, logo = entry
             if parsed is not None:
                 results.append((parsed, logo))
+        self._parsed.prune(live)
         return results
 
     def remove(self, notif_id: int) -> None:
@@ -224,6 +278,7 @@ class WinNotifSource:
         loop, self._loop = self._loop, None
         self._listener = None
         self._logo_cache.clear()
+        self._parsed.clear()
         if loop is not None:
             try:
                 loop.close()

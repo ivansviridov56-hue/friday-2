@@ -299,3 +299,30 @@ def test_switching_on_wakes_the_polling_thread_at_once(tmp_path: Path) -> None:
     pub._wake.clear()
     pub.set_enabled(True)  # already on: nothing to wake
     assert not pub._wake.is_set()
+
+
+def test_parsed_cache_keeps_final_entries_and_retries_empty_logos() -> None:
+    from friday.notif_publisher import ParsedCache
+    from friday.win_notif import WinNotification
+
+    note = WinNotification(1, "App", "app.id", "Title", "", 0.0)
+    cache = ParsedCache()
+    cache.put(1, note, b"", logo_final=False)  # empty logo, still worth another try
+    assert cache.get(1) is None
+    cache.put(1, note, b"png", logo_final=False)
+    assert cache.get(1) == (note, b"png")
+    cache.put(2, note, b"", logo_final=True)  # logo given up: final
+    assert cache.get(2) == (note, b"")
+    cache.put(3, None, b"", logo_final=False)  # a toast without text never changes
+    assert cache.get(3) == (None, b"")
+
+
+def test_parsed_cache_forgets_toasts_that_are_gone() -> None:
+    from friday.notif_publisher import ParsedCache
+
+    cache = ParsedCache()
+    cache.put(1, None, b"", logo_final=False)
+    cache.put(2, None, b"", logo_final=False)
+    cache.prune({2})
+    assert cache.get(1) is None
+    assert cache.get(2) == (None, b"")
