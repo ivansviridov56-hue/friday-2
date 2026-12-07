@@ -216,3 +216,76 @@ def test_stage45_setting_events_are_ignored_without_a_warning(caplog):
         bridge.on_event(IslandCapsChanged(True))
     assert scripts == []
     assert caplog.records == []
+
+
+class ManualTimer:
+    """Collects scheduled retries; the test runs them by hand."""
+
+    scheduled: list = []
+
+    def __init__(self, _interval, function, args=()):
+        self._function = function
+        self._args = args
+        self.daemon = False
+
+    def start(self):
+        ManualTimer.scheduled.append(lambda: self._function(*self._args))
+
+
+def _bridge_with_page(answers, **kwargs):
+    ManualTimer.scheduled = []
+    scripts = []
+    replies = iter(answers)
+    bridge = UiBridge(
+        scripts.append, lambda: next(replies), timer_factory=ManualTimer, **kwargs
+    )
+    return bridge, scripts
+
+
+def test_events_wait_until_the_page_answers_then_flush_in_order():
+    bridge, scripts = _bridge_with_page([False, False, True])
+    bridge.on_event(StateChanged(State.THINKING))
+    bridge.on_event(MessageAdded("user", "привет"))
+    bridge.mark_ready()  # the `loaded` event came, the page is not there yet
+    assert scripts == []
+    ManualTimer.scheduled.pop(0)()  # second check: still not there
+    assert scripts == []
+    ManualTimer.scheduled.pop(0)()  # third check: ready
+    assert scripts == [state_js("thinking"), message_js("user", "привет")]
+    assert ManualTimer.scheduled == []
+
+
+def test_a_ready_page_flushes_at_once_without_retries():
+    bridge, scripts = _bridge_with_page([True])
+    bridge.on_event(StateChanged(State.IDLE))
+    bridge.mark_ready()
+    assert scripts == [state_js("idle")]
+    assert ManualTimer.scheduled == []
+
+
+def test_retries_stop_after_the_limit_and_a_new_load_starts_again(caplog):
+    bridge, scripts = _bridge_with_page([False, False, False, True], max_tries=2)
+    bridge.on_event(StateChanged(State.IDLE))
+    with caplog.at_level(logging.WARNING):
+        bridge.mark_ready()
+        ManualTimer.scheduled.pop(0)()
+        ManualTimer.scheduled.pop(0)()
+    assert ManualTimer.scheduled == []
+    assert scripts == []
+    assert "still not ready" in caplog.text
+    bridge.mark_ready()  # the next `loaded` event
+    assert scripts == [state_js("idle")]
+
+
+def test_a_failing_readiness_check_counts_as_not_ready():
+    ManualTimer.scheduled = []
+    scripts = []
+
+    def broken():
+        raise RuntimeError("window not created")
+
+    bridge = UiBridge(scripts.append, broken, timer_factory=ManualTimer)
+    bridge.on_event(StateChanged(State.IDLE))
+    bridge.mark_ready()
+    assert scripts == []
+    assert len(ManualTimer.scheduled) == 1

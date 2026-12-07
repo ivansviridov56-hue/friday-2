@@ -90,7 +90,21 @@ def run_window(
     if lifecycle is not None:
         lifecycle.bind(show_window, fade.hide, window.destroy)
         window.events.closing += lifecycle.on_closing
-    bridge = UiBridge(window.evaluate_js)
+    last_state: list[str] = []
+
+    def page_ready() -> bool:
+        state = window.evaluate_js(
+            "typeof window.fridayUi === 'object' ? 'ready' "
+            ": document.readyState + ' ' + location.href"
+        )
+        if state == "ready":
+            return True
+        if [state] != last_state:  # log a change only, not every retry
+            last_state[:] = [state]
+            logger.info("window: page is not ready yet (%s)", state)
+        return False
+
+    bridge = UiBridge(window.evaluate_js, page_ready)
     bus.subscribe(bridge.on_event)
     backdrop = Backdrop(window, TITLE, on_ready=reveal.ready)
     tint = BackdropTint(backdrop.set_tint)
