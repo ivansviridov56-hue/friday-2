@@ -6,8 +6,8 @@
   }
   const t0 = performance.now();
   const buf = [];
-  function log(kind, detail) {
-    buf.push(Math.round(performance.now() - t0) + "ms " + kind + (detail ? " " + detail : ""));
+  function log() {
+    buf.push(Math.round(performance.now() - t0) + "ms " + Array.prototype.join.call(arguments, " "));
     if (buf.length > 300) {
       buf.shift();
     }

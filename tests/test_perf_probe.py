@@ -83,3 +83,10 @@ def test_orb_variant_is_the_sum_of_its_four_parts():
     assert "::after" in PERF_CSS["sheen"]
     assert "transform: none" in PERF_CSS["scale"]
     assert "box-shadow: none" in PERF_CSS["tipshadow"] and "#music-tooltip" in PERF_CSS["tipshadow"]
+
+
+def test_probe_log_keeps_every_argument() -> None:
+    # log("EVENT", name, "hasFocus=...") used to drop the third argument (19c-9 showed no hasFocus).
+    js = (Path(__file__).resolve().parents[1] / "friday" / "ui" / "perf_probe.js").read_text(encoding="utf-8")
+    assert "Array.prototype.join.call(arguments" in js
+    assert "function log(kind, detail)" not in js
