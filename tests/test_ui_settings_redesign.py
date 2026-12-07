@@ -29,3 +29,7 @@ def test_try_b_uses_switches_custom_sliders_and_theme_swatches() -> None:
     assert "::-webkit-slider-thumb" in css
     assert "function renderSwitch(" in js
     assert "--p" in js
+def test_settings_backdrop_does_not_blur_window_background() -> None:
+    css = _read("styles.css")
+    backdrop_rule = css.split("#settings-backdrop {", 1)[1].split("}", 1)[0]
+    assert "backdrop-filter" not in backdrop_rule
