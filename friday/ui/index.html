@@ -3,15 +3,45 @@
 <head>
 <meta charset="utf-8">
 <script>
-// Collects load and script errors so Python can report why the page did not start.
+// Collects load and script errors so Python can report why the page did not start,
+// and retries a failed script or stylesheet once.
 window.__fridayErrors = [];
-window.addEventListener("error", function (e) {
-  var t = e.target;
-  var what = t && t !== window && (t.src || t.href)
-    ? "load failed: " + (t.src || t.href)
-    : (e.message || "error") + " @" + (e.filename || "") + ":" + (e.lineno || 0);
-  window.__fridayErrors.push(what);
-}, true);
+(function () {
+  var retried = Object.create(null);
+  function retryUrl(url) {
+    return url + (url.indexOf("?") === -1 ? "?" : "&") + "retry=1";
+  }
+  function dropError(what) {
+    var i = window.__fridayErrors.indexOf(what);
+    if (i !== -1) window.__fridayErrors.splice(i, 1);
+  }
+  function retryAsset(el, url, what) {
+    if (!url || (el.dataset && el.dataset.fridayRetried) || retried[url]) return;
+    retried[url] = true;
+    var fresh = document.createElement(el.tagName === "LINK" ? "link" : "script");
+    fresh.dataset.fridayRetried = "1";
+    if (el.tagName === "LINK") {
+      fresh.rel = "stylesheet";
+      fresh.href = retryUrl(url);
+    } else {
+      fresh.async = false;
+      fresh.src = retryUrl(url);
+    }
+    fresh.onload = function () { dropError(what); };
+    (document.head || document.documentElement).appendChild(fresh);
+  }
+  window.addEventListener("error", function (e) {
+    var t = e.target;
+    var url = t && t !== window ? (t.src || t.href) : "";
+    var what = url
+      ? "load failed: " + url
+      : (e.message || "error") + " @" + (e.filename || "") + ":" + (e.lineno || 0);
+    window.__fridayErrors.push(what);
+    if (url && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+      retryAsset(t, url, what);
+    }
+  }, true);
+})();
 </script>
 <title>Пятница</title>
 <link rel="stylesheet" href="styles.css">
