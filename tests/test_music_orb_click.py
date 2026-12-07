@@ -63,7 +63,7 @@ def test_the_circle_looks_clickable_and_uses_gpu_only_hover() -> None:
     orb_block = CSS.split("#music-orb {\n  position: relative;", 1)[1].split("}", 1)[0]
     assert "box-shadow" not in orb_block
     assert "border-color" not in orb_block
-    assert "#music-orb:hover { box-shadow: var(--orb-glow); }" in CSS
+    assert "#music-orb:hover { box-shadow: var(--orb-glow); }" not in CSS  # static shadow, see test_music_orb_cheap_layer
 
 
 def test_the_hover_sheen_and_rim_use_gpu_opacity_only() -> None:

@@ -1,0 +1,31 @@
+"""The music circle is covered by an opaque cover, so it must stay a cheap GPU layer:
+no backdrop blur and no shadow / border repaint when it is hovered (stage 19c-5)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+UI = Path(__file__).resolve().parent.parent / "friday" / "ui"
+CSS = (UI / "styles.css").read_text(encoding="utf-8")
+THEMES = [p.read_text(encoding="utf-8") for p in (UI / "themes").glob("*.css")]
+
+
+def _orb_rules(selector_regex: str) -> list[str]:
+    return re.findall(rf"(?m)^{selector_regex}\s*\{{([^}}]*)\}}", CSS)
+
+
+def test_orb_has_no_backdrop_filter():
+    for body in _orb_rules(r"#music-orb"):
+        assert "backdrop-filter" not in body
+    assert "backdrop-filter: blur(24px) saturate(160%)" not in CSS
+
+
+def test_orb_shadow_is_static_and_hover_does_not_repaint_it():
+    base = "\n".join(_orb_rules(r"#music-orb"))
+    assert "box-shadow: var(--orb-glow" in base
+    for body in _orb_rules(r"#music-orb:hover"):
+        assert "box-shadow" not in body
+        assert "border-color" not in body
+    for theme in THEMES:
+        assert "#music-orb:hover" not in theme
