@@ -53,7 +53,10 @@ class WindowFade:
         sleep: Callable[[float], object] = time.sleep,
         motion: Motion | None = None,
         activate: Callable[[], object] | None = None,
+        report: Callable[[str], object] | None = None,
     ) -> None:
+        # Debug only (FRIDAY_PERF=1): one line per fade-in with the step timings.
+        self._report = report
         self._motion = motion
         # Gives the window the focus once it is on screen (None: leave it as it is).
         self._activate = activate
@@ -128,7 +131,7 @@ class WindowFade:
                 self._take_focus()
             except Exception:
                 log.exception("could not show the window")
-            self._fade(1.0, request)
+            self._fade(1.0, request, label="show")
 
     def _take_focus(self) -> None:
         if self._activate is None:
@@ -142,7 +145,7 @@ class WindowFade:
     def _appear_job(self, request: int) -> None:
         with self._running:
             if self._is_current(request):
-                self._fade(1.0, request)
+                self._fade(1.0, request, label="appear")
 
     def _hide_job(self, request: int) -> None:
         with self._running:
@@ -191,7 +194,7 @@ class WindowFade:
             self._sleep(POLL)
         return True
 
-    def _fade(self, target: float, request: int, leaving: bool = False) -> bool:
+    def _fade(self, target: float, request: int, leaving: bool = False, label: str = "") -> bool:
         """Animate to the target; False if a newer request took over.
 
         `leaving` speeds up towards the end; otherwise the motion slows down.
@@ -199,8 +202,16 @@ class WindowFade:
         start = self._level
         duration = FADE_SECONDS * abs(target - start)
         began = self._clock()
+        steps = 0
+        last = None
+        worst_gap = 0.0
+        worst_apply = 0.0
         while self._is_current(request):
-            passed = self._clock() - began
+            stepped = self._clock()
+            if last is not None:
+                worst_gap = max(worst_gap, stepped - last)
+            last = stepped
+            passed = stepped - began
             part = min(passed / duration, 1.0) if duration > 0 else 1.0
             eased = part**3 if leaving else 1 - (1 - part) ** 3
             value = target if part >= 1.0 else start + (target - start) * eased
@@ -208,11 +219,25 @@ class WindowFade:
                 self._apply(target)  # no animation, but the right end state
                 self._arrived(target)
                 return True
+            steps += 1
+            worst_apply = max(worst_apply, self._clock() - stepped)
             if part >= 1.0:
                 self._arrived(target)
+                if label and self._report is not None:
+                    self._report_fade(label, steps, worst_gap, worst_apply, self._clock() - began)
                 return True
             self._sleep(FRAME)
         return False
+
+    def _report_fade(self, label: str, steps: int, gap: float, apply: float, total: float) -> None:
+        """A fade in 60 Hz steps: a gap far above 17 ms or a slow apply is a visible jerk."""
+        try:
+            self._report(  # type: ignore[misc]
+                f"fade-{label} steps={steps} total={total * 1000:.0f}ms "
+                f"max-gap={gap * 1000:.0f}ms max-apply={apply * 1000:.0f}ms"
+            )
+        except Exception:
+            log.exception("could not report the fade")
 
     def _arrived(self, target: float) -> None:
         if target >= 1.0 and not self._is_minimized():

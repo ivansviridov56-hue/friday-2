@@ -107,6 +107,7 @@ def run_window(
         window.hide,
         motion=motion,
         activate=WindowFocus(window).activate,
+        report=(lambda text: logger.info("perf: %s", text)) if perf_enabled(os.environ) else None,
     )
     reveal = WindowReveal(lambda: fade.appear(cloak.uncloak))
 
