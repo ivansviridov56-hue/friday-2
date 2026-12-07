@@ -16,10 +16,12 @@ def test_cover_is_decoded_before_orb_becomes_visible() -> None:
     assert body.index("decodeCover(image)") < body.index('orb.classList.remove("hidden")')
     assert body.count("requestAnimationFrame") >= 2
     assert "warmUpOrb" not in JS
+    assert "orb-warm" not in JS
 
 
 def test_orb_reveal_uses_gpu_translate_without_layout_reflow_or_snap() -> None:
     assert ".warmup" not in CSS
+    assert "orb-warm" not in CSS
     assert "#dock:has(#music-orb.hidden) #composer" in CSS
     assert "translate: 28px 0;" in CSS
     wrap = CSS.split("\n#music-orb-wrap {", 1)[1].split("}", 1)[0]

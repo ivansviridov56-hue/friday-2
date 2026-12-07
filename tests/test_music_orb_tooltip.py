@@ -65,17 +65,23 @@ def test_tooltip_is_positioned_above_the_orb_without_blur() -> None:
     assert "var(--stroke)" in block
     assert "border-radius: 18px" in block
     assert "text-align: center" in block
-    assert "#music-orb-wrap:has(#music-orb:not(.hidden):is(:hover, :focus-visible)) #music-tooltip.has-track" in CSS
+    assert "contain: layout style" in block
+    assert "translate: -50% 0" in block
+    assert "transform: translate3d(0, 5px, 0)" in block
+    assert "#music-orb:not(.hidden):is(:hover, :focus-visible) + #music-tooltip.has-track" in CSS
+    assert "#music-orb-wrap:has(" not in CSS
+    assert "warm-tip" not in CSS
     assert "text-overflow: ellipsis" in CSS
     assert "@media (prefers-reduced-motion: reduce)" in CSS
-    assert "#music-tooltip { transition: none; }" in CSS
+    reduced_tail = CSS.split("@media (prefers-reduced-motion: reduce)", 2)[-1]
+    assert "#music-tooltip" in reduced_tail and "transition: none;" in reduced_tail
     assert "opacity: 0; backface-visibility: hidden" in block
     assert "; visibility: hidden" not in block
-    assert "translateY(10px)" in block
 
 
 def test_js_updates_tooltip_safely_and_clears_when_hidden() -> None:
     assert "setOrbTrack(title, artist)" in JS
+    assert "warmTip" not in JS
     body = JS.split("setOrbTrack(title, artist) {", 1)[1].split("setTheme", 1)[0]
     assert "textContent" in body
     assert "innerHTML" not in body

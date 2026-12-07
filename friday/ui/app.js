@@ -172,13 +172,6 @@ function decodeCover(image) {
     : Promise.resolve();
 }
 
-function warmTip(tip) {
-  tip.classList.add("warm-tip");
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => tip.classList.remove("warm-tip"));
-  });
-}
-
 function swapCoverSmooth(cover, image, token) {
   decodeCover(image).then(() => {
     if (token !== coverSwapToken) {
@@ -242,10 +235,8 @@ window.fridayUi = {
             if (token !== coverSwapToken) {
               return;
             }
-            orb.classList.add("orb-warm");
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
-                orb.classList.remove("orb-warm");
                 if (token !== coverSwapToken) {
                   return;
                 }
@@ -290,14 +281,15 @@ window.fridayUi = {
     }
     const cleanTitle = typeof title === "string" ? title.trim() : "";
     const cleanArtist = typeof artist === "string" ? artist.trim() : "";
-    titleEl.textContent = cleanTitle;
-    artistEl.textContent = cleanArtist;
+    if (titleEl.textContent !== cleanTitle) {
+      titleEl.textContent = cleanTitle;
+    }
+    if (artistEl.textContent !== cleanArtist) {
+      artistEl.textContent = cleanArtist;
+    }
     const hasTrack = Boolean(cleanTitle || cleanArtist);
     tip.classList.toggle("has-track", hasTrack);
     tip.setAttribute("aria-hidden", hasTrack ? "false" : "true");
-    if (hasTrack) {
-      warmTip(tip);
-    }
   },
   setTheme(name) {
     transparencyLocalUntil = 0;
