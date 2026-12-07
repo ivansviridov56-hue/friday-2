@@ -97,6 +97,8 @@ Stage 46 done (merged into `main` from `try-b`, checked live with green `pytest`
 
 Stage 46c (merged into `main` by fast-forward at the user's request, af8259e; branch deleted): the window / mouse jerk was caused by notification polling decoding every toast on each poll; fixed with a parsed cache (checked live). `FRIDAY_OFF` debug switches stay for now. Page-not-ready at start: safety net added (ready only when `window.fridayUi` exists, retries, one reload, error log); the cause was not found because it did not repeat in 5 live starts. See PROGRESS.md "Stage 46c".
 
+Stage 19b done (merged into `main` by fast-forward from `stage-19b` at the user's request, checked live; minor stutter remains only at the very start): music orb click/Enter/Space playback toggle (`friday/ui/app.js`, `WindowApi.toggle_music`), `WindowFocus` first-hover fix (`friday/win_focus.py`), pure-GPU frosted track tooltip `#music-tooltip` without equalizer (`setOrbTrack`, `positionOrbTooltip`), zero-gray two-layer cover cross-fade (`#music-cover` + `#music-cover-next`), vinyl cover spin at 15 s/rev with pause-angle preservation (`CoverPublisher` hold gaps, `setMusicPlaying`), GPU-only classic circles & neutral glass orb hover/press curves, circles script load guard (`friday/ui/index.html`, `friday/ui/circles/core.js`, `friday/window.py`), startup monitor centering (`friday/win_center.py`), and 120 fps CSS tint live preview on transparency slider (`body::before` + `--tint-rgb`, `friday/backdrop_logic.py`). See PROGRESS.md "Stage 19b".
+
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
 - Interface: desktop window (PyWebView). Brain: cloud LLM, with a chain of
