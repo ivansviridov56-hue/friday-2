@@ -164,6 +164,43 @@ let currentCoverSrc = "";
 let coverSwapToken = 0;
 let coverSwapTimer = 0;
 
+let tipWarmFrame = 0;
+
+function cancelWarmTip(tip) {
+  if (tipWarmFrame) {
+    cancelAnimationFrame(tipWarmFrame);
+    tipWarmFrame = 0;
+  }
+  if (tip) {
+    tip.classList.remove("warm-tip");
+    tip.style.transition = "";
+  }
+}
+
+function warmTip(tip) {
+  cancelWarmTip(tip);
+  const orb = document.getElementById("music-orb");
+  if (!tip || (orb && orb.matches(":hover, :focus-visible"))) {
+    return;
+  }
+  tip.classList.add("warm-tip");
+  tipWarmFrame = requestAnimationFrame(() => {
+    tipWarmFrame = requestAnimationFrame(() => {
+      tipWarmFrame = 0;
+      if (orb && orb.matches(":hover, :focus-visible")) {
+        tip.classList.remove("warm-tip");
+        return;
+      }
+      tip.style.transition = "none";
+      tip.classList.remove("warm-tip");
+      tipWarmFrame = requestAnimationFrame(() => {
+        tipWarmFrame = 0;
+        tip.style.transition = "";
+      });
+    });
+  });
+}
+
 function decodeCover(image) {
   const loader = new Image();
   loader.src = image;
@@ -290,6 +327,11 @@ window.fridayUi = {
     const hasTrack = Boolean(cleanTitle || cleanArtist);
     tip.classList.toggle("has-track", hasTrack);
     tip.setAttribute("aria-hidden", hasTrack ? "false" : "true");
+    if (hasTrack) {
+      warmTip(tip);
+    } else {
+      cancelWarmTip(tip);
+    }
   },
   setTheme(name) {
     transparencyLocalUntil = 0;
@@ -1173,7 +1215,7 @@ for (const tab of settingsTabs) {
   }
   orb.addEventListener("pointerdown", () => {
     if (!orb.classList.contains("hidden")) {
-      pulseOrb(110);
+      pulseOrb(180);
     }
   });
   async function toggleMusic() {
@@ -1197,7 +1239,7 @@ for (const tab of settingsTabs) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       if (!orb.classList.contains("hidden")) {
-        pulseOrb(110);
+        pulseOrb(180);
       }
       toggleMusic();
     }
