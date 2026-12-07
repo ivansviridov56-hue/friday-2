@@ -69,11 +69,14 @@ def test_tooltip_is_positioned_above_the_orb_without_blur() -> None:
     assert "text-align: center" in block
     assert "contain: layout style" in block
     assert "translate:" not in block
-    assert "transform: translate3d(0, 10px, 0)" in block
+    assert "transform: translate3d(0, 8px, 0)" in block
     assert "#music-orb:not(.hidden):is(:hover, :focus-visible) + #music-tooltip.has-track" in CSS
     assert "#music-orb-wrap:has(" not in CSS
-    assert "#music-tooltip.has-track { opacity: 0.001; }" in CSS
-    assert "warm-tip" not in CSS
+    assert "#music-tooltip.has-track { opacity: 0.001; }" not in CSS
+    warm_block = CSS.split("#music-tooltip.warm-tip {", 1)[1].split("}", 1)[0]
+    assert "opacity: 0.01" in warm_block
+    assert "transform: translate3d(0, 0, 0)" in warm_block
+    assert "transition: none" in warm_block
     assert "text-overflow: ellipsis" in CSS
     assert "@media (prefers-reduced-motion: reduce)" in CSS
     reduced_tail = CSS.split("@media (prefers-reduced-motion: reduce)", 2)[-1]
@@ -84,10 +87,12 @@ def test_tooltip_is_positioned_above_the_orb_without_blur() -> None:
 
 def test_js_updates_tooltip_safely_and_clears_when_hidden() -> None:
     assert "setOrbTrack(title, artist)" in JS
-    assert "warmTip" not in JS
+    assert "warmUpTooltip" in JS
+    assert "cancelTooltipWarmUp" in JS
     body = JS.split("setOrbTrack(title, artist) {", 1)[1].split("setTheme", 1)[0]
     assert "textContent" in body
     assert "innerHTML" not in body
     assert 'classList.toggle("has-track"' in body
+    assert "warmUpTooltip()" in body
     cover_body = JS.split("setCover(image) {", 1)[1].split("setCirclesStyle", 1)[0]
     assert 'tip.classList.remove("has-track")' in cover_body

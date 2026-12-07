@@ -15,13 +15,14 @@ def test_cover_is_decoded_before_orb_becomes_visible() -> None:
     assert "decodeCover(image).then" in body
     assert body.index("decodeCover(image)") < body.index('orb.classList.remove("hidden")')
     assert body.count("requestAnimationFrame") >= 2
-    assert "warmUpOrb" not in JS
-    assert "orb-warm" not in JS
+    assert "warmUpOrbLayers" in JS
+    assert "cancelOrbWarmUp" in JS
 
 
 def test_orb_reveal_uses_gpu_translate_without_layout_reflow_or_snap() -> None:
     assert ".warmup" not in CSS
-    assert "orb-warm" not in CSS
+    assert "#music-orb.hidden.warm-orb { opacity: 0.01; transition: none; }" in CSS
+    assert "#music-orb.warm-orb::after { opacity: 0.01; transition: none; }" in CSS
     assert "#dock:has(#music-orb.hidden) #composer" in CSS
     assert "translate: 28px 0;" in CSS
     wrap = CSS.split("\n#music-orb-wrap {", 1)[1].split("}", 1)[0]
@@ -34,4 +35,5 @@ def test_click_press_has_fast_active_and_pressed_feedback() -> None:
     assert "#music-orb:active:not(.hidden)" in CSS
     press_block = CSS.split("#music-orb:active:not(.hidden)", 1)[1].split("}", 1)[0]
     assert "transform: scale(0.93)" in press_block
-    assert "transform 0.24s" in press_block
+    assert "transform 0.22s" in press_block
+    assert "border-color 0.36s ease" in press_block
