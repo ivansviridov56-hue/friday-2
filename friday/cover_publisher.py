@@ -18,7 +18,8 @@ FAST_SECONDS = 0.2  # the pause between polls right after a track change ...
 FAST_FOR = 2.0  # ... for this long; the cover is also re-read then, it may lag behind
 SEARCH_SECONDS = 0.5  # while a track still has no cover (slow network) ...
 SEARCH_FOR = 10.0  # ... look this often, for this long after the track change
-HOLD_SECONDS = 1.0  # a new track whose cover is missing or the old one waits this long
+HOLD_SECONDS = 1.5  # a new track whose cover is missing or the old one waits this long
+GONE_AFTER = 2.0  # seconds without a track before hiding (prev/next switches blip briefly)
 
 
 class CoverSource(Protocol):
@@ -52,6 +53,7 @@ class CoverPublisher:
         self._last_url: str | None = None
         self._hold_key: tuple[str, str] | None = None
         self._hold_since = 0.0
+        self._gone_since: float | None = None
         self._failing = False
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -80,7 +82,7 @@ class CoverPublisher:
         self._wake.set()
 
     def next_delay(self) -> float:
-        if self._clock() < self._fast_until:
+        if self._gone_since is not None or self._clock() < self._fast_until:
             return min(FAST_SECONDS, self._interval)
         if (
             self._last_key is not None
@@ -92,18 +94,34 @@ class CoverPublisher:
 
     def _poll(self) -> None:
         key = self._source.key()
-        same = key == self._last_key
-        fresh = self._clock() < self._fast_until
-        if same and (key is None or (self._last_url is not None and not fresh)):
+        now = self._clock()
+        if key is None:
+            if self._last_key is None:
+                self._gone_since = None
+                return
+            if self._last_url is not None:
+                if self._gone_since is None:
+                    self._gone_since = now
+                if now - self._gone_since < GONE_AFTER:
+                    return
+            self._gone_since = None
+            self._hold_key = None
+            self._last_key, self._last_url = None, None
+            self._bus.publish(CoverChanged(None, idle=True, track=None))
             return
-        url = to_data_url(self._source.cover()) if key is not None else None
+        self._gone_since = None
+        same = key == self._last_key
+        fresh = now < self._fast_until
+        if same and self._last_url is not None and not fresh:
+            return
+        url = to_data_url(self._source.cover())
         if same and (url == self._last_url or url is None):
             return
         if not same and self._holding(key, url):
             return
         self._hold_key = None
         self._last_key, self._last_url = key, url
-        self._bus.publish(CoverChanged(url, idle=key is None, track=key))
+        self._bus.publish(CoverChanged(url, idle=False, track=key))
 
     def _holding(self, key: tuple[str, str] | None, url: str | None) -> bool:
         """Music reports a new title a moment before its picture: a missing or unchanged

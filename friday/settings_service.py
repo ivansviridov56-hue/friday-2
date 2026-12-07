@@ -188,16 +188,17 @@ class SettingsService:
         self._bus.publish(IslandTransparencyChanged(island_percent))
         return True
 
-    def set_transparency(self, percent: object) -> bool:
-        """Set the transparency of the CURRENT theme; each theme keeps its own."""
+    def set_transparency(self, percent: object, save: bool = True) -> bool:
+        """Set the transparency of the CURRENT theme; `save=False` only previews."""
         value = parse_percent(percent)
         if value is None:
             return False
         with self._lock:
             self._percents[self._values["theme"]] = value
-            values = self._to_save()
+            values = self._to_save() if save else None
         self._bus.publish(TransparencyChanged(value))
-        self._save(values)
+        if values is not None:
+            self._save(values)
         return True
 
     def set_island_transparency(self, percent: object, save: bool = True) -> bool:

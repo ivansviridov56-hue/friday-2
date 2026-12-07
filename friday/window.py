@@ -5,15 +5,17 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
+from friday.circles_style import CIRCLE_STYLES
 from friday.window_lifecycle import WindowLifecycle
 from friday.window_fade import WindowFade
 from friday.window_reveal import WindowReveal
-from friday.backdrop_tint import BackdropTint
 from friday.text_input import TextInput
 from friday.window_api import WindowApi
 from friday.window_controls import WindowControls
@@ -34,6 +36,26 @@ HTML_PATH = Path(__file__).resolve().parent / "ui" / "index.html"
 TITLE = "Пятница"
 
 
+def page_ready_script(circle_styles: Sequence[str] = CIRCLE_STYLES) -> str:
+    """JS probe for UiBridge: ready only when UI, all circles styles and zero load errors."""
+    wanted = json.dumps(list(circle_styles))
+    return (
+        "(typeof window.fridayUi === 'object'"
+        " && typeof window.fridayCircles === 'object'"
+        " && typeof window.fridayCircles.hasAll === 'function'"
+        f" && window.fridayCircles.hasAll({wanted})"
+        " && (!window.__fridayErrors || window.__fridayErrors.length === 0))"
+        " ? 'ready'"
+        " : [document.readyState,"
+        " location.href,"
+        " 'level=' + typeof window.fridayLevel,"
+        " 'circles=' + (window.fridayCircles && typeof window.fridayCircles.registered === 'function'"
+        " ? window.fridayCircles.registered().join(',') : typeof window.fridayCircles),"
+        " 'scripts=' + document.scripts.length,"
+        " 'errors=' + JSON.stringify(window.__fridayErrors || 'none')].join(' | ')"
+    )
+
+
 def run_window(
     bus: UiEventBus,
     api: WindowApi | None = None,
@@ -43,6 +65,7 @@ def run_window(
     """Show the window and block until it is closed. Must run on the main thread."""
     import webview
     from friday.win_backdrop import Backdrop
+    from friday.win_center import center_window
     from friday.win_cloak import WindowCloak
     from friday.win_fade import FormOpacity
     from friday.win_focus import WindowFocus
@@ -85,8 +108,14 @@ def run_window(
     )
     reveal = WindowReveal(lambda: fade.appear(cloak.uncloak))
 
+    centered = False
+
     def on_before_show() -> None:
+        nonlocal centered
         reveal.arm(cloak.cloak())
+        if not centered:
+            centered = True
+            center_window(window)
         motion.attach(fade.minimize)
 
     def show_window() -> None:
@@ -99,13 +128,10 @@ def run_window(
         window.events.closing += lifecycle.on_closing
     last_state: list[str] = []
 
+    ready_js = page_ready_script()
+
     def page_ready() -> bool:
-        state = window.evaluate_js(
-            "typeof window.fridayUi === 'object' ? 'ready' : [document.readyState, "
-            "location.href, 'level=' + typeof window.fridayLevel, "
-            "'scripts=' + document.scripts.length, "
-            "'errors=' + JSON.stringify(window.__fridayErrors || 'none')].join(' | ')"
-        )
+        state = window.evaluate_js(ready_js)
         if state == "ready":
             return True
         if [state] != last_state:  # log a change only, not every retry
@@ -119,9 +145,7 @@ def run_window(
         recover=lambda: window.evaluate_js("location.reload()"),
     )
     bus.subscribe(bridge.on_event)
-    backdrop = Backdrop(window, TITLE, on_ready=reveal.ready)
-    tint = BackdropTint(backdrop.set_tint)
-    bus.subscribe(tint.on_event)
+    backdrop = Backdrop(window, TITLE, on_ready=reveal.ready, opacity=0.0)
     window.events.loaded += bridge.mark_ready
     window.events.loaded += backdrop.start
     try:
@@ -130,7 +154,6 @@ def run_window(
         reveal.close()
         fade.close()
         bus.unsubscribe(bridge.on_event)
-        bus.unsubscribe(tint.on_event)
         if controls is not None:
             controls.unbind()
         if lifecycle is not None:

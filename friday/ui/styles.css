@@ -3,6 +3,7 @@
 
 :root {
   --bg: #0c0f1d;
+  --tint-rgb: 12, 15, 29;
   --text: #d1d9ff;
   --muted: #7d86b3;
   --c1: #2f5ef1;
@@ -24,6 +25,15 @@ html, body {
   background: transparent; color: var(--text);
   font-family: "Rubik", "Segoe UI", system-ui, sans-serif;
 }
+/* Window tint layer in CSS over the clear DWM blur (avoids live DWM flicker on Windows 11). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: rgba(var(--tint-rgb, 12, 15, 29), calc((100 - var(--transparency, 0)) / 100));
+}
 
 /* Background circles */
 #bg-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -32,50 +42,29 @@ html, body {
   position: absolute; top: 0; left: 0;
   transform: translate(-50%, -50%);
   transition: background 1.4s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: border-radius, transform;
+  will-change: transform;
 }
 .c4 { width: 1100px; height: 1100px; background: rgba(14, 18, 46, 0.6); filter: blur(0px);
-      animation: breathe4 var(--breath) ease-in-out infinite, morph4 22s ease-in-out infinite;
+      border-radius: 56% 44% 52% 48% / 48% 54% 46% 52%;
+      animation: breathe4 var(--breath) ease-in-out infinite, morph4 28s linear infinite;
       animation-delay: 0s, -7s; }
 .c3 { width: 860px; height: 860px; background: var(--c3);
-      animation: breathe3 var(--breath) ease-in-out infinite, morph3 17s ease-in-out infinite;
+      border-radius: 44% 56% 48% 52% / 54% 46% 52% 48%;
+      animation: breathe3 var(--breath) ease-in-out infinite, morph3 22s linear infinite;
       animation-delay: -1.3s, -3s; }
 .c2 { width: 610px; height: 610px; background: var(--c2);
-      animation: breathe2 var(--breath) ease-in-out infinite, morph2 13s ease-in-out infinite;
+      border-radius: 58% 42% 46% 54% / 44% 56% 48% 52%;
+      animation: breathe2 var(--breath) ease-in-out infinite, morph2 17s linear infinite;
       animation-delay: -2.7s, -11s; }
 .c1 { width: 390px; height: 390px; background: var(--c1); box-shadow: 0 0 70px rgba(47, 94, 241, 0.22);
-      animation: breathe1 var(--breath) ease-in-out infinite, morph1 9s ease-in-out infinite;
+      border-radius: 46% 54% 56% 44% / 52% 42% 58% 48%;
+      animation: breathe1 var(--breath) ease-in-out infinite, morph1 13s linear infinite;
       animation-delay: -0.9s, -4s; }
 
-@keyframes morph4 {
-  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
-  18% { border-radius: 58% 42% 46% 54% / 52% 44% 56% 48%; }
-  36% { border-radius: 44% 56% 62% 38% / 60% 54% 46% 40%; }
-  54% { border-radius: 52% 48% 38% 62% / 44% 62% 38% 56%; }
-  72% { border-radius: 46% 54% 54% 46% / 56% 40% 60% 44%; }
-}
-@keyframes morph3 {
-  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
-  20% { border-radius: 62% 38% 44% 56% / 48% 58% 42% 52%; }
-  42% { border-radius: 40% 60% 58% 42% / 56% 44% 54% 46%; }
-  60% { border-radius: 54% 46% 36% 64% / 42% 60% 40% 58%; }
-  80% { border-radius: 44% 56% 60% 40% / 58% 38% 62% 42%; }
-}
-@keyframes morph2 {
-  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
-  15% { border-radius: 64% 36% 42% 58% / 46% 62% 38% 54%; }
-  35% { border-radius: 38% 62% 60% 40% / 58% 42% 56% 44%; }
-  55% { border-radius: 56% 44% 34% 66% / 40% 64% 36% 60%; }
-  75% { border-radius: 42% 58% 62% 38% / 60% 36% 64% 40%; }
-}
-@keyframes morph1 {
-  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
-  12% { border-radius: 66% 34% 40% 60% / 44% 64% 36% 56%; }
-  28% { border-radius: 36% 64% 62% 38% / 60% 40% 58% 42%; }
-  48% { border-radius: 58% 42% 32% 68% / 38% 66% 34% 62%; }
-  68% { border-radius: 40% 60% 64% 36% / 62% 34% 66% 38%; }
-  85% { border-radius: 54% 46% 46% 54% / 48% 56% 44% 52%; }
-}
+@keyframes morph4 { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes morph3 { from { rotate: 360deg; } to { rotate: 0deg; } }
+@keyframes morph2 { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes morph1 { from { rotate: 360deg; } to { rotate: 0deg; } }
 @keyframes breathe4 { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.04); } }
 @keyframes breathe3 { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.055); } }
 @keyframes breathe2 { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.07); } }
@@ -160,13 +149,13 @@ header h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.16em; text-tran
   display: grid; place-items: center; color: rgba(180, 192, 255, 0.7);
   background: rgba(8, 11, 30, 0.82);
   backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(6, 198, 212, 0.2);
+  border: 1px solid rgba(150, 165, 255, 0.14);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s, box-shadow 0.3s;
 }
 #music-orb:hover {
-  transform: scale(1.1); border-color: rgba(6, 198, 212, 0.45);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), 0 0 12px rgba(6, 198, 212, 0.2);
+  transform: scale(1.1); border-color: rgba(150, 165, 255, 0.28);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
 
 /* Frameless window: drag strip and own buttons */
@@ -273,8 +262,13 @@ header h1, #status { position: relative; pointer-events: none; }
 #composer {
   flex: 0 1 220px;
   padding: 4px 6px 4px 18px;
-  transition: flex-basis 0.6s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.3s,
+  translate: 0 0;
+  transition: translate 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+              flex-basis 0.6s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.3s,
               height 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+#dock:has(#music-orb.hidden) #composer {
+  translate: 28px 0;
 }
 #composer:hover,
 #composer:focus-within,
@@ -286,61 +280,88 @@ header h1, #status { position: relative; pointer-events: none; }
 #send { margin-bottom: 2px; }
 
 
-/* Music circle, take 2: shows the cover, hidden when nothing is playing. */
+/* Music circle, take 2: shows the cover, hidden when nothing is playing.
+   #music-orb stays 44x44 and #composer centers via GPU translate, so reveal never triggers
+   flexbox reflow or backdrop-filter re-rasterization. */
 #music-orb {
   width: 44px; height: 44px; margin-bottom: 1px; overflow: hidden;
-  transition: width 0.5s cubic-bezier(0.25, 0.8, 0.25, 1),
-              margin 0.5s cubic-bezier(0.25, 0.8, 0.25, 1),
-              opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-              border-color 0.3s, box-shadow 0.3s;
+  opacity: 1;
+  pointer-events: auto;
+  backface-visibility: hidden;
 }
 #music-orb.hidden {
-  width: 0; margin-left: -12px; opacity: 0; transform: scale(0.6);
-  border-color: transparent; pointer-events: none;
+  opacity: 0; transform: scale(0.72);
+  pointer-events: none;
+}
+#music-spin {
+  width: 100%; height: 100%; border-radius: 50%;
+  will-change: transform;
+  animation: music-vinyl-spin 15s linear infinite;
+  animation-play-state: paused;
+}
+#music-orb.playing:not(.hidden) #music-spin { animation-play-state: running; }
+@keyframes music-vinyl-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 #music-cover { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 
 /* The circle is a button: pause / resume on click (stage 19b). */
 #music-orb { cursor: pointer; }
-/* Layers are made up front (will-change, explicit start values): the first hover used to
-   jerk while the browser built them. */
+/* Layers are made up front (will-change, explicit start values) so hover and click stay GPU-composited. */
 #music-orb {
   will-change: transform;
   /* The cover hides everything behind the circle, so the blur could not be seen; it only
      cost a re-blur on every frame of the hover. The glow is switched, not animated:
      a 20 px shadow redrawn each frame was the other cause of the jerk. */
   backdrop-filter: none;
-  transition: width 0.5s cubic-bezier(0.25, 0.8, 0.25, 1),
-              margin 0.5s cubic-bezier(0.25, 0.8, 0.25, 1),
-              opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-              border-color 0.3s;
+  transition: opacity 0.44s ease,
+              transform 0.40s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 #music-cover {
-  transform: scale(1); will-change: transform; backface-visibility: hidden;
-  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+  transform: scale(1); will-change: transform, opacity; backface-visibility: hidden;
+  opacity: 1;
+  transition: transform 0.40s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.24s ease;
 }
-/* Hover light: a white veil that only changes its opacity (no filter, no repaint). */
+#music-cover.swapping { opacity: 0; }
+/* Hover light and rim glow: pre-baked inside ::after so hover fades only GPU opacity (no border repaint). */
 #music-orb { position: relative; }
 #music-orb::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  background: rgba(255, 255, 255, 0.12); opacity: 0; will-change: opacity;
-  transition: opacity 0.3s ease;
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 0; will-change: opacity;
+  transition: opacity 0.38s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 #music-orb:hover::after { opacity: 1; }
+/* Post-uncloak ::after warm-up (app.js): touches only the veil opacity without disturbing #music-orb. */
+#music-orb.warm-orb::after { opacity: 0.005; }
 /* The resting shadow stays on hover: a changing shadow was redrawn on the first hover. */
 body #music-orb:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
-#music-orb:hover #music-cover { transform: scale(1.04); }
-#music-orb.pressed { transform: scale(0.92); }
-/* Warm-up (app.js warmUpOrb): the hover state for two frames while the circle fades in, with no
-   transitions, so the browser builds the hover layers before the first real hover. */
-#music-orb.warmup, #music-orb.warmup::after, #music-orb.warmup #music-cover { transition: none; }
-#music-orb.warmup { transform: scale(1.1); border-color: rgba(6, 198, 212, 0.45); }
-#music-orb.warmup::after { opacity: 1; }
-#music-orb.warmup #music-cover { transform: scale(1.04); }
-#music-orb:focus-visible { outline: 2px solid var(--orb-stroke-hover, rgba(6, 198, 212, 0.6)); outline-offset: 3px; }
+#music-orb:hover { transform: scale(1.06); }
+#music-orb:hover #music-cover { transform: scale(1); }
+#music-orb:active:not(.hidden),
+#music-orb.pressed {
+  transform: scale(0.93);
+  transition: opacity 0.44s ease,
+              transform 0.24s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+#music-orb:active:not(.hidden) #music-cover,
+#music-orb.pressed #music-cover {
+  transform: scale(1);
+  transition: transform 0.24s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.24s ease;
+}
+#music-orb:focus-visible { outline: 2px solid var(--stroke-open, rgba(255, 255, 255, 0.35)); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
+  #composer, #music-orb, #music-orb-wrap { transition: none; }
+  #music-spin { animation: none; }
   #music-cover { transition: none; }
   #music-orb:hover #music-cover { transform: none; }
+}
+
+#music-orb-wrap {
+  position: relative; flex: none;
+  width: 44px;
+  display: flex; align-items: flex-end; justify-content: center;
 }
 
 
@@ -382,9 +403,9 @@ body:not([data-circles]) .circles-anchor { visibility: hidden; }
   --bot-bg: rgba(16, 20, 46, 0.85);
   --bot-stroke: rgba(120, 140, 255, 0.14);
   --orb-bg: rgba(8, 11, 30, 0.82);
-  --orb-stroke: rgba(6, 198, 212, 0.2);
-  --orb-stroke-hover: rgba(6, 198, 212, 0.45);
-  --orb-glow: 0 6px 24px rgba(0, 0, 0, 0.45), 0 0 12px rgba(6, 198, 212, 0.2);
+  --orb-stroke: rgba(150, 165, 255, 0.14);
+  --orb-stroke-hover: rgba(150, 165, 255, 0.28);
+  --orb-glow: 0 6px 24px rgba(0, 0, 0, 0.45);
   --c4-bg: rgba(14, 18, 46, 0.6);
   --c1-glow: 0 0 70px rgba(47, 94, 241, 0.22);
   --hover: rgba(120, 140, 255, 0.16);
@@ -404,7 +425,7 @@ body.state-idle, body.state-loading { --c1: var(--idle-1); --c2: var(--idle-2); 
 #composer:focus-within,
 #composer:has(#text-input:not(:placeholder-shown)) { border-color: var(--stroke-open); }
 #music-orb { background: var(--orb-bg); border-color: var(--orb-stroke); }
-#music-orb:hover { border-color: var(--orb-stroke-hover); box-shadow: var(--orb-glow); }
+#music-orb:hover { box-shadow: var(--orb-glow); }
 #send:hover { background: var(--hover); }
 .window-buttons button:hover { background: var(--hover); }
 
@@ -420,7 +441,6 @@ body { transition: opacity 0.5s ease; }
 #settings-backdrop {
   position: fixed; inset: 0; z-index: 4;
   background: rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(5px);
   opacity: 1; visibility: visible;
   transition: opacity 0.28s ease, visibility 0s;
 }

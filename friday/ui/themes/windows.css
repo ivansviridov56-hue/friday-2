@@ -1,5 +1,6 @@
 /* Theme "windows": dark grey, no blue. Only colours; shapes and fonts stay as they are. */
 :root[data-theme="windows"] {
+  --tint-rgb: 32, 32, 32;
   --bg: #202020;
   --text: #f2f2f2;
   --muted: #9d9d9d;
