@@ -116,6 +116,8 @@ def test_on_event_toggles_notifications_enabled(tmp_path: Path) -> None:
     pub.poll_once()
     assert seen == []
     pub.on_event(IslandNotificationsChanged(True))
+    pub.poll_once()  # the first read after the switch-on only seeds the seen ids
+    assert seen == []
     source.items.append((_notif(3, title="Shown"), b""))
     pub.poll_once()
     assert len(seen) == 1 and isinstance(seen[0], WinNotificationArrived) and seen[0].notif_id == 3
@@ -235,3 +237,65 @@ def test_close_stops_the_access_wait_quickly(tmp_path: Path) -> None:
     pub.start()
     pub.close()
     assert pub._thread is not None and not pub._thread.is_alive()
+
+
+class CountingSource(FakeNotifSource):
+    def __init__(self, initial: list[tuple[WinNotification, bytes]]) -> None:
+        super().__init__(initial)
+        self.reads = 0
+
+    def read_all(self) -> list[tuple[WinNotification, bytes]] | None:
+        self.reads += 1
+        return super().read_all()
+
+
+def test_nothing_is_read_from_windows_while_notifications_are_off(tmp_path: Path) -> None:
+    source = CountingSource([(_notif(1), b"")])
+    pub = NotifPublisher(
+        UiEventBus(), source, NotifIconCache(tmp_path), enabled=False
+    )
+    for _ in range(5):
+        pub.poll_once()
+    assert source.reads == 0
+
+
+def test_switching_on_seeds_the_current_notifications_without_showing_them(
+    tmp_path: Path,
+) -> None:
+    bus = UiEventBus()
+    seen: list[object] = []
+    bus.subscribe(seen.append)
+    source = CountingSource([(_notif(1), b"")])
+    pub = NotifPublisher(bus, source, NotifIconCache(tmp_path), enabled=False)
+    pub.poll_once()
+    source.items.append((_notif(2, title="while off"), b""))
+
+    pub.set_enabled(True)
+    pub.poll_once()  # seeds ids 1 and 2
+    assert seen == [] and source.reads == 1
+
+    source.items.append((_notif(3, title="after on"), b""))
+    pub.poll_once()
+    assert [event.notif_id for event in seen] == [3]
+
+
+def test_switching_off_again_stops_the_reading(tmp_path: Path) -> None:
+    source = CountingSource([])
+    pub = NotifPublisher(UiEventBus(), source, NotifIconCache(tmp_path), enabled=True)
+    pub.poll_once()
+    pub.set_enabled(False)
+    pub.poll_once()
+    pub.poll_once()
+    assert source.reads == 1
+
+
+def test_switching_on_wakes_the_polling_thread_at_once(tmp_path: Path) -> None:
+    pub = NotifPublisher(
+        UiEventBus(), CountingSource([]), NotifIconCache(tmp_path), enabled=False
+    )
+    assert not pub._wake.is_set()
+    pub.set_enabled(True)
+    assert pub._wake.is_set()
+    pub._wake.clear()
+    pub.set_enabled(True)  # already on: nothing to wake
+    assert not pub._wake.is_set()

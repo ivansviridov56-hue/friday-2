@@ -266,7 +266,10 @@ class NotifPublisher:
 
     def set_enabled(self, enabled: bool) -> None:
         with self._lock:
+            switched_on = bool(enabled) and not self._enabled
             self._enabled = bool(enabled)
+        if switched_on:
+            self._wake.set()  # read at once: the first read after the switch-on only seeds
 
     def on_event(self, event: UiEvent) -> None:
         if isinstance(event, IslandNotificationsChanged):
@@ -291,6 +294,13 @@ class NotifPublisher:
             self._source.remove(nid)
 
     def _poll(self) -> None:
+        with self._lock:
+            if not self._enabled:
+                # Reading the notifications (with their logos) is heavy and it made the
+                # window jerky while it was moved, so nothing is read while the setting is
+                # off. After the switch-on the first read only seeds the seen ids.
+                self._initialized = False
+                return
         items = self._source.read_all()
         if items is None:
             return
