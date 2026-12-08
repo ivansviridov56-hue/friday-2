@@ -257,6 +257,20 @@ class IslandCapsChanged:
 
 
 @dataclass(frozen=True)
+class IslandVolumeChanged:
+    """Whether master volume slider flashes are shown on the island; remembered by the bus."""
+
+    enabled: bool
+
+
+@dataclass(frozen=True)
+class IslandVolumeOsdChanged:
+    """Whether hardware volume keys suppress the system OSD; remembered by the bus."""
+
+    enabled: bool
+
+
+@dataclass(frozen=True)
 class WinNotificationArrived:
     """One Windows toast notification for the island. Not remembered by the bus."""
 
@@ -296,6 +310,8 @@ UiEvent = (
     | IslandNotifStyleChanged
     | IslandLanguageChanged
     | IslandCapsChanged
+    | IslandVolumeChanged
+    | IslandVolumeOsdChanged
     | InputIndicatorTriggered
     | VolumeIndicatorTriggered
     | WinNotificationArrived
