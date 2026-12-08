@@ -226,3 +226,12 @@ def test_voice_makes_the_window_wait_for_the_assistant() -> None:
     window = (root / "window.py").read_text(encoding="utf-8")
     assert 'wait_for_assistant=True' in voice
     assert "State.LOADING" in window and "reveal.assistant_ready()" in window
+
+
+def test_window_logs_that_the_assistant_is_ready_only_once():
+    from pathlib import Path
+
+    window = (Path(__file__).resolve().parents[1] / "friday" / "window.py").read_text(encoding="utf-8")
+    assert "assistant_announced" in window
+    assert window.count('logger.info("window: the assistant is ready') == 1
+    assert "if not assistant_announced" in window

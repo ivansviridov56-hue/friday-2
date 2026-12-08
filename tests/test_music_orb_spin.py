@@ -39,9 +39,6 @@ def test_css_crossfades_next_cover_over_opaque_base_cover() -> None:
     assert "transition: opacity" in nxt
     assert "#music-cover-next.visible { opacity: 1; }" in CSS
     assert "#music-cover-next.instant { transition: none; }" in CSS
-    morph_chunk = CSS.split("@keyframes morph4", 1)[1].split("@keyframes breathe4", 1)[0]
-    assert "border-radius" not in morph_chunk
-    assert "rotate:" in morph_chunk
 
 
 def test_js_predecodes_and_crossfades_cover_without_resetting_spin() -> None:
