@@ -895,21 +895,19 @@ class IslandModel:
             animate=self._panel.blend > 0.0,
             playing=self._track.playing,
         )
-        indicator_allowed = (
-            self._state == "idle"
-            and not self._answer_open()
-            and not self._panel.wanted_open
-            and not self._notif.wanted
-            and not self._volume.wanted
+        notif_busy = (
+            self._state != "idle" or self._answer_open() or self._panel.active
         )
         close_s = (
             LYRIC_SHOW_S
             if (self._lyrics.has_text and not self._panel.wanted_open)
             else None
         )
-        self._indicator.tick(dt, indicator_allowed, close_seconds=close_s)
-        notif_busy = (
-            self._state != "idle" or self._answer_open() or self._panel.active
+        self._indicator.tick(
+            dt,
+            notif_busy,
+            blocked=self._notif.wanted or self._volume.wanted,
+            close_seconds=close_s,
         )
         self._volume.tick(
             dt,

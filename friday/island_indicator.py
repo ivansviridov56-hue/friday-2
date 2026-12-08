@@ -20,6 +20,7 @@ SIZE_EASE_RATE = 14.0
 SWAP_OUT_S = 0.10
 SWAP_IN_S = 0.12
 COLOR_FADE_S = 0.22
+BUSY_COOLDOWN_S = 2.0
 
 KIND_LANGUAGE = "language"
 KIND_CAPS = "caps"
@@ -66,10 +67,18 @@ class IslandIndicator:
         self._prev_kind = ""
         self._prev_active = True
         self._color_t = 1.0
+        # Latest event of each kind, oldest first; shown once the island is calm.
+        self._waiting: dict[str, tuple[str, bool]] = {}
+        self._swap_now = False
+        self._cooldown = 0.0
 
     @property
     def active(self) -> bool:
         return self._want or self._p > 0.0
+
+    @property
+    def has_pending(self) -> bool:
+        return bool(self._waiting) or self._pending is not None
 
     @property
     def wanted(self) -> bool:
@@ -112,22 +121,47 @@ class IslandIndicator:
         return base + (target - base) * self.blend
 
     def trigger(self, kind: str, label: str, active: bool = True) -> None:
+        """Remember the event; only the latest one of each kind is kept."""
         clean_label = label.strip()[:MAX_LABEL_CHARS]
         if kind not in VALID_KINDS or not clean_label:
             return
-        new_active = bool(active)
+        self._waiting.pop(kind, None)
+        self._waiting[kind] = (clean_label, bool(active))
+        if self._want:
+            self._swap_now = True
+
+    def _show(self, kind: str, label: str, active: bool) -> None:
         self._remaining = LANGUAGE_TTL_S if kind == KIND_LANGUAGE else CAPS_TTL_S
         self._target_w = LANGUAGE_W if kind == KIND_LANGUAGE else CAPS_W
-        if self._p > 0.2 and self._want and (kind, clean_label, new_active) != (
+        if self._p > 0.2 and self._want and (kind, label, active) != (
             self._kind,
             self._label,
             self._active,
         ):
-            self._pending = (kind, clean_label, new_active)
+            self._pending = (kind, label, active)
             return
-        self._apply_now(kind, clean_label, new_active)
+        self._apply_now(kind, label, active)
         if self._p <= 0.0:
             self._width = self._target_w
+
+    def _take_next(self) -> None:
+        kind = next(iter(self._waiting))
+        label, active = self._waiting.pop(kind)
+        self._swap_now = False
+        self._show(kind, label, active)
+
+    def _requeue_current(self) -> None:
+        """The island got busy: put what was on screen back in line."""
+        if self._pending is not None:
+            kind, label, active = self._pending
+            self._pending = None
+            self._waiting.pop(kind, None)
+            self._waiting[kind] = (label, active)
+        if self._want and self._kind and self._kind not in self._waiting:
+            self._waiting = {
+                self._kind: (self._label, self._active),
+                **self._waiting,
+            }
 
     def _apply_now(self, kind: str, label: str, active: bool) -> None:
         if self._kind and (self._kind, self._active) != (kind, active):
@@ -140,17 +174,30 @@ class IslandIndicator:
         self._want = True
 
     def tick(
-        self, dt: float, allowed: bool, close_seconds: float | None = None
+        self,
+        dt: float,
+        busy: bool,
+        *,
+        blocked: bool = False,
+        close_seconds: float | None = None,
     ) -> None:
         step = max(0.0, float(dt))
         close_s = INDICATOR_CLOSE_S if close_seconds is None else close_seconds
-        if not allowed:
+        if busy:
+            self._cooldown = BUSY_COOLDOWN_S
+        elif self._cooldown > 0.0:
+            self._cooldown = max(0.0, self._cooldown - step)
+        if busy or blocked:
+            self._requeue_current()
             self._want = False
             self._remaining = 0.0
-            self._pending = None
+            self._swap_now = False
             self._swap_p = 1.0
             self._p = step_toward(self._p, 0.0, step, close_s)
             return
+        if self._waiting and self._pending is None and self._cooldown <= 0.0:
+            if not self._want or self._swap_now:
+                self._take_next()
         self._width = ease_width(self._width, self._target_w, step, SIZE_EASE_RATE)
         self._color_t = min(1.0, self._color_t + step / COLOR_FADE_S)
         if self._pending is not None:
@@ -163,7 +210,10 @@ class IslandIndicator:
         if self._want:
             self._remaining = max(0.0, self._remaining - step)
             if self._remaining <= 0.0:
-                self._want = False
+                if self._waiting and self._pending is None:
+                    self._take_next()
+                else:
+                    self._want = False
         duration = INDICATOR_OPEN_S if self._want else close_s
         self._p = step_toward(self._p, 1.0 if self._want else 0.0, step, duration)
 
