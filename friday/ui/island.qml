@@ -530,6 +530,104 @@ Item {
         }
     }
     Item {
+        id: volumeBox
+        readonly property color volColor: backend.volumeAccent
+        readonly property color tc: backend.textColor
+        x: (root.width - backend.bodyW) / 2
+        y: 0
+        width: backend.bodyW
+        height: Math.min(backend.bodyH, 34)
+        opacity: backend.volumeAlpha
+        visible: backend.volumeAlpha > 0
+
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: backend.volumeRight
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+
+            Shape {
+                width: 14
+                height: 14
+                anchors.verticalCenter: parent.verticalCenter
+                preferredRendererType: Shape.GeometryRenderer
+                layer.enabled: true
+                layer.samples: 4
+                ShapePath {
+                    fillColor: volumeBox.volColor
+                    strokeColor: "transparent"
+                    PathSvg { path: "M 2 5 L 4.5 5 L 7.5 2.5 L 7.5 11.5 L 4.5 9 L 2 9 Z" }
+                }
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: (!backend.volumeMuted && backend.volumeLevel > 0.01) ? volumeBox.volColor : "transparent"
+                    strokeWidth: 1.4
+                    capStyle: ShapePath.RoundCap
+                    PathSvg { path: "M 9.6 5.0 Q 11.2 7.0 9.6 9.0" }
+                }
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: (!backend.volumeMuted && backend.volumeLevel >= 0.45) ? volumeBox.volColor : "transparent"
+                    strokeWidth: 1.4
+                    capStyle: ShapePath.RoundCap
+                    PathSvg { path: "M 11.3 3.4 Q 13.6 7.0 11.3 10.6" }
+                }
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: backend.volumeMuted ? volumeBox.volColor : "transparent"
+                    strokeWidth: 1.4
+                    capStyle: ShapePath.RoundCap
+                    PathSvg { path: "M 9.5 5.0 L 13.0 9.0 M 13.0 5.0 L 9.5 9.0" }
+                }
+            }
+
+            Item {
+                width: 76
+                height: 14
+                anchors.verticalCenter: parent.verticalCenter
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    height: 4
+                    radius: 2
+                    color: Qt.rgba(volumeBox.tc.r, volumeBox.tc.g, volumeBox.tc.b, 0.18)
+                }
+
+                Rectangle {
+                    id: volFill
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 4
+                    radius: 2
+                    width: backend.volumeLevel > 0.005 ? Math.max(4, Math.round(parent.width * backend.volumeLevel)) : 0
+                    color: volumeBox.volColor
+                }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 9
+                    height: 9
+                    radius: 5
+                    color: volumeBox.volColor
+                    x: Math.max(0, Math.min(parent.width - width, volFill.width - width / 2))
+                }
+            }
+
+            Text {
+                width: 32
+                horizontalAlignment: Text.AlignRight
+                anchors.verticalCenter: parent.verticalCenter
+                text: backend.volumeLabel
+                color: volumeBox.tc
+                opacity: backend.volumeMuted ? 0.55 : 0.9
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                font.family: backend.fontFamily
+            }
+        }
+    }
+
+    Item {
         id: notifBox
         readonly property color tc: backend.textColor
         readonly property bool compact: backend.notifCompact

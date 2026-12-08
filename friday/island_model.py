@@ -64,6 +64,7 @@ from friday.island_buttons import BUTTONS, ButtonState, button_at, button_icons
 from friday.island_seek import SeekClick, bar_geometry, in_zone, seek_position, seekable
 from friday.island_hover import HoverTracker, pointer_in_zone
 from friday.island_indicator import IslandIndicator
+from friday.island_volume import IslandVolume
 from friday.island_notif import IslandNotif, NotifItem
 from friday.island_lyrics import SHOW_SECONDS as LYRIC_SHOW_S, IslandLyrics
 from friday.island_panel import PANEL_H, PANEL_W, IslandPanel
@@ -153,6 +154,7 @@ class IslandModel:
         self._line_h = float(line_height)
         self._lyrics = IslandLyrics(lyric_measure or measure, line_height)
         self._indicator = IslandIndicator()
+        self._volume = IslandVolume()
         self._notif = IslandNotif()
         self._panel = IslandPanel()
         self._track = NO_TRACK
@@ -223,7 +225,9 @@ class IslandModel:
     def body_w(self) -> float:
         base = _lerp(CAP_W, self._open_w, self._expand)
         return self._panel.body_w(
-            self._notif.body_w(self._indicator.body_w(self._lyrics.body_w(base)))
+            self._notif.body_w(
+                self._volume.body_w(self._indicator.body_w(self._lyrics.body_w(base)))
+            )
         )
 
     @property
@@ -239,6 +243,10 @@ class IslandModel:
     @property
     def indicator(self) -> IslandIndicator:
         return self._indicator
+
+    @property
+    def volume(self) -> IslandVolume:
+        return self._volume
 
     @property
     def notif(self) -> IslandNotif:
@@ -257,7 +265,7 @@ class IslandModel:
         """The eyes get smaller to make room for a lyric line or indicator; other looks do not."""
         if self._look != "eyes":
             return 1.0
-        return min(self._lyrics.icon_scale, self._indicator.icon_scale, self._notif.icon_scale)
+        return min(self._lyrics.icon_scale, self._indicator.icon_scale, self._volume.icon_scale, self._notif.icon_scale)
 
     @property
     def lines_h(self) -> float:
@@ -758,6 +766,9 @@ class IslandModel:
     def show_indicator(self, kind: str, label: str, active: bool = True) -> None:
         self._indicator.trigger(kind, label, active)
 
+    def show_volume(self, percent: int, muted: bool = False) -> None:
+        self._volume.trigger(percent, muted)
+
     def show_notification(self, item: NotifItem) -> None:
         self._notif.push(item)
 
@@ -889,6 +900,7 @@ class IslandModel:
             and not self._answer_open()
             and not self._panel.wanted_open
             and not self._notif.wanted
+            and not self._volume.wanted
         )
         close_s = (
             LYRIC_SHOW_S
@@ -899,13 +911,23 @@ class IslandModel:
         notif_busy = (
             self._state != "idle" or self._answer_open() or self._panel.active
         )
+        self._volume.tick(
+            dt,
+            notif_busy,
+            blocked=self._indicator.active or self._notif.active,
+            close_seconds=close_s,
+        )
         self._notif.tick(
-            dt, notif_busy, blocked=self._indicator.active, close_seconds=close_s
+            dt,
+            notif_busy,
+            blocked=self._indicator.active or self._volume.active,
+            close_seconds=close_s,
         )
         lyrics_allowed = (
             self._state == "idle"
             and not self._answer_open()
             and not self._indicator.wanted
+            and not self._volume.wanted
             and not self._notif.wanted
         )
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
@@ -957,6 +979,7 @@ class IslandModel:
             self._calm_eyes()
             and not self._lyrics.active
             and not self._indicator.active
+            and not self._volume.active
             and not self._notif.active
         )
 

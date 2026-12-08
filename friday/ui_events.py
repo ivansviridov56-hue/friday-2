@@ -221,6 +221,14 @@ class InputIndicatorTriggered:
 
 
 @dataclass(frozen=True)
+class VolumeIndicatorTriggered:
+    """Transient volume slider indicator for the island. Not remembered by the bus."""
+
+    percent: int
+    muted: bool = False
+
+
+@dataclass(frozen=True)
 class IslandNotificationsChanged:
     """Whether Windows notifications are shown on the island; remembered by the bus."""
 
@@ -289,6 +297,7 @@ UiEvent = (
     | IslandLanguageChanged
     | IslandCapsChanged
     | InputIndicatorTriggered
+    | VolumeIndicatorTriggered
     | WinNotificationArrived
 )
 Listener = Callable[[UiEvent], None]

@@ -23,6 +23,7 @@ from friday.ui_events import (
     IslandTransparencyChanged,
     IslandViewChanged,
     InputIndicatorTriggered,
+    VolumeIndicatorTriggered,
     WinNotificationArrived,
     IslandGlassChanged,
     IslandNotifStyleChanged,
@@ -77,6 +78,7 @@ class StateShower(Protocol):
     def reveal_chunk(self, start: int, end: int, seconds: float) -> None: ...
     def finish_reveal(self) -> None: ...
     def show_indicator(self, kind: str, label: str, active: bool) -> None: ...
+    def show_volume(self, percent: int, muted: bool) -> None: ...
     def show_notification(
         self, notif_id: int, app_name: str, title: str, body: str, icon_path: str = ""
     ) -> None: ...
@@ -181,6 +183,8 @@ class IslandBridge:
             self._island.set_mic_level(event.level)
         elif isinstance(event, InputIndicatorTriggered):
             self._island.show_indicator(event.kind, event.label, event.active)
+        elif isinstance(event, VolumeIndicatorTriggered):
+            self._island.show_volume(event.percent, event.muted)
         elif isinstance(event, WinNotificationArrived):
             self._island.show_notification(
                 event.notif_id,

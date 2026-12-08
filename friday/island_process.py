@@ -20,6 +20,7 @@ from friday.island_expand import (
     parse_hotkey_result,
 )
 from friday.island_indicator import format_indicator_arg
+from friday.island_volume import format_volume_arg
 from friday.island_notif import (
     NotifItem,
     format_notif_arg,
@@ -248,6 +249,11 @@ class IslandProcess:
         """Show a brief layout or Caps Lock indicator on the island."""
         arg = format_indicator_arg(kind, label, active)
         self._send(f"indicator {arg}\n")
+
+    def show_volume(self, percent: int, muted: bool) -> None:
+        """Show a brief volume bar indicator on the island."""
+        arg = format_volume_arg(percent, muted)
+        self._send(f"volume {arg}\n")
 
     def show_notification(
         self, notif_id: int, app_name: str, title: str, body: str, icon_path: str = ""

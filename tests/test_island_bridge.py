@@ -38,6 +38,7 @@ class FakeIsland:
         self.glass_modes: list[str] = []
         self.veils = 0
         self.indicators: list[tuple[str, str, bool]] = []
+        self.volumes: list[tuple[int, bool]] = []
         self.notifications: list[tuple[int, str, str, str, str]] = []
         self.notif_styles: list[str] = []
 
@@ -55,6 +56,9 @@ class FakeIsland:
 
     def show_indicator(self, kind: str, label: str, active: bool) -> None:
         self.indicators.append((kind, label, active))
+
+    def show_volume(self, percent: int, muted: bool) -> None:
+        self.volumes.append((percent, muted))
 
     def show_notification(
         self, notif_id: int, app_name: str, title: str, body: str, icon_path: str = ""

@@ -68,6 +68,10 @@ from friday.island_indicator import (
     INDICATOR_TEXT_RIGHT,
     parse_indicator_arg,
 )
+from friday.island_volume import (
+    VOLUME_RIGHT,
+    parse_volume_arg,
+)
 from friday.island_notif import (
     STYLE_COMPACT,
     NotifItem,
@@ -408,6 +412,9 @@ class IslandBackend(QObject):
     def show_indicator(self, kind: str, label: str, active: bool) -> None:
         self._model.show_indicator(kind, label, active)
 
+    def show_volume(self, percent: int, muted: bool) -> None:
+        self._model.show_volume(percent, muted)
+
     def show_notification(self, item: NotifItem) -> None:
         found = (
             safe_notif_icon_path(item.icon_path, self._notif_folder)
@@ -593,9 +600,12 @@ class IslandBackend(QObject):
         m = self._model
         left = (WINDOW_W - m.body_w) / 2
         x = WINDOW_W / 2 + (left + DOT_LEFT - WINDOW_W / 2) * m.expand
-        side_x = left + LYRIC_ICON_X + (INDICATOR_ICON_X - LYRIC_ICON_X) * m.indicator.blend
+        ind_blend = max(m.indicator.blend, m.volume.blend)
+        side_x = left + LYRIC_ICON_X + (INDICATOR_ICON_X - LYRIC_ICON_X) * ind_blend
         side_x += (left + m.notif.icon_x - side_x) * m.notif.blend
-        side_blend = min(1.0, m.lyrics.blend + m.indicator.blend + m.notif.blend)
+        side_blend = min(
+            1.0, m.lyrics.blend + m.indicator.blend + m.volume.blend + m.notif.blend
+        )
         x += (side_x - x) * side_blend
         return m.panel.center_x(x, WINDOW_W / 2)
 
@@ -644,6 +654,31 @@ class IslandBackend(QObject):
     @Property(str, notify=changed)
     def indicatorAccent(self) -> str:  # noqa: N802
         return self._model.indicator.accent_for(self._model.dot_color)
+
+    @Property(int, constant=True)
+    def volumeRight(self) -> int:  # noqa: N802
+        return int(VOLUME_RIGHT)
+
+    @Property(float, notify=changed)
+    def volumeAlpha(self) -> float:  # noqa: N802
+        m = self._model
+        return m.volume.content_alpha * (1.0 - min(1.0, m.lyrics.text_alpha * 2.0))
+
+    @Property(float, notify=changed)
+    def volumeLevel(self) -> float:  # noqa: N802
+        return self._model.volume.level
+
+    @Property(bool, notify=changed)
+    def volumeMuted(self) -> bool:  # noqa: N802
+        return self._model.volume.muted
+
+    @Property(str, notify=changed)
+    def volumeLabel(self) -> str:  # noqa: N802
+        return self._model.volume.label
+
+    @Property(str, notify=changed)
+    def volumeAccent(self) -> str:  # noqa: N802
+        return self._model.volume.accent_for(self._model.dot_color)
 
     @Property(float, notify=changed)
     def notifAlpha(self) -> float:  # noqa: N802
@@ -846,6 +881,7 @@ class _Commands(QObject):
     spectrum = Signal(object)
     lyric = Signal(int, str, str)
     indicator = Signal(str, str, bool)
+    volume = Signal(int, bool)
     notif = Signal(object)
     notif_style = Signal(str)
     lyric_mode = Signal(str)
@@ -947,6 +983,10 @@ def _read_stdin(commands: _Commands) -> None:
             ind = parse_indicator_arg(arg)
             if ind is not None:
                 commands.indicator.emit(*ind)
+        elif name == "volume" and arg:
+            vol = parse_volume_arg(arg)
+            if vol is not None:
+                commands.volume.emit(*vol)
         elif name == "notif" and arg:
             item = parse_notif_arg(arg)
             if item is not None:
@@ -1062,6 +1102,7 @@ def main() -> None:
     commands.spectrum.connect(backend.set_spectrum)
     commands.lyric.connect(backend.set_lyrics)
     commands.indicator.connect(backend.show_indicator)
+    commands.volume.connect(backend.show_volume)
     commands.notif.connect(backend.show_notification)
     commands.notif_style.connect(backend.set_notif_style)
     commands.track.connect(backend.set_track)
