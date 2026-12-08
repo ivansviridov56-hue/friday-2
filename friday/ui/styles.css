@@ -42,29 +42,50 @@ body::before {
   position: absolute; top: 0; left: 0;
   transform: translate(-50%, -50%);
   transition: background 1.4s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: transform;
+  will-change: border-radius, transform;
 }
 .c4 { width: 1100px; height: 1100px; background: rgba(14, 18, 46, 0.6); filter: blur(0px);
-      border-radius: 56% 44% 52% 48% / 48% 54% 46% 52%;
-      animation: breathe4 var(--breath) ease-in-out infinite, morph4 28s linear infinite;
+      animation: breathe4 var(--breath) ease-in-out infinite, morph4 22s ease-in-out infinite;
       animation-delay: 0s, -7s; }
 .c3 { width: 860px; height: 860px; background: var(--c3);
-      border-radius: 44% 56% 48% 52% / 54% 46% 52% 48%;
-      animation: breathe3 var(--breath) ease-in-out infinite, morph3 22s linear infinite;
+      animation: breathe3 var(--breath) ease-in-out infinite, morph3 17s ease-in-out infinite;
       animation-delay: -1.3s, -3s; }
 .c2 { width: 610px; height: 610px; background: var(--c2);
-      border-radius: 58% 42% 46% 54% / 44% 56% 48% 52%;
-      animation: breathe2 var(--breath) ease-in-out infinite, morph2 17s linear infinite;
+      animation: breathe2 var(--breath) ease-in-out infinite, morph2 13s ease-in-out infinite;
       animation-delay: -2.7s, -11s; }
 .c1 { width: 390px; height: 390px; background: var(--c1); box-shadow: 0 0 70px rgba(47, 94, 241, 0.22);
-      border-radius: 46% 54% 56% 44% / 52% 42% 58% 48%;
-      animation: breathe1 var(--breath) ease-in-out infinite, morph1 13s linear infinite;
+      animation: breathe1 var(--breath) ease-in-out infinite, morph1 9s ease-in-out infinite;
       animation-delay: -0.9s, -4s; }
 
-@keyframes morph4 { from { rotate: 0deg; } to { rotate: 360deg; } }
-@keyframes morph3 { from { rotate: 360deg; } to { rotate: 0deg; } }
-@keyframes morph2 { from { rotate: 0deg; } to { rotate: 360deg; } }
-@keyframes morph1 { from { rotate: 360deg; } to { rotate: 0deg; } }
+@keyframes morph4 {
+  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  18% { border-radius: 58% 42% 46% 54% / 52% 44% 56% 48%; }
+  36% { border-radius: 44% 56% 62% 38% / 60% 54% 46% 40%; }
+  54% { border-radius: 52% 48% 38% 62% / 44% 62% 38% 56%; }
+  72% { border-radius: 46% 54% 54% 46% / 56% 40% 60% 44%; }
+}
+@keyframes morph3 {
+  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  20% { border-radius: 62% 38% 44% 56% / 48% 58% 42% 52%; }
+  42% { border-radius: 40% 60% 58% 42% / 56% 44% 54% 46%; }
+  60% { border-radius: 54% 46% 36% 64% / 42% 60% 40% 58%; }
+  80% { border-radius: 44% 56% 60% 40% / 58% 38% 62% 42%; }
+}
+@keyframes morph2 {
+  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  15% { border-radius: 64% 36% 42% 58% / 46% 62% 38% 54%; }
+  35% { border-radius: 38% 62% 60% 40% / 58% 42% 56% 44%; }
+  55% { border-radius: 56% 44% 34% 66% / 40% 64% 36% 60%; }
+  75% { border-radius: 42% 58% 62% 38% / 60% 36% 64% 40%; }
+}
+@keyframes morph1 {
+  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  12% { border-radius: 66% 34% 40% 60% / 44% 64% 36% 56%; }
+  28% { border-radius: 36% 64% 62% 38% / 60% 40% 58% 42%; }
+  48% { border-radius: 58% 42% 32% 68% / 38% 66% 34% 62%; }
+  68% { border-radius: 40% 60% 64% 36% / 62% 34% 66% 38%; }
+  85% { border-radius: 54% 46% 46% 54% / 48% 56% 44% 52%; }
+}
 @keyframes breathe4 { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.04); } }
 @keyframes breathe3 { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.055); } }
 @keyframes breathe2 { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.07); } }

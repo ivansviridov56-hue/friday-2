@@ -112,9 +112,14 @@ def run_window(
     )
     reveal = WindowReveal(lambda: fade.appear(cloak.uncloak), wait_for_assistant=wait_for_assistant)
 
+    assistant_announced = False
+
     def on_assistant_state(event: object) -> None:
+        nonlocal assistant_announced
         if isinstance(event, StateChanged) and event.state is not State.LOADING:
-            logger.info("window: the assistant is ready (%s), the window may be shown", event.state.value)
+            if not assistant_announced:  # one line in the log, not one per state change
+                assistant_announced = True
+                logger.info("window: the assistant is ready (%s), the window may be shown", event.state.value)
             reveal.assistant_ready()
 
     if wait_for_assistant:
