@@ -107,6 +107,13 @@ Stage 47 done (merged into `main` by fast-forward at the user's request, checked
 
 Stage 47-5..47-7 done on branch `stage-47-merge` (`stage-47` + `main`, checked live, `pytest`: 2741 passed in 7.70 s): language and Caps Lock indicators queue behind busy states (47-5a) and never overlap with volume or notifications (47-5b, `tests/test_island_overlap.py`); volume bar redesigned as a clean `146 x 6 px` pill with bare numeric label, no speaker icon or thumb knob, and squinting `#94a3b8` eyes when muted (47-6); music edge, eye groove dance, and lyrics smoothly hide while system audio is at `0%` or muted (`SystemAudioSilentChanged`, `should_watch_silence`, fail-open on read failure, 47-7, `tests/test_volume_silence.py`). Merged into `main` by fast-forward at the user's request; branches deleted.
 
+## Planned next (ask the user for preferences/edits before starting each)
+
+- **Stage 48 (in progress on branch `stage-48`)**: Weather and daily summary (Open-Meteo, no API key required).
+- **Stage 49**: Smart island behaviour in fullscreen games and videos (suppress hover/overlays when a fullscreen app is active).
+- **Stage 50**: Voice launcher for apps, websites, and user scenes (e.g. "game mode").
+- **Stage 51**: Recent notifications feed ("what arrived while I was away?", stored in memory / island panel).
+
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
 - Interface: desktop window (PyWebView). Brain: cloud LLM, with a chain of
