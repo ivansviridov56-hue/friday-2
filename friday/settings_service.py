@@ -25,6 +25,7 @@ from friday.circles_style import CIRCLE_STYLES, parse_circles_style
 from friday.island_notif import DEFAULT_STYLE as DEFAULT_NOTIF_STYLE, STYLES as NOTIF_STYLES
 from friday.settings_store import CHOICES, TOGGLE_CHOICES
 from friday.theme import THEMES, parse_theme
+from friday.weather_cities import parse_weather_cities
 from friday.ui_events import (
     CirclesStyleChanged,
     EdgeSensitivityChanged,
@@ -48,6 +49,7 @@ from friday.ui_events import (
     TransparencyChanged,
     UiEvent,
     UiEventBus,
+    WeatherCitiesChanged,
 )
 from friday.transparency import clean_percents, parse_percent, percent_for
 from friday.island_transparency import default_percent as island_default_percent
@@ -119,6 +121,7 @@ class SettingsService:
                 saved.get("edge_sensitivity")
             ),
         }
+        self._weather_cities: tuple[str, ...] = tuple(saved.get("weather_cities") or ())
 
     def _island_percent(self, theme: str) -> int:
         """Island transparency of a theme; the caller holds the lock."""
@@ -131,6 +134,7 @@ class SettingsService:
             percent = percent_for(values["theme"], self._percents)
             island_percent = self._island_percent(values["theme"])
             sens = dict(self._sensitivities)
+            cities = self._weather_cities
         self._bus.publish(CirclesStyleChanged(values["circles"]))
         self._bus.publish(ThemeChanged(values["theme"]))
         self._bus.publish(TransparencyChanged(percent))
@@ -153,6 +157,7 @@ class SettingsService:
         self._bus.publish(IslandCapsChanged(values["island_caps"] == "on"))
         self._bus.publish(IslandVolumeChanged(values["island_volume"] == "on"))
         self._bus.publish(IslandVolumeOsdChanged(values["island_volume_osd"] == "on"))
+        self._bus.publish(WeatherCitiesChanged(cities))
 
     @staticmethod
     def _view_event(values: Mapping[str, str]) -> IslandViewChanged:
@@ -307,6 +312,24 @@ class SettingsService:
             "edge_sensitivity", percent, EdgeSensitivityChanged, save=save
         )
 
+    def weather_cities(self) -> tuple[str, ...]:
+        """Saved weather cities (up to 3)."""
+        with self._lock:
+            return self._weather_cities
+
+    def set_weather_cities(self, raw: object) -> bool:
+        """Validate and save up to 3 weather cities; invalid or >3 is rejected."""
+        cities = parse_weather_cities(raw)
+        if cities is None:
+            return False
+        next_cities = tuple(cities)
+        with self._lock:
+            self._weather_cities = next_cities
+            values = self._to_save()
+        self._bus.publish(WeatherCitiesChanged(next_cities))
+        self._save(values)
+        return True
+
     def snapshot(self) -> dict:
         """Current choices and the lists of allowed values, for the settings panel."""
         with self._lock:
@@ -314,6 +337,7 @@ class SettingsService:
             percents = {t: percent_for(t, self._percents) for t in THEMES}
             island_percents = {t: self._island_percent(t) for t in THEMES}
             sens = dict(self._sensitivities)
+            cities = list(self._weather_cities)
         return {
             "current": current,
             "themes": list(THEMES),
@@ -334,6 +358,7 @@ class SettingsService:
             "island_expand_modes": list(EXPAND_MODES),
             "island_toggle_choices": list(TOGGLE_CHOICES),
             "island_notif_styles": list(NOTIF_STYLES),
+            "weather_cities": cities,
         }
 
     def _to_save(self) -> dict[str, Any]:
@@ -343,6 +368,7 @@ class SettingsService:
             **self._sensitivities,
             "transparency": dict(self._percents),
             "island_transparency": dict(self._island_percents),
+            "weather_cities": list(self._weather_cities),
         }
 
     def _set_sensitivity(

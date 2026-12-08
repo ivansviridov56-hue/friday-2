@@ -14,8 +14,8 @@ def test_try_b_uses_centered_overlay_and_category_tabs() -> None:
     css = _read("styles.css")
     js = _read("app.js")
     assert 'id="settings-backdrop"' in html
-    assert html.count('class="nav-tab') == 4
-    assert html.count('class="tab-pane') == 4
+    assert html.count('class="nav-tab') == 5
+    assert html.count('class="tab-pane') == 5
     assert "translate(-50%, -50%)" in css
     assert ".settings-nav" in css
     assert 'document.querySelectorAll(".nav-tab")' in js

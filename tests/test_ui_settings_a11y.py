@@ -38,7 +38,7 @@ def test_tabs_and_panes_reference_each_other() -> None:
     by_id = {a["id"]: a for _t, a in elements if a.get("id")}
     tabs = [a for _t, a in elements if a.get("role") == "tab"]
     panes = [a for _t, a in elements if a.get("role") == "tabpanel"]
-    assert len(tabs) == len(panes) == 4
+    assert len(tabs) == len(panes) == 5
     for tab in tabs:
         pane = by_id[tab["aria-controls"]]
         assert pane["role"] == "tabpanel"

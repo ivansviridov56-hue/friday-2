@@ -614,6 +614,7 @@ function renderSettings() {
     "island-transparency-value",
     islandPercent === undefined ? 0 : islandPercent
   );
+  renderWeatherCities();
 }
 
 // Hotkey of the island panel: click the field, press the combination. Esc cancels,
@@ -791,7 +792,126 @@ function scheduleSettingsWarmUp() {
 
 scheduleSettingsWarmUp();
 
+const MAX_WEATHER_CITIES = 3;
+const MAX_CITY_NAME_LEN = 60;
+const weatherCitiesInput = document.getElementById("weather-cities-input");
+const weatherCitiesSave = document.getElementById("weather-cities-save");
+const weatherCitiesStatus = document.getElementById("weather-cities-status");
+let weatherCitiesDirty = false;
+let weatherCitiesTimer = null;
+
+function parseWeatherCitiesInput(raw) {
+  const parts = String(raw || "").split(",");
+  const cities = [];
+  const seen = new Set();
+  for (const part of parts) {
+    const cleaned = part.trim().replace(/\s+/g, " ");
+    if (!cleaned) {
+      continue;
+    }
+    if (cleaned.length > MAX_CITY_NAME_LEN || /[<>\x00-\x1f]/.test(cleaned)) {
+      return { ok: false, reason: "invalid", cities: [] };
+    }
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    cities.push(cleaned);
+    if (cities.length > MAX_WEATHER_CITIES) {
+      return { ok: false, reason: "too_many", cities: [] };
+    }
+  }
+  return { ok: true, reason: "", cities };
+}
+
+function setWeatherCitiesFeedback(text, kind) {
+  clearTimeout(weatherCitiesTimer);
+  if (!weatherCitiesStatus) {
+    return;
+  }
+  if (!text) {
+    weatherCitiesStatus.hidden = true;
+    weatherCitiesStatus.textContent = "";
+    weatherCitiesStatus.className = "setting-feedback";
+    if (weatherCitiesInput) {
+      weatherCitiesInput.classList.remove("is-invalid");
+    }
+    return;
+  }
+  weatherCitiesStatus.textContent = text;
+  weatherCitiesStatus.className = "setting-feedback " + (kind === "error" ? "is-error" : "is-ok");
+  weatherCitiesStatus.hidden = false;
+  if (weatherCitiesInput) {
+    weatherCitiesInput.classList.toggle("is-invalid", kind === "error");
+  }
+  if (kind === "ok") {
+    weatherCitiesTimer = setTimeout(() => setWeatherCitiesFeedback("", ""), 2500);
+  }
+}
+
+function renderWeatherCities() {
+  if (!weatherCitiesInput || !settingsData) {
+    return;
+  }
+  if (document.activeElement === weatherCitiesInput || weatherCitiesDirty) {
+    return;
+  }
+  const saved = Array.isArray(settingsData.weather_cities) ? settingsData.weather_cities : [];
+  weatherCitiesInput.value = saved.join(", ");
+}
+
+async function saveWeatherCities() {
+  if (!weatherCitiesInput) {
+    return;
+  }
+  const parsed = parseWeatherCitiesInput(weatherCitiesInput.value);
+  if (!parsed.ok) {
+    const msg = parsed.reason === "too_many"
+      ? "Можно указать не более 3 городов — лишнее уберите, список не сохранён"
+      : "Проверьте названия городов (до 3 через запятую)";
+    setWeatherCitiesFeedback(msg, "error");
+    return;
+  }
+  const api = window.pywebview && window.pywebview.api;
+  if (!api || !api.set_weather_cities) {
+    return;
+  }
+  try {
+    const ok = await api.set_weather_cities(weatherCitiesInput.value);
+    if (!ok) {
+      setWeatherCitiesFeedback("Не удалось сохранить — проверьте список городов", "error");
+      return;
+    }
+    weatherCitiesDirty = false;
+    settingsData = await api.get_settings();
+    const saved = Array.isArray(settingsData.weather_cities) ? settingsData.weather_cities : parsed.cities;
+    weatherCitiesInput.value = saved.join(", ");
+    setWeatherCitiesFeedback(saved.length ? "Сохранено" : "Города очищены", "ok");
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+if (weatherCitiesInput) {
+  weatherCitiesInput.addEventListener("input", () => {
+    weatherCitiesDirty = true;
+    setWeatherCitiesFeedback("", "");
+  });
+  weatherCitiesInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      saveWeatherCities();
+    }
+  });
+}
+if (weatherCitiesSave) {
+  weatherCitiesSave.addEventListener("click", saveWeatherCities);
+}
+
 async function openSettings() {
+  weatherCitiesDirty = false;
+  setWeatherCitiesFeedback("", "");
   await prepareSettings();
   settingsPanel.classList.remove("warm");
   if (settingsBackdrop) {

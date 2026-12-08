@@ -278,6 +278,13 @@ class IslandVolumeOsdChanged:
 
 
 @dataclass(frozen=True)
+class WeatherCitiesChanged:
+    """Saved weather cities list (up to 3); remembered by the bus."""
+
+    cities: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class WinNotificationArrived:
     """One Windows toast notification for the island. Not remembered by the bus."""
 
@@ -322,6 +329,7 @@ UiEvent = (
     | InputIndicatorTriggered
     | VolumeIndicatorTriggered
     | SystemAudioSilentChanged
+    | WeatherCitiesChanged
     | WinNotificationArrived
 )
 Listener = Callable[[UiEvent], None]
@@ -361,6 +369,7 @@ class UiEventBus:
         self._last_island_volume: IslandVolumeChanged | None = None
         self._last_island_volume_osd: IslandVolumeOsdChanged | None = None
         self._last_audio_silent: SystemAudioSilentChanged | None = None
+        self._last_weather_cities: WeatherCitiesChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -389,6 +398,7 @@ class UiEventBus:
                     self._last_island_volume,
                     self._last_island_volume_osd,
                     self._last_audio_silent,
+                    self._last_weather_cities,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -457,6 +467,8 @@ class UiEventBus:
                 self._last_island_volume_osd = event
             elif isinstance(event, SystemAudioSilentChanged):
                 self._last_audio_silent = event
+            elif isinstance(event, WeatherCitiesChanged):
+                self._last_weather_cities = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

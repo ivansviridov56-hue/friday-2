@@ -22,6 +22,7 @@ from friday.lyrics_view import MODES as LYRICS_MODES
 from friday.hotkey_spec import normalize_hotkey
 from friday.island_expand import MODES as EXPAND_MODES
 from friday.island_notif import STYLES as NOTIF_STYLES
+from friday.weather_cities import parse_weather_cities
 
 log = logging.getLogger(__name__)
 
@@ -73,6 +74,11 @@ def _clean(raw: object) -> dict[str, Any]:
         val = parse_percent(raw.get(key))
         if val is not None:
             cleaned[key] = val
+    raw_cities = raw.get("weather_cities")
+    if isinstance(raw_cities, list):
+        cities = parse_weather_cities(raw_cities)
+        if cities:
+            cleaned["weather_cities"] = cities
     return cleaned
 
 

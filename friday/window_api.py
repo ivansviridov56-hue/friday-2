@@ -194,3 +194,8 @@ class WindowApi:
         if self._settings is None or not isinstance(name, str):
             return False
         return self._settings.set_island_volume_osd(name)
+
+    def set_weather_cities(self, raw: object) -> bool:
+        if self._settings is None or not isinstance(raw, str):
+            return False
+        return self._settings.set_weather_cities(raw)

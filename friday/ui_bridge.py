@@ -43,6 +43,7 @@ from friday.ui_events import (
     IslandViewChanged,
     InputIndicatorTriggered,
     SystemAudioSilentChanged,
+    WeatherCitiesChanged,
     VolumeIndicatorTriggered,
     WinNotificationArrived,
     IslandGlassChanged,
@@ -215,6 +216,7 @@ class UiBridge:
                 InputIndicatorTriggered,
                 VolumeIndicatorTriggered,
                 SystemAudioSilentChanged,
+                WeatherCitiesChanged,
                 WinNotificationArrived,
             ),
         ):

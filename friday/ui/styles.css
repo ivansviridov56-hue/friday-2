@@ -776,3 +776,22 @@ body { transition: opacity 0.5s ease; }
 #island-hotkey-row, #island-notif-rows { margin-top: 10px; }
 .hotkey-field { min-width: 160px; text-align: center; }
 .hotkey-field.capturing { border-style: dashed; border-color: var(--stroke-open); background: var(--hover); }
+
+/* Text inputs with explicit save button inside settings */
+.input-row { display: flex; align-items: center; gap: 8px; }
+.setting-input {
+  flex: 1; min-width: 0; padding: 8px 11px; border-radius: 10px;
+  border: 1px solid var(--stroke); background: rgba(0, 0, 0, 0.2);
+  color: var(--text); font: inherit; font-size: 13px; outline: none;
+  transition: border-color 0.18s, background 0.18s;
+}
+.setting-input::placeholder { color: var(--muted); opacity: 0.75; }
+.setting-input:focus { border-color: var(--stroke-open); background: rgba(0, 0, 0, 0.28); }
+.setting-input.is-invalid { border-color: rgba(224, 68, 62, 0.85); }
+.setting-save-btn { flex: 0 0 auto; padding: 8px 13px; border-color: var(--stroke); }
+.setting-save-btn:hover { border-color: var(--stroke-open); }
+.setting-field-hint { margin-top: 7px; display: block; }
+.setting-feedback { margin-top: 6px; font-size: 11.5px; line-height: 1.3; }
+.setting-feedback[hidden] { display: none; }
+.setting-feedback.is-error { color: #ff7b74; }
+.setting-feedback.is-ok { color: #6ee7b7; }

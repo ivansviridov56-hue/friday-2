@@ -126,7 +126,7 @@ def test_publish_initial_sends_all_four():
     assert EyeSensitivityChanged(50) in got
     assert EdgeSensitivityChanged(50) in got
     assert IslandGlassChanged("acrylic") in got
-    assert len(got) == 20
+    assert len(got) == 21
 
 
 def test_set_theme_applies_and_saves():
