@@ -14,6 +14,7 @@ from friday.play_handler import Handler, chain_handlers
 COMMAND_ORDER = (
     "memory",
     "screen",
+    "weather",
     "wave_mood",
     "wave_card",
     "wave",

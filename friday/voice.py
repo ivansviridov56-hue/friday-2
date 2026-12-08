@@ -46,6 +46,8 @@ from friday.wave_card_ui import build_launcher as build_wave_card_launcher
 from friday.wave_mood_handler import make_wave_mood_handler
 from friday.wave_mood_ui import build_launcher as build_wave_mood_launcher
 from friday.wave_ui import build_launcher as build_wave_launcher
+from friday.weather_client import WeatherClient
+from friday.weather_handler import make_weather_handler
 from friday.history import ConversationHistory
 from friday.memory_prompt import with_facts
 from friday.memory_handler import make_memory_handler
@@ -116,7 +118,10 @@ def _show(turn: Turn | None) -> None:
 
 
 def _start_assistant(
-    bus: UiEventBus, stop: threading.Event, text_input: TextInput
+    bus: UiEventBus,
+    stop: threading.Event,
+    text_input: TextInput,
+    settings: SettingsService | None = None,
 ) -> None:
     """Background thread: load models, wire everything, wait until `stop`."""
     trigger = None
@@ -170,6 +175,14 @@ def _start_assistant(
                         capture_screen,
                         lambda shot, question: describe(vision_client, shot, question),
                         announce=speak,
+                    ),
+                    "weather": make_weather_handler(
+                        WeatherClient(),
+                        saved_cities=(
+                            settings.weather_cities
+                            if settings is not None
+                            else (lambda: ())
+                        ),
                     ),
                     "wave_mood": make_wave_mood_handler(build_wave_mood_launcher()),
                     "wave_card": make_wave_card_handler(build_wave_card_launcher()),
@@ -376,7 +389,7 @@ def main() -> None:
         log.warning("island is not available, continuing without it")
     worker = threading.Thread(
         target=_start_assistant,
-        args=(bus, stop, text_input),
+        args=(bus, stop, text_input, settings),
         name="assistant",
         daemon=True,
     )

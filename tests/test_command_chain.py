@@ -21,6 +21,7 @@ def test_command_order_has_every_handler() -> None:
     assert COMMAND_ORDER == (
         "memory",
         "screen",
+        "weather",
         "wave_mood",
         "wave_card",
         "wave",
@@ -39,8 +40,8 @@ def test_missing_handler_raises() -> None:
 
 def test_unknown_handler_raises() -> None:
     handlers = _all_silent()
-    handlers["weather"] = _silent
-    with pytest.raises(ValueError, match="weather"):
+    handlers["unknown_cmd"] = _silent
+    with pytest.raises(ValueError, match="unknown_cmd"):
         build_command_chain(handlers)
 
 
@@ -94,7 +95,7 @@ def test_answer_stops_the_chain() -> None:
     handlers["wave"] = wave
     chain = build_command_chain(handlers)
     assert chain("включи мою волну") is reply
-    assert asked == ["memory", "screen", "wave_mood", "wave_card", "wave"]
+    assert asked == ["memory", "screen", "weather", "wave_mood", "wave_card", "wave"]
 
 
 def test_wave_mood_is_asked_before_plain_wave() -> None:

@@ -149,6 +149,21 @@ def format_weather(reports: Sequence[WeatherReport], horizon: str) -> str:
     return " ".join(parts)
 
 
+def format_summary_head(
+    *,
+    now: datetime | None = None,
+    explicit_morning: bool = False,
+) -> str:
+    """Format greeting + date, weekday and current time."""
+    dt = now or datetime.now()
+    weekday = _WEEKDAYS[dt.weekday()]
+    month = _MONTHS_GEN[dt.month]
+    return (
+        f"{_greeting(dt.hour, explicit_morning)} "
+        f"Сегодня {weekday}, {dt.day} {month}, {dt:%H:%M}."
+    )
+
+
 def format_summary(
     reports: Sequence[WeatherReport],
     *,
@@ -156,13 +171,7 @@ def format_summary(
     explicit_morning: bool = False,
 ) -> str:
     """Format greeting + date/weekday/time + today & tomorrow weather for saved cities."""
-    dt = now or datetime.now()
-    weekday = _WEEKDAYS[dt.weekday()]
-    month = _MONTHS_GEN[dt.month]
-    head = (
-        f"{_greeting(dt.hour, explicit_morning)} "
-        f"Сегодня {weekday}, {dt.day} {month}, {dt:%H:%M}."
-    )
+    head = format_summary_head(now=now, explicit_morning=explicit_morning)
     if not reports:
         return f"{head} Чтобы я рассказывала о погоде, укажи город в настройках."
     city_parts: list[str] = []
