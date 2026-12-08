@@ -105,6 +105,8 @@ Stage 19e done on branch `stage-19e` (merged into `main` by fast-forward at the 
 
 Stage 47 done on branch `stage-47` (checked live by the user, `pytest`: 2718 passed in 7.41 s; waiting for explicit consent to merge into `main`): transient volume slider indicator on the collapsed island (`friday/island_volume.py`, `friday/ui/island.qml`, `friday/island_quick.py`, `friday/island_model.py`), Core Audio master volume reader/controller via pure `ctypes` COM (`friday/volume_control.py`, `friday/volume_publisher.py`), `pynput` `VK_VOLUME_UP/DOWN/MUTE` hook to suppress Windows 11 system OSD (`friday/volume_keys.py`), 2.0 s busy cooldown after speech/listening/answer/open panel before showing deferred volume changes, state-colour slider fill with muted slate fade, and Settings -> Уведомления toggles (`island_volume` default `off`, `island_volume_osd` default `on`). Review fixes 47-4 on branch `stage-47-merge` (the publisher sleeps while the indicator is off, the key hook leaves the keys to Windows while the volume cannot be read; 2724 tests in the sandbox, check live). See PROGRESS.md "Stage 47".
 
+Stage 47-5 done on branch `stage-47-merge` (`stage-47` + `main`; language and Caps Lock indicators wait while the island is busy and show once after the 2 s pause, only the latest value per kind; `tests/test_island_overlap.py` checks that indicator, volume and notifications never overlap; 47-5a checked live). Not merged into `main` yet: ask the user for consent; `stage-47` is deleted only on the user's word.
+
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
 - Interface: desktop window (PyWebView). Brain: cloud LLM, with a chain of
