@@ -229,6 +229,13 @@ class VolumeIndicatorTriggered:
 
 
 @dataclass(frozen=True)
+class SystemAudioSilentChanged:
+    """Whether system audio is silent (0% or muted); remembered by the bus."""
+
+    silent: bool
+
+
+@dataclass(frozen=True)
 class IslandNotificationsChanged:
     """Whether Windows notifications are shown on the island; remembered by the bus."""
 
@@ -314,6 +321,7 @@ UiEvent = (
     | IslandVolumeOsdChanged
     | InputIndicatorTriggered
     | VolumeIndicatorTriggered
+    | SystemAudioSilentChanged
     | WinNotificationArrived
 )
 Listener = Callable[[UiEvent], None]
@@ -352,6 +360,7 @@ class UiEventBus:
         self._last_island_caps: IslandCapsChanged | None = None
         self._last_island_volume: IslandVolumeChanged | None = None
         self._last_island_volume_osd: IslandVolumeOsdChanged | None = None
+        self._last_audio_silent: SystemAudioSilentChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -379,6 +388,7 @@ class UiEventBus:
                     self._last_island_caps,
                     self._last_island_volume,
                     self._last_island_volume_osd,
+                    self._last_audio_silent,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -445,6 +455,8 @@ class UiEventBus:
                 self._last_island_volume = event
             elif isinstance(event, IslandVolumeOsdChanged):
                 self._last_island_volume_osd = event
+            elif isinstance(event, SystemAudioSilentChanged):
+                self._last_audio_silent = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

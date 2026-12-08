@@ -42,6 +42,7 @@ from friday.ui_events import (
     IslandTransparencyChanged,
     IslandViewChanged,
     InputIndicatorTriggered,
+    SystemAudioSilentChanged,
     VolumeIndicatorTriggered,
     WinNotificationArrived,
     IslandGlassChanged,
@@ -213,6 +214,7 @@ class UiBridge:
                 IslandVolumeOsdChanged,
                 InputIndicatorTriggered,
                 VolumeIndicatorTriggered,
+                SystemAudioSilentChanged,
                 WinNotificationArrived,
             ),
         ):

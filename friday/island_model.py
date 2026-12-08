@@ -213,6 +213,8 @@ class IslandModel:
         self._veil = WallpaperVeil()
         self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
         self._spectrum = self._target_spectrum
+        self._silent_spectrum = self._target_spectrum
+        self._audio_silent = False
         self._eq_blend = 0.0
         self._eq_phase = 0.0
 
@@ -814,6 +816,10 @@ class IslandModel:
         self._target_spectrum = frame
         self._eye_expr_cache = None
 
+    def set_audio_silent(self, silent: bool) -> None:
+        self._audio_silent = bool(silent)
+        self._eye_expr_cache = None
+
     def show_text(self, text: str) -> None:
         self._spans = []
         self._reveal = False
@@ -877,9 +883,13 @@ class IslandModel:
         self._wave = ease_params(
             self._wave, wave_params(self._state), blend_factor(dt, WAVE_EASE_RATE)
         )
-        self._spectrum = ease_spectrum(self._spectrum, self._target_spectrum, dt)
+        target_spec = self._silent_spectrum if self._audio_silent else self._target_spectrum
+        self._spectrum = ease_spectrum(self._spectrum, target_spec, dt)
         want_eq = should_show_music(
-            self._edge, self._state, self._expand, self._target_spectrum.active
+            self._edge,
+            self._state,
+            self._expand,
+            self._target_spectrum.active and not self._audio_silent,
         )
         self._eq_blend = ease_blend(self._eq_blend, want_eq, dt)
         phase_speed = self._wave.speed
@@ -920,7 +930,11 @@ class IslandModel:
         )
         close_s = (
             LYRIC_SHOW_S
-            if (self._lyrics.has_text and not self._panel.wanted_open)
+            if (
+                self._lyrics.has_text
+                and not self._panel.wanted_open
+                and not self._audio_silent
+            )
             else None
         )
         self._indicator.tick(
@@ -947,6 +961,7 @@ class IslandModel:
             and not self._indicator.wanted
             and not self._volume.wanted
             and not self._notif.wanted
+            and not self._audio_silent
         )
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)
@@ -1002,7 +1017,12 @@ class IslandModel:
         )
 
     def _groove_active(self) -> bool:
-        return self._eye_music != "off" and self._calm_eyes() and not self._notif.active
+        return (
+            self._eye_music != "off"
+            and self._calm_eyes()
+            and not self._notif.active
+            and not self._audio_silent
+        )
 
     def _step_expand(self, dt: float) -> None:
         if self._expand_p == self._expand_target:

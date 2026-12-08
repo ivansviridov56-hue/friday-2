@@ -98,6 +98,13 @@ def should_capture_audio(edge: str, look: str, eye_music: str) -> bool:
     )
 
 
+def should_watch_silence(
+    edge: str, look: str, eye_music: str, lyric_mode: str
+) -> bool:
+    """True when system 0%/mute should silence music reactions or lyrics."""
+    return should_capture_audio(edge, look, eye_music) or lyric_mode != "off"
+
+
 class YandexAudioWatcher:
     """Background watcher that streams Yandex Music spectrum frames while enabled."""
 

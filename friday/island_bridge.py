@@ -23,6 +23,7 @@ from friday.ui_events import (
     IslandTransparencyChanged,
     IslandViewChanged,
     InputIndicatorTriggered,
+    SystemAudioSilentChanged,
     VolumeIndicatorTriggered,
     WinNotificationArrived,
     IslandGlassChanged,
@@ -185,6 +186,8 @@ class IslandBridge:
             self._island.show_indicator(event.kind, event.label, event.active)
         elif isinstance(event, VolumeIndicatorTriggered):
             self._island.show_volume(event.percent, event.muted)
+        elif isinstance(event, SystemAudioSilentChanged):
+            self._island.set_audio_silent(event.silent)
         elif isinstance(event, WinNotificationArrived):
             self._island.show_notification(
                 event.notif_id,

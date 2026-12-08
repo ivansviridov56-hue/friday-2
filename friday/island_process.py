@@ -255,6 +255,10 @@ class IslandProcess:
         arg = format_volume_arg(percent, muted)
         self._send(f"volume {arg}\n")
 
+    def set_audio_silent(self, silent: bool) -> None:
+        """Tell the island whether system audio is at 0% or muted."""
+        self._send(f"silent {1 if silent else 0}\n")
+
     def show_notification(
         self, notif_id: int, app_name: str, title: str, body: str, icon_path: str = ""
     ) -> None:

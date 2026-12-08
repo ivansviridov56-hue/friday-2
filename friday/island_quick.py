@@ -415,6 +415,9 @@ class IslandBackend(QObject):
     def show_volume(self, percent: int, muted: bool) -> None:
         self._model.show_volume(percent, muted)
 
+    def set_audio_silent(self, silent: bool) -> None:
+        self._model.set_audio_silent(silent)
+
     def show_notification(self, item: NotifItem) -> None:
         found = (
             safe_notif_icon_path(item.icon_path, self._notif_folder)
@@ -882,6 +885,7 @@ class _Commands(QObject):
     lyric = Signal(int, str, str)
     indicator = Signal(str, str, bool)
     volume = Signal(int, bool)
+    audio_silent = Signal(bool)
     notif = Signal(object)
     notif_style = Signal(str)
     lyric_mode = Signal(str)
@@ -987,6 +991,8 @@ def _read_stdin(commands: _Commands) -> None:
             vol = parse_volume_arg(arg)
             if vol is not None:
                 commands.volume.emit(*vol)
+        elif name == "silent" and arg in ("0", "1"):
+            commands.audio_silent.emit(arg == "1")
         elif name == "notif" and arg:
             item = parse_notif_arg(arg)
             if item is not None:
@@ -1103,6 +1109,7 @@ def main() -> None:
     commands.lyric.connect(backend.set_lyrics)
     commands.indicator.connect(backend.show_indicator)
     commands.volume.connect(backend.show_volume)
+    commands.audio_silent.connect(backend.set_audio_silent)
     commands.notif.connect(backend.show_notification)
     commands.notif_style.connect(backend.set_notif_style)
     commands.track.connect(backend.set_track)

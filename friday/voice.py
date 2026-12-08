@@ -18,7 +18,7 @@ from friday.island_bridge import IslandBridge
 from friday.eye_groove import DEFAULT_EYE_MUSIC
 from friday.island_edges import DEFAULT_EDGE
 from friday.island_looks import DEFAULT_LOOK
-from friday.ym_audio import YandexAudioWatcher, should_capture_audio
+from friday.ym_audio import YandexAudioWatcher, should_capture_audio, should_watch_silence
 from friday.window_lifecycle import WindowLifecycle
 from friday.wallpaper_source import FileWallpaperSource
 from friday.wallpaper_watcher import WallpaperWatcher
@@ -79,6 +79,7 @@ from friday.ui_events import (
     EyeMusicChanged,
     IslandEdgeChanged,
     IslandLookChanged,
+    LyricsModeChanged,
     State,
     StateChanged,
     UiEvent,
@@ -340,6 +341,7 @@ def main() -> None:
             "edge": DEFAULT_EDGE,
             "look": DEFAULT_LOOK,
             "eye_music": DEFAULT_EYE_MUSIC,
+            "lyric_mode": "off",
         }
 
         def _sync_audio(event: UiEvent) -> None:
@@ -350,6 +352,8 @@ def main() -> None:
                     audio_state["look"] = event.name
                 elif isinstance(event, EyeMusicChanged):
                     audio_state["eye_music"] = event.name
+                elif isinstance(event, LyricsModeChanged):
+                    audio_state["lyric_mode"] = event.mode
                 else:
                     return
                 enabled = should_capture_audio(
@@ -357,7 +361,14 @@ def main() -> None:
                     audio_state["look"],
                     audio_state["eye_music"],
                 )
+                watch_silence = should_watch_silence(
+                    audio_state["edge"],
+                    audio_state["look"],
+                    audio_state["eye_music"],
+                    audio_state["lyric_mode"],
+                )
             watcher.set_enabled(enabled)
+            volume_publisher.set_watch_silence(watch_silence)
 
         on_edge = _sync_audio
         bus.subscribe(on_edge)
