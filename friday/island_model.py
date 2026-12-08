@@ -308,6 +308,24 @@ class IslandModel:
             groove,
             allow_gaze=self._emotions.allow_gaze,
         )
+        mute_k = self._volume.mute_blend
+        if mute_k > 0.0:
+            w_scale = 1.0 + 0.14 * mute_k
+            top_min = 0.68 * mute_k
+            bot_min = 0.12 * mute_k
+            expr = expr._replace(
+                left=expr.left._replace(
+                    w_mul=expr.left.w_mul * w_scale,
+                    top_lid=max(expr.left.top_lid, top_min),
+                    bottom_lid=max(expr.left.bottom_lid, bot_min),
+                ),
+                right=expr.right._replace(
+                    w_mul=expr.right.w_mul * w_scale,
+                    top_lid=max(expr.right.top_lid, top_min),
+                    bottom_lid=max(expr.right.bottom_lid, bot_min),
+                ),
+                dy=expr.dy + 0.6 * mute_k,
+            )
         self._eye_expr_cache = expr
         return expr
 
@@ -316,6 +334,8 @@ class IslandModel:
         base = self._base_dot_color()
         if self._indicator.blend > 0.0:
             base = mix_hex(base, self._indicator.accent_for(base), self._indicator.blend)
+        if self._volume.mute_blend > 0.0:
+            base = mix_hex(base, self._volume.accent_for(base), self._volume.mute_blend)
         if self._look == "eyes":
             flash = self._composed_eye_expression().flash
             if flash > 0.0:

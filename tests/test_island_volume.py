@@ -59,7 +59,7 @@ def test_trigger_calm_expands_and_collapses_after_ttl() -> None:
     assert vol.blend == 1.0
     assert vol.content_alpha == 1.0
     assert vol.percent == 64
-    assert vol.label == "64%"
+    assert vol.label == "64"
     assert abs(vol.level - 0.64) < 0.01
     assert vol.body_w(CAP_W) == VOLUME_W
     assert vol.icon_scale < 1.0
@@ -93,7 +93,7 @@ def test_accent_uses_state_color_and_dims_when_muted() -> None:
     vol.trigger(50, True)
     _step(vol, 0.25)
     assert vol.muted is True
-    assert vol.label == "50%"
+    assert vol.label == "50"
     assert vol.accent_for("#3aa6d8") == MUTED_COLOR
 
 
@@ -115,7 +115,7 @@ def test_busy_defers_latest_volume_until_calm_cooldown() -> None:
     _step(vol, 0.4, busy=False)
     assert vol.active
     assert vol.percent == 48
-    assert vol.label == "48%"
+    assert vol.label == "48"
     assert not vol.has_pending
 
 
@@ -207,8 +207,41 @@ def test_qml_and_quick_expose_volume_slider() -> None:
     qml = (ROOT / "friday/ui/island.qml").read_text(encoding="utf-8")
     quick = (ROOT / "friday/island_quick.py").read_text(encoding="utf-8")
     assert "id: volumeBox" in qml
+    assert "id: volFill" in qml
     assert "backend.volumeAccent" in qml
     assert "backend.volumeLevel" in qml
+    assert "backend.volumeLabel" in qml
+    # Left icon is the island's own eyes/icon, no duplicate speaker icon or round knob
+    vol_section = qml.split("id: volumeBox", 1)[1].split("id: notifBox", 1)[0]
+    assert "PathSvg" not in vol_section
+    assert "volFill.width - width / 2" not in vol_section
     assert "def volumeAlpha" in quick
     assert "def volumeLevel" in quick
     assert "def volumeAccent" in quick
+
+
+def test_mute_blend_and_eye_squint_on_muted_volume() -> None:
+    vol = IslandVolume()
+    assert vol.mute_blend == 0.0
+    vol.trigger(50, False)
+    _step(vol, 0.30)
+    assert vol.mute_blend == 0.0
+    vol.trigger(50, True)
+    _step(vol, 0.25)
+    assert vol.mute_blend == 1.0
+    vol.trigger(50, False)
+    _step(vol, 0.25)
+    assert vol.mute_blend == 0.0
+
+    model = IslandModel(lambda _t: (80.0, 18.0), 18.0)
+    model.set_look("eyes")
+    assert model.dot_color != MUTED_COLOR
+    _step_model(model, 0.5)
+    open_expr = model._composed_eye_expression()
+    model.show_volume(40, True)
+    _step_model(model, 0.35)
+    muted_expr = model._composed_eye_expression()
+    assert model.volume.mute_blend > 0.9
+    assert muted_expr.left.top_lid > open_expr.left.top_lid + 0.5
+    assert muted_expr.right.top_lid > open_expr.right.top_lid + 0.5
+    assert model.dot_color == MUTED_COLOR

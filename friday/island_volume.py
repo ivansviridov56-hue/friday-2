@@ -46,6 +46,7 @@ class IslandVolume:
         self._muted_from = False
         self._muted_to = False
         self._color_t = 1.0
+        self._mute_level = 0.0
         self._shown = False
         self._has_pending = False
         self._remaining = 0.0
@@ -87,7 +88,11 @@ class IslandVolume:
 
     @property
     def label(self) -> str:
-        return f"{self._target_percent}%"
+        return f"{self._target_percent}"
+
+    @property
+    def mute_blend(self) -> float:
+        return self.blend * smoothstep(self._mute_level)
 
     @property
     def icon_scale(self) -> float:
@@ -117,6 +122,7 @@ class IslandVolume:
             self._muted_from = new_muted
             self._muted_to = new_muted
             self._color_t = 1.0
+            self._mute_level = 1.0 if new_muted else 0.0
         self._target_percent = clamped
         self._muted = new_muted
         if self._shown:
@@ -135,6 +141,7 @@ class IslandVolume:
     ) -> None:
         step = max(0.0, float(dt))
         self._color_t = min(1.0, self._color_t + step / MUTE_FADE_S)
+        self._mute_level = step_toward(self._mute_level, 1.0 if self._muted else 0.0, step, MUTE_FADE_S)
         target_pct = float(self._target_percent)
         if busy:
             self._cooldown = BUSY_COOLDOWN_S
