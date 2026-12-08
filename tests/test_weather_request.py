@@ -70,6 +70,10 @@ def test_parses_summary_and_morning_phrases() -> None:
     assert parse_weather_request("расскажи сводку на сегодня") == WeatherQuery(
         "summary", "now", None, explicit_morning=False
     )
+    assert parse_weather_request("сводка") == WeatherQuery(
+        "summary", "now", None, explicit_morning=False
+    )
+    assert parse_weather_request("сводка новостей") is None
 
 
 def test_ignores_unrelated_and_music_phrases() -> None:

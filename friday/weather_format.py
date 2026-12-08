@@ -51,8 +51,12 @@ def _city_prep(city: str) -> str:
         return name
     if name.lower() == "нижний новгород":
         return "Нижнем Новгороде"
+    if name.lower().endswith("городок"):
+        return name[:-2] + "ке"
     low = name.lower()
-    if low.endswith(("о", "е", "и", "у", "ю", "ы")):
+    if low.endswith("ы"):
+        return name[:-1] + "ах"
+    if low.endswith(("о", "е", "и", "у", "ю")):
         return name
     if low.endswith("а"):
         return name[:-1] + "е"

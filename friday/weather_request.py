@@ -47,6 +47,7 @@ _SUMMARY_PHRASES = (
 )
 
 _MORNING_RE = re.compile(r"^доброе утро(?:\s+пятница)?$")
+_SUMMARY_EXACT_RE = re.compile(r"^сводка(?:\s+пятница)?$")
 _PRECIP_WORDS = ("дожд", "ливн", "снег", "снегопад", "осадк", "зонт")
 _WEATHER_WORDS = (
     "погод",
@@ -122,7 +123,7 @@ def parse_weather_request(text: str) -> WeatherQuery | None:
         return None
     if _MORNING_RE.match(norm):
         return WeatherQuery("summary", "now", None, explicit_morning=True)
-    if any(phrase in norm for phrase in _SUMMARY_PHRASES):
+    if _SUMMARY_EXACT_RE.match(norm) or any(phrase in norm for phrase in _SUMMARY_PHRASES):
         return WeatherQuery("summary", "now", None, explicit_morning=False)
 
     has_precip = any(stem in norm for stem in _PRECIP_WORDS)

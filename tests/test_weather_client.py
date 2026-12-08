@@ -120,3 +120,7 @@ def test_weather_client_raises_city_not_found_and_weather_error() -> None:
         pass
     else:
         raise AssertionError("expected WeatherError")
+
+
+def test_city_candidates_maps_davyd_gorodok_spelling() -> None:
+    assert city_candidates("Давыд-Городок")[0] == "Давид-Городок"

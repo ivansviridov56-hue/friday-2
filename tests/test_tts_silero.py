@@ -169,3 +169,12 @@ def test_russian_text_reaches_the_model_unchanged():
     voice = SileroVoice(loader=lambda: model)
     voice.synthesize("Привет, как дела?")
     assert model.calls[0][0] == "Привет, как дела?"
+
+
+def test_numbers_and_units_reach_the_model_as_russian_words():
+    model = FakeModel()
+    voice = SileroVoice(loader=lambda: model)
+    voice.synthesize("В Мозыре -6, ветер 7 м/с, 23%.")
+    assert model.calls[0][0] == (
+        "В Мозыре минус шесть, ветер семь метров в секунду, двадцать три процента."
+    )

@@ -11,6 +11,7 @@ import wave
 from collections.abc import Callable, Iterable
 from typing import Any
 from friday.translit import latin_to_cyrillic
+from friday.tts_numbers import numbers_to_words
 
 log = logging.getLogger(__name__)
 
@@ -98,7 +99,7 @@ class SileroVoice:
         if not text:
             raise SileroError("empty text")
         model = self._get_model()
-        spoken = latin_to_cyrillic(text)
+        spoken = numbers_to_words(latin_to_cyrillic(text))
         started = time.perf_counter()
         try:
             with self._run_lock:
