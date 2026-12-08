@@ -277,7 +277,9 @@ def main() -> None:
     bus.subscribe(input_publisher.on_event)
     input_publisher.start()
     volume_publisher = VolumePublisher(bus, Win32VolumeController(), enabled=False)
-    volume_hook = VolumeKeyHook(volume_publisher.enqueue, suppress=False)
+    volume_hook = VolumeKeyHook(
+        volume_publisher.enqueue, suppress=False, can_handle=lambda: volume_publisher.healthy
+    )
     volume_osd_sync = VolumeOsdSync(volume_hook)
     bus.subscribe(volume_publisher.on_event)
     bus.subscribe(volume_osd_sync.on_event)

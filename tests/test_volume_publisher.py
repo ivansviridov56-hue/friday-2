@@ -87,5 +87,56 @@ def test_disabled_indicator_still_applies_key_steps_without_emitting() -> None:
 
     pub.on_event(IslandVolumeChanged(True))
     ctrl.reading = VolumeReading(60, False)
+    pub.poll_once()  # the first reading after switching on is only a baseline
+    assert events == []
+    ctrl.reading = VolumeReading(64, False)
     pub.poll_once()
-    assert events == [VolumeIndicatorTriggered(60, False)]
+    assert events == [VolumeIndicatorTriggered(64, False)]
+
+
+def test_no_core_audio_polling_while_the_indicator_is_off() -> None:
+    class Counting(FakeVolumeController):
+        reads = 0
+
+        def read(self) -> VolumeReading | None:
+            self.reads += 1
+            return super().read()
+
+    ctrl = Counting(VolumeReading(50, False))
+    pub = VolumePublisher(UiEventBus(), ctrl, enabled=False)
+    for _ in range(5):
+        pub.poll_once()
+    assert ctrl.reads == 0
+
+
+def test_volume_changed_while_off_is_not_shown_after_switching_on() -> None:
+    bus = UiEventBus()
+    events: list[UiEvent] = []
+    bus.subscribe(events.append)
+    ctrl = FakeVolumeController(VolumeReading(30, False))
+    pub = VolumePublisher(bus, ctrl, enabled=True)
+    pub.poll_once()
+    pub.set_enabled(False)
+    ctrl.reading = VolumeReading(80, False)
+    pub.set_enabled(True)
+    pub.poll_once()
+    assert events == []
+
+
+def test_publisher_reports_unhealthy_when_the_volume_cannot_be_read() -> None:
+    ctrl = FakeVolumeController(None)
+    pub = VolumePublisher(UiEventBus(), ctrl, enabled=True)
+    assert pub.healthy is True
+    pub.poll_once()
+    assert pub.healthy is False
+    ctrl.reading = VolumeReading(50, False)
+    pub.poll_once()
+    assert pub.healthy is True
+
+
+def test_a_lost_key_press_marks_the_publisher_unhealthy() -> None:
+    ctrl = FakeVolumeController(None)
+    pub = VolumePublisher(UiEventBus(), ctrl, enabled=True)
+    pub.enqueue("up")
+    pub.poll_once()
+    assert pub.healthy is False

@@ -36,6 +36,9 @@ class VolumePublisher:
         self._enabled = bool(enabled)
         self._last: VolumeReading | None = None
         self._initialized = False
+        self._resync = False  # after the indicator is switched on: the first reading is only a baseline
+        self._healthy = True  # False while Core Audio cannot be read or written
+        self._warned = False
         self._failing = False
         self._lock = threading.Lock()
         self._actions: queue.SimpleQueue[str] = queue.SimpleQueue()
@@ -43,9 +46,21 @@ class VolumePublisher:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
+    @property
+    def healthy(self) -> bool:
+        """False while the volume cannot be read or set: the key hook then leaves the keys to Windows."""
+        return self._healthy
+
+    def _is_enabled(self) -> bool:
+        with self._lock:
+            return self._enabled
+
     def set_enabled(self, enabled: bool) -> None:
         with self._lock:
+            if enabled and not self._enabled:
+                self._resync = True  # polling was off: do not show what changed meanwhile
             self._enabled = bool(enabled)
+        self._wake.set()
 
     def on_event(self, event: UiEvent) -> None:
         if isinstance(event, IslandVolumeChanged):
@@ -59,7 +74,8 @@ class VolumePublisher:
     def poll_once(self) -> None:
         try:
             self._drain_actions()
-            self._poll_reading()
+            if self._is_enabled():  # no Core Audio polling while the indicator is off
+                self._poll_reading()
             self._failing = False
         except Exception:
             if not self._failing:
@@ -77,6 +93,7 @@ class VolumePublisher:
             return
         current = self._controller.read() or self._last
         if current is None:
+            self._mark_unhealthy("volume keys: cannot read the volume, the key press is lost")
             return
         updated = current
         changed = False
@@ -87,7 +104,10 @@ class VolumePublisher:
                 changed = True
         if changed:
             if self._controller.set_volume(updated.percent, updated.muted):
+                self._healthy = True
                 self._record(updated, emit=True)
+            else:
+                self._mark_unhealthy("volume keys: cannot set the volume, the key press is lost")
         elif not self._initialized:
             self._last = current
             self._initialized = True
@@ -95,13 +115,22 @@ class VolumePublisher:
     def _poll_reading(self) -> None:
         reading = self._controller.read()
         if reading is None:
+            self._healthy = False
             return
-        if not self._initialized:
+        self._healthy = True
+        if not self._initialized or self._resync:
             self._last = reading
             self._initialized = True
+            self._resync = False
             return
         if reading != self._last:
             self._record(reading, emit=True)
+
+    def _mark_unhealthy(self, message: str) -> None:
+        self._healthy = False
+        if not self._warned:  # once, so a broken audio device does not flood the log
+            self._warned = True
+            log.warning(message)
 
     def _record(self, reading: VolumeReading, *, emit: bool) -> None:
         with self._lock:
@@ -130,7 +159,8 @@ class VolumePublisher:
         try:
             self.poll_once()
             while not self._stop.is_set():
-                self._wake.wait(self._interval)
+                # While the indicator is off, sleep until a key press, a switch-on or close wakes the thread.
+                self._wake.wait(self._interval if self._is_enabled() else None)
                 self._wake.clear()
                 if self._stop.is_set():
                     break

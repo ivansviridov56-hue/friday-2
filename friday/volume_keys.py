@@ -67,8 +67,11 @@ class VolumeKeyHook:
         *,
         suppress: bool = False,
         listener_factory: ListenerFactory | None = None,
+        can_handle: Callable[[], bool] | None = None,
     ) -> None:
         self._on_action = on_action
+        # False -> the keys are left to Windows (for example while the volume cannot be read).
+        self._can_handle = can_handle
         self._suppress = bool(suppress)
         self._lock = threading.Lock()
         self._listener_factory = listener_factory or _default_listener_factory
@@ -89,6 +92,8 @@ class VolumeKeyHook:
         if decoded is None:
             return False
         if not self.suppress:
+            return False
+        if self._can_handle is not None and not self._can_handle():
             return False
         action, phase = decoded
         if phase == "down":

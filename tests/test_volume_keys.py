@@ -38,3 +38,17 @@ def test_hook_suppresses_and_fires_only_when_enabled() -> None:
     assert hook.handle(WM_KEYDOWN, VK_VOLUME_MUTE) is True
     assert hook.handle(WM_KEYDOWN, 0x41) is False
     assert seen == ["up", "mute"]
+
+
+def test_hook_leaves_the_keys_to_windows_while_it_cannot_handle_them() -> None:
+    seen: list[str] = []
+    ready = {"ok": False}
+    hook = VolumeKeyHook(seen.append, suppress=True, can_handle=lambda: ready["ok"])
+
+    assert hook.handle(WM_KEYDOWN, VK_VOLUME_UP) is False
+    assert hook.handle(WM_KEYUP, VK_VOLUME_UP) is False
+    assert seen == []
+
+    ready["ok"] = True
+    assert hook.handle(WM_KEYDOWN, VK_VOLUME_UP) is True
+    assert seen == ["up"]
