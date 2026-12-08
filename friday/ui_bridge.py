@@ -16,6 +16,8 @@ from friday.accent_logic import accent_vars
 from friday.ui_events import (
     LyricsModeChanged,
     IslandCapsChanged,
+    IslandVolumeChanged,
+    IslandVolumeOsdChanged,
     IslandExpandChanged,
     IslandLanguageChanged,
     IslandNotifStyleChanged,
@@ -40,6 +42,7 @@ from friday.ui_events import (
     IslandTransparencyChanged,
     IslandViewChanged,
     InputIndicatorTriggered,
+    VolumeIndicatorTriggered,
     WinNotificationArrived,
     IslandGlassChanged,
     WallpaperChanging,
@@ -206,7 +209,10 @@ class UiBridge:
                 IslandNotifStyleChanged,
                 IslandLanguageChanged,
                 IslandCapsChanged,
+                IslandVolumeChanged,
+                IslandVolumeOsdChanged,
                 InputIndicatorTriggered,
+                VolumeIndicatorTriggered,
                 WinNotificationArrived,
             ),
         ):

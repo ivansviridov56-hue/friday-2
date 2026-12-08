@@ -38,6 +38,8 @@ from friday.ui_events import (
     IslandGlassChanged,
     LyricsModeChanged,
     IslandCapsChanged,
+    IslandVolumeChanged,
+    IslandVolumeOsdChanged,
     IslandExpandChanged,
     IslandLanguageChanged,
     IslandNotifStyleChanged,
@@ -102,6 +104,8 @@ class SettingsService:
             "island_notif_style": saved.get("island_notif_style") or DEFAULT_NOTIF_STYLE,
             "island_language": saved.get("island_language") or "off",
             "island_caps": saved.get("island_caps") or "off",
+            "island_volume": saved.get("island_volume") or "off",
+            "island_volume_osd": saved.get("island_volume_osd") or "on",
         }
         self._percents: dict[str, int] = clean_percents(saved.get("transparency"))
         self._island_percents: dict[str, int] = clean_percents(
@@ -147,6 +151,8 @@ class SettingsService:
         self._bus.publish(IslandNotifStyleChanged(values["island_notif_style"]))
         self._bus.publish(IslandLanguageChanged(values["island_language"] == "on"))
         self._bus.publish(IslandCapsChanged(values["island_caps"] == "on"))
+        self._bus.publish(IslandVolumeChanged(values["island_volume"] == "on"))
+        self._bus.publish(IslandVolumeOsdChanged(values["island_volume_osd"] == "on"))
 
     @staticmethod
     def _view_event(values: Mapping[str, str]) -> IslandViewChanged:
@@ -278,6 +284,16 @@ class SettingsService:
 
     def set_island_caps(self, name: str) -> bool:
         return self._set("island_caps", name, lambda v: IslandCapsChanged(v == "on"))
+
+    def set_island_volume(self, name: str) -> bool:
+        return self._set(
+            "island_volume", name, lambda v: IslandVolumeChanged(v == "on")
+        )
+
+    def set_island_volume_osd(self, name: str) -> bool:
+        return self._set(
+            "island_volume_osd", name, lambda v: IslandVolumeOsdChanged(v == "on")
+        )
 
     def set_eye_sensitivity(self, percent: object, save: bool = True) -> bool:
         """Set eye dance sensitivity 0..100%; `save=False` previews without writing disk."""

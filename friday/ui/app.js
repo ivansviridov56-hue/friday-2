@@ -599,6 +599,14 @@ function renderSettings() {
                "set_island_language", "island_language");
   renderSwitch("opt-island-caps", settingsData.current.island_caps,
                "set_island_caps", "island_caps");
+  renderSwitch("opt-island-volume", settingsData.current.island_volume,
+               "set_island_volume", "island_volume");
+  const volumeRows = document.getElementById("island-volume-rows");
+  if (volumeRows) {
+    volumeRows.hidden = settingsData.current.island_volume !== "on";
+  }
+  renderSwitch("opt-island-volume-osd", settingsData.current.island_volume_osd,
+               "set_island_volume_osd", "island_volume_osd");
   const islandPercents = settingsData.island_percents || {};
   const islandPercent = islandPercents[settingsData.current.theme];
   updateSensitivityControl(

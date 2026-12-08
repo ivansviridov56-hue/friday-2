@@ -45,6 +45,8 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "island_notif_style": NOTIF_STYLES,
     "island_language": ("off", "on"),
     "island_caps": ("off", "on"),
+    "island_volume": ("off", "on"),
+    "island_volume_osd": ("off", "on"),
 }
 
 TOGGLE_CHOICES: tuple[str, ...] = ("off", "on")

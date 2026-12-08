@@ -350,6 +350,8 @@ class UiEventBus:
         self._last_island_notif_style: IslandNotifStyleChanged | None = None
         self._last_island_language: IslandLanguageChanged | None = None
         self._last_island_caps: IslandCapsChanged | None = None
+        self._last_island_volume: IslandVolumeChanged | None = None
+        self._last_island_volume_osd: IslandVolumeOsdChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -375,6 +377,8 @@ class UiEventBus:
                     self._last_island_notif_style,
                     self._last_island_language,
                     self._last_island_caps,
+                    self._last_island_volume,
+                    self._last_island_volume_osd,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -437,6 +441,10 @@ class UiEventBus:
                 self._last_island_language = event
             elif isinstance(event, IslandCapsChanged):
                 self._last_island_caps = event
+            elif isinstance(event, IslandVolumeChanged):
+                self._last_island_volume = event
+            elif isinstance(event, IslandVolumeOsdChanged):
+                self._last_island_volume_osd = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

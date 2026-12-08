@@ -73,6 +73,8 @@ def test_public_methods_are_the_whole_page_api():
         "set_island_notif_style",
         "set_island_language",
         "set_island_caps",
+        "set_island_volume",
+        "set_island_volume_osd",
         "toggle_music",
     }
 

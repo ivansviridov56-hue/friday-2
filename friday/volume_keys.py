@@ -6,6 +6,12 @@ import logging
 import threading
 from typing import Any, Callable
 
+from friday.ui_events import (
+    IslandVolumeChanged,
+    IslandVolumeOsdChanged,
+    UiEvent,
+)
+
 log = logging.getLogger(__name__)
 
 WM_KEYDOWN = 0x0100
@@ -111,3 +117,29 @@ class VolumeKeyHook:
             log.exception("volume key hook failed to stop")
         finally:
             self._listener = None
+
+
+
+class VolumeOsdSync:
+    """Syncs VolumeKeyHook suppression and lifecycle with settings events."""
+
+    def __init__(self, hook: VolumeKeyHook) -> None:
+        self._hook = hook
+        self._volume_on = False
+        self._osd_on = True
+        self._lock = threading.Lock()
+
+    def on_event(self, event: UiEvent) -> None:
+        with self._lock:
+            if isinstance(event, IslandVolumeChanged):
+                self._volume_on = event.enabled
+            elif isinstance(event, IslandVolumeOsdChanged):
+                self._osd_on = event.enabled
+            else:
+                return
+            suppress = self._volume_on and self._osd_on
+        self._hook.set_suppress(suppress)
+        if suppress:
+            self._hook.start()
+        else:
+            self._hook.stop()

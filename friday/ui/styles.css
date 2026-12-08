@@ -624,6 +624,7 @@ body { transition: opacity 0.5s ease; }
 .sub-rows { margin-top: 11px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.09); }
 .sub-rows h3 { margin-bottom: 7px; font-size: 12px; }
 .sub-rows h3 + .options + h3 { margin-top: 10px; }
+.sub-rows .switch-meta h3 { margin-bottom: 0; font-size: 12.5px; }
 
 /* Option grids, segmented controls, and theme swatches */
 .options { display: flex; flex-wrap: wrap; gap: 6px; }

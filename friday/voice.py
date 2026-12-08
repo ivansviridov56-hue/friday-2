@@ -25,6 +25,9 @@ from friday.wallpaper_watcher import WallpaperWatcher
 from friday.accent_publisher import AccentPublisher
 from friday.accent_source import RegistryAccentSource
 from friday.input_state import InputStatePublisher, Win32InputStateSource
+from friday.volume_control import Win32VolumeController
+from friday.volume_keys import VolumeKeyHook, VolumeOsdSync
+from friday.volume_publisher import VolumePublisher
 from friday.notif_icon import NotifIconCache
 from friday.notif_publisher import NotifPublisher, WinNotifSource
 from friday.settings_service import SettingsService
@@ -273,6 +276,12 @@ def main() -> None:
     )
     bus.subscribe(input_publisher.on_event)
     input_publisher.start()
+    volume_publisher = VolumePublisher(bus, Win32VolumeController(), enabled=False)
+    volume_hook = VolumeKeyHook(volume_publisher.enqueue, suppress=False)
+    volume_osd_sync = VolumeOsdSync(volume_hook)
+    bus.subscribe(volume_publisher.on_event)
+    bus.subscribe(volume_osd_sync.on_event)
+    volume_publisher.start()
     stop = threading.Event()
     text_input = TextInput()
     controls = WindowControls()
@@ -394,6 +403,10 @@ def main() -> None:
         island.stop()
         tray.close()
         stop.set()
+        volume_hook.stop()
+        bus.unsubscribe(volume_osd_sync.on_event)
+        bus.unsubscribe(volume_publisher.on_event)
+        volume_publisher.close()
         bus.unsubscribe(input_publisher.on_event)
         input_publisher.close()
         accent_publisher.close()

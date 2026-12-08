@@ -67,6 +67,8 @@ def test_non_string_values_are_rejected():
         "island_notif_style": "card",
         "island_language": "off",
         "island_caps": "off",
+        "island_volume": "off",
+        "island_volume_osd": "on",
     }
 
 

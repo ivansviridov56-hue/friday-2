@@ -184,3 +184,13 @@ class WindowApi:
         if self._settings is None or not isinstance(name, str):
             return False
         return self._settings.set_island_caps(name)
+
+    def set_island_volume(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_volume(name)
+
+    def set_island_volume_osd(self, name: object) -> bool:
+        if self._settings is None or not isinstance(name, str):
+            return False
+        return self._settings.set_island_volume_osd(name)
