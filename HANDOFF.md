@@ -107,9 +107,10 @@ Stage 47 done (merged into `main` by fast-forward at the user's request, checked
 
 Stage 47-5..47-7 done on branch `stage-47-merge` (`stage-47` + `main`, checked live, `pytest`: 2741 passed in 7.70 s): language and Caps Lock indicators queue behind busy states (47-5a) and never overlap with volume or notifications (47-5b, `tests/test_island_overlap.py`); volume bar redesigned as a clean `146 x 6 px` pill with bare numeric label, no speaker icon or thumb knob, and squinting `#94a3b8` eyes when muted (47-6); music edge, eye groove dance, and lyrics smoothly hide while system audio is at `0%` or muted (`SystemAudioSilentChanged`, `should_watch_silence`, fail-open on read failure, 47-7, `tests/test_volume_silence.py`). Merged into `main` by fast-forward at the user's request; branches deleted.
 
+Stage 48 done on branch `stage-48` (checked live by the user, `pytest`: 2770 passed in 7.38 s; awaiting merge consent): Open-Meteo weather & daily summary (`friday/weather_client.py`, `weather_request.py`, `weather_format.py`, `weather_cities.py`, `weather_handler.py`) wired into `command_chain.py` (`"weather"` after `"screen"`) and `voice.py` with `spoken=True`, plus the 5th **«Ассистент»** tab in Settings (up to 3 comma-separated cities saved in `data/settings.json` as `weather_cities`, with Save button, `Enter` submit, and >3 warning without saving). Also added `friday/tts_numbers.py` inside `SileroVoice.synthesize` so Silero `v5_ru` speaks numbers, `+`/`-`, `м/с`, `%`, dates, and times in Russian words while chat/island keep compact digits and `locate_chunk` sync. Separate detailed weather window was declined by the user (`"отдельное окно не делаем"`). See PROGRESS.md "Stage 48".
+
 ## Planned next (ask the user for preferences/edits before starting each)
 
-- **Stage 48 (in progress on branch `stage-48`)**: Weather and daily summary (Open-Meteo, no API key required).
 - **Stage 49**: Smart island behaviour in fullscreen games and videos (suppress hover/overlays when a fullscreen app is active).
 - **Stage 50**: Voice launcher for apps, websites, and user scenes (e.g. "game mode").
 - **Stage 51**: Recent notifications feed ("what arrived while I was away?", stored in memory / island panel).
