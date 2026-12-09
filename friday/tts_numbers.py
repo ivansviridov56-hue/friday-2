@@ -8,6 +8,7 @@ import re
 from friday.translit import latin_to_cyrillic
 from friday.tts_numbers_patterns import (
     normalize_ips_and_versions,
+    normalize_prefixed_versions,
     normalize_models_and_acronyms,
     normalize_numeric_dates,
     normalize_ordinal_suffixes,
@@ -201,7 +202,8 @@ def numbers_to_words(text: str) -> str:
     """Replace digits, units, dates, times, phones, Roman numerals and symbols with words."""
     if not text:
         return text
-    out = normalize_numeric_dates(text)
+    out = normalize_prefixed_versions(text)
+    out = normalize_numeric_dates(out)
     out = normalize_ips_and_versions(out)
     out = normalize_phones(out)
     out = normalize_times(out)

@@ -33,11 +33,16 @@ _CURR_SUFFIX_RE = re.compile(
     re.IGNORECASE,
 )
 _UNIT_ALT = "|".join(re.escape(k) for k in sorted(UNITS, key=len, reverse=True))
+_SCALE_UNITS = frozenset({"тыс", "млн", "млрд", "трлн"})
+_SCALE_CURRENCY_GEN_PL = {
+    "₽": "рублей", "руб": "рублей", "$": "долларов",
+    "€": "евро", "£": "фунтов", "¥": "иен",
+}
 _UNIT_RE = re.compile(
     r"(?:\b(до|от|около|без|более|менее|свыше|после|к|ко)\s+)?"
     r"(?<![A-Za-zА-Яа-яЁё0-9])([+-]?)(\d+(?:[.,]\d+)?)\s*("
     + _UNIT_ALT
-    + r")(?![A-Za-zА-Яа-яЁё])",
+    + r")(?:\.(?=(?-i:\s*[a-zа-яё,\d$€₽£¥])))?(?:\s*(₽|руб\.?|\$|€|£|¥))?(?![A-Za-zА-Яа-яЁё])",
     re.IGNORECASE,
 )
 _UNIT_LOOKUP = {k.lower(): v for k, v in UNITS.items()}
@@ -127,8 +132,17 @@ def normalize_currencies(text: str) -> str:
 
 def normalize_units(text: str) -> str:
     def repl(m: re.Match[str]) -> str:
-        prep, sign, num_s, unit_raw = m.group(1) or "", m.group(2), m.group(3), m.group(4)
-        one, few, many, dec_sg, gender = _UNIT_LOOKUP[unit_raw.lower()]
+        prep, sign, num_s, unit_raw, tail_curr = (
+            m.group(1) or "",
+            m.group(2),
+            m.group(3),
+            m.group(4),
+            m.group(5) or "",
+        )
+        u_low = unit_raw.lower()
+        one, few, many, dec_sg, gender = _UNIT_LOOKUP[u_low]
+        curr_word = _SCALE_CURRENCY_GEN_PL.get(tail_curr.rstrip(".").lower()) if u_low in _SCALE_UNITS else None
+        curr_tail = f" {curr_word}" if curr_word else (f" {tail_curr}" if tail_curr else "")
         case = (
             preposition_case(prep)
             if prep and not sign and prep.lower() in OBLIQUE_SYMBOL_PREPS
@@ -137,11 +151,11 @@ def normalize_units(text: str) -> str:
         lead = f"{prep} " if prep else ""
         if "." in num_s or "," in num_s:
             whole_s, frac_s = re.split(r"[.,]", num_s, maxsplit=1)
-            return f"{lead}{decimal_phrase(sign, whole_s, frac_s, bare_thousand=True)} {dec_sg}"
+            return f"{lead}{decimal_phrase(sign, whole_s, frac_s, bare_thousand=True)} {dec_sg}{curr_tail}"
         val = int(num_s)
         prefix = "минус " if (sign == "-" and val > 0) else ("плюс " if (sign == "+" and val > 0) else "")
         word = cardinal(val, case=case, gender=gender, bare_thousand=True)
         noun = unit_noun_form(val, one, few, many, case=case)
-        return f"{lead}{prefix}{word} {noun}"
+        return f"{lead}{prefix}{word} {noun}{curr_tail}"
 
     return _UNIT_RE.sub(repl, text)
