@@ -1,0 +1,265 @@
+{
+  "Соч": {
+    "results": [
+      {
+        "name": "Сочи",
+        "country": "Россия",
+        "latitude": 43.59699,
+        "longitude": 39.72477
+      },
+      {
+        "name": "Сочимилько",
+        "country": "Мексика",
+        "latitude": 19.25465,
+        "longitude": -99.10356
+      },
+      {
+        "name": "Соча",
+        "country": "Россия",
+        "latitude": 60.5,
+        "longitude": 54.2
+      }
+    ]
+  },
+  "Сочь": {
+    "results": [
+      {
+        "name": "Сочь-Устье",
+        "country": "Россия",
+        "latitude": 62.93333,
+        "longitude": 57.4
+      }
+    ]
+  },
+  "Соча": {
+    "results": [
+      {
+        "name": "Соча",
+        "country": "Россия",
+        "latitude": 60.5,
+        "longitude": 54.2
+      }
+    ]
+  },
+  "Сочи": {
+    "results": [
+      {
+        "name": "Сочи",
+        "country": "Россия",
+        "latitude": 43.59699,
+        "longitude": 39.72477
+      },
+      {
+        "name": "Сочимилько",
+        "country": "Мексика",
+        "latitude": 19.25465,
+        "longitude": -99.10356
+      },
+      {
+        "name": "Сочино",
+        "country": "Россия",
+        "latitude": 55.04028,
+        "longitude": 68.05194
+      }
+    ]
+  },
+  "Тбилис": {
+    "results": [
+      {
+        "name": "Тбилиси",
+        "country": "Грузия",
+        "latitude": 41.69143,
+        "longitude": 44.83412
+      },
+      {
+        "name": "Тбилиси",
+        "country": "Грузия",
+        "latitude": 41.66951,
+        "longitude": 44.9546
+      },
+      {
+        "name": "Тбилисская",
+        "country": "Россия",
+        "latitude": 45.36452,
+        "longitude": 40.19679
+      }
+    ]
+  },
+  "Тбилиси": {
+    "results": [
+      {
+        "name": "Тбилиси",
+        "country": "Грузия",
+        "latitude": 41.69143,
+        "longitude": 44.83412
+      },
+      {
+        "name": "Тбилиси",
+        "country": "Грузия",
+        "latitude": 41.66951,
+        "longitude": 44.9546
+      }
+    ]
+  },
+  "Уф": {
+    "results": []
+  },
+  "Уфа": {
+    "results": [
+      {
+        "name": "Уфа",
+        "country": "Россия",
+        "latitude": 54.74306,
+        "longitude": 55.96779
+      },
+      {
+        "name": "Уфа",
+        "country": "Россия",
+        "latitude": 57.5214,
+        "longitude": 56.7834
+      },
+      {
+        "name": "Уфа-Шигири",
+        "country": "Россия",
+        "latitude": 56.45152,
+        "longitude": 58.9198
+      }
+    ]
+  },
+  "Уфе": {
+    "results": []
+  },
+  "Орле": {
+    "results": [
+      {
+        "name": "Орле",
+        "country": "Хорватия",
+        "latitude": 45.68333,
+        "longitude": 16.23333
+      },
+      {
+        "name": "Орлеан",
+        "country": "Франция",
+        "latitude": 47.90248,
+        "longitude": 1.90407
+      },
+      {
+        "name": "Орле",
+        "country": "Польша",
+        "latitude": 54.64022,
+        "longitude": 18.17057
+      }
+    ]
+  },
+  "Орёл": {
+    "results": [
+      {
+        "name": "Орёл",
+        "country": "Россия",
+        "latitude": 52.96879,
+        "longitude": 36.0791
+      },
+      {
+        "name": "Орел",
+        "country": "Украина",
+        "latitude": 47.02213,
+        "longitude": 29.77778
+      },
+      {
+        "name": "Орел",
+        "country": "Россия",
+        "latitude": 59.3397,
+        "longitude": 56.5891
+      }
+    ]
+  },
+  "Москве": {
+    "results": [
+      {
+        "name": "Москверо",
+        "country": "США",
+        "latitude": 35.77698,
+        "longitude": -103.95664
+      },
+      {
+        "name": "Москвец",
+        "country": "Украина",
+        "latitude": 47.96556,
+        "longitude": 38.41611
+      }
+    ]
+  },
+  "Москва": {
+    "results": [
+      {
+        "name": "Москва",
+        "country": "Россия",
+        "latitude": 55.75204,
+        "longitude": 37.61781
+      },
+      {
+        "name": "Москва",
+        "country": "США",
+        "latitude": 46.73239,
+        "longitude": -117.00017
+      },
+      {
+        "name": "Москва",
+        "country": "США",
+        "latitude": 41.33675,
+        "longitude": -75.51852
+      }
+    ]
+  },
+  "Казани": {
+    "results": []
+  },
+  "Казань": {
+    "results": [
+      {
+        "name": "Казань",
+        "country": "Россия",
+        "latitude": 55.78874,
+        "longitude": 49.12214
+      },
+      {
+        "name": "Казань",
+        "country": "Россия",
+        "latitude": 59.16483,
+        "longitude": 49.93195
+      },
+      {
+        "name": "Казань",
+        "country": "Россия",
+        "latitude": 57.87662,
+        "longitude": 48.5103
+      }
+    ]
+  },
+  "Ростове-на-Дону": {
+    "results": []
+  },
+  "Ростов-на-Дону": {
+    "results": [
+      {
+        "name": "Ростов-на-Дону",
+        "country": "Россия",
+        "latitude": 47.21997,
+        "longitude": 39.70769
+      }
+    ]
+  },
+  "Минеральных Водах": {
+    "results": []
+  },
+  "Минеральные Воды": {
+    "results": [
+      {
+        "name": "Минеральные Воды",
+        "country": "Россия",
+        "latitude": 44.21028,
+        "longitude": 43.13528
+      }
+    ]
+  }
+}
