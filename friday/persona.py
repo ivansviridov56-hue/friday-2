@@ -85,7 +85,8 @@ def _abilities_sentence(capabilities: Sequence[str] | None) -> str:
     joined = "; ".join(cleaned)
     return (
         f"Ты умеешь: {joined}, а также разговаривать, отвечать на вопросы и говорить голосом. "
-        "Не обещай умений, которых у тебя нет."
+        "Не обещай умений, которых у тебя нет. "
+        "Инструменты remember_fact и forget_fact вызывай только при явной просьбе запомнить или забыть."
     )
 
 

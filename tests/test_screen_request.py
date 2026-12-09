@@ -18,6 +18,10 @@ from friday.screen_request import is_screen_request
         "Скажи, что у меня на экране",
         "А что на экране?",
         "Ну опиши мне экран",
+        "Глянь на экран",
+        "Глянь, что у меня на экране",
+        "Прочитай ошибку на экране",
+        "Прочитай с экрана",
     ],
 )
 def test_screen_requests_are_recognized(text: str) -> None:
@@ -37,6 +41,7 @@ def test_screen_requests_are_recognized(text: str) -> None:
         "Что ты обо мне помнишь",
         "Посмотри на меня",
         "Опиши картинку",
+        "Прочитай статью про экран",
         "",
     ],
 )

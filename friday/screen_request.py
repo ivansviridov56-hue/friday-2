@@ -13,7 +13,7 @@ import re
 log = logging.getLogger(__name__)
 
 _SCREEN_STEM = "экран"
-_START_VERBS = ("посмотр", "опиш")
+_START_VERBS = ("посмотр", "опиш", "глян")
 _FILLERS = frozenset(
     {"пятница", "пожалуйста", "давай", "ну", "а", "мне", "скажи", "расскажи"}
 )
@@ -36,6 +36,11 @@ def is_screen_request(text: str) -> bool:
     if first == "что":
         matched = any(
             a == "на" and b.startswith(_SCREEN_STEM) for a, b in zip(words, words[1:])
+        )
+    elif first.startswith("прочита"):
+        matched = any(
+            a in ("на", "с") and b.startswith(_SCREEN_STEM)
+            for a, b in zip(words, words[1:])
         )
     else:
         matched = first.startswith(_START_VERBS)

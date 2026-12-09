@@ -48,6 +48,8 @@ from friday.wave_mood_ui import build_launcher as build_wave_mood_launcher
 from friday.wave_ui import build_launcher as build_wave_launcher
 from friday.weather_client import DEFAULT_GEO_CACHE_PATH, WeatherClient
 from friday.weather_handler import make_weather_handler
+from friday.memory_tool import make_memory_tools
+from friday.music_tool import make_music_tools
 from friday.weather_tool import make_weather_tool
 from friday.history import ConversationHistory
 from friday.memory_prompt import with_facts
@@ -179,6 +181,27 @@ def _start_assistant(
             saved_cities=saved_cities,
             aliases=aliases,
         )
+        wave_mood_launcher = build_wave_mood_launcher()
+        wave_card_launcher = build_wave_card_launcher()
+        wave_launcher = build_wave_launcher()
+        track_search = TrackSearch(token)
+        track_launcher = build_launcher()
+        artist_search = ArtistSearch(token)
+        artist_launcher = build_artist_launcher()
+        music_controller = MusicController(list_sessions)
+
+        memory_tools = make_memory_tools(memory, on_forgotten=history.clear)
+        music_tools = make_music_tools(
+            controller=music_controller,
+            track_search=track_search,
+            track_launcher=track_launcher,
+            artist_search=artist_search,
+            artist_launcher=artist_launcher,
+            wave_launcher=wave_launcher,
+            mood_launcher=wave_mood_launcher,
+            card_launcher=wave_card_launcher,
+        )
+
         handlers = {
             "memory": make_memory_handler(memory, on_forgotten=history.clear),
             "screen": make_screen_handler(
@@ -191,14 +214,12 @@ def _start_assistant(
                 saved_cities=saved_cities,
                 aliases=aliases,
             ),
-            "wave_mood": make_wave_mood_handler(build_wave_mood_launcher()),
-            "wave_card": make_wave_card_handler(build_wave_card_launcher()),
-            "wave": make_wave_handler(build_wave_launcher()),
-            "play": make_play_handler(TrackSearch(token), build_launcher()),
-            "artist": make_artist_handler(
-                ArtistSearch(token), build_artist_launcher()
-            ),
-            "music": make_music_handler(MusicController(list_sessions)),
+            "wave_mood": make_wave_mood_handler(wave_mood_launcher),
+            "wave_card": make_wave_card_handler(wave_card_launcher),
+            "wave": make_wave_handler(wave_launcher),
+            "play": make_play_handler(track_search, track_launcher),
+            "artist": make_artist_handler(artist_search, artist_launcher),
+            "music": make_music_handler(music_controller),
         }
         capabilities = describe_capabilities(handlers.keys())
         assistant = Assistant(
@@ -216,7 +237,7 @@ def _start_assistant(
             events=bus,
             history=history,
             commands=build_command_chain(handlers),
-            tools=(weather_tool,),
+            tools=(weather_tool, *memory_tools, *music_tools),
         )
 
         def run_turn(item) -> None:
