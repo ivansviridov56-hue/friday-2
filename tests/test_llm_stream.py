@@ -171,3 +171,20 @@ def test_ask_stream_raises_when_all_providers_fail() -> None:
         assert exc.kind == "rate_limit"
     else:
         raise AssertionError("expected AllProvidersFailed")
+
+
+def test_ask_stream_decodes_utf8_bytes_without_mojibake() -> None:
+    class BytesStreamResponse(FakeStreamResponse):
+        def iter_lines(self, decode_unicode=False):
+            assert decode_unicode is False
+            return iter(line.encode("utf-8") for line in (self._lines or ()))
+
+    raw_line = 'data: {"choices": [{"delta": {"content": "Привет, босс!"}, "finish_reason": "stop"}]}'
+    resp = BytesStreamResponse(200, lines=[raw_line, "data: [DONE]"])
+    emitted: list[str] = []
+    reply = LLMClient(env=ENV, post=StreamScript(resp)).ask_stream(
+        MSGS, on_sentence=emitted.append
+    )
+    assert emitted == ["Привет, босс!"]
+    assert reply.text == "Привет, босс!"
+

@@ -121,7 +121,7 @@ def iter_sse_chunks(response) -> Iterator[StreamChunk]:
     if callable(iter_lines):
         saw_sse = False
         raw_lines: list[str] = []
-        for raw in iter_lines(decode_unicode=True):
+        for raw in iter_lines():
             line = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
             stripped = line.strip()
             if not stripped or stripped.startswith(":"):
