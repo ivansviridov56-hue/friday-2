@@ -2,7 +2,7 @@
 
 An open-source, test-driven voice assistant for Windows, written in Python.
 
-**Status:** early development (stages 0-43 done). It already works as a voice
+**Status:** early development (stages 0-48b done). It already works as a voice
 chat with a desktop window: hold the mouse side button X2 (or say "Пятница"),
 speak, hear the answer. It can also control Yandex Music, remember facts and
 describe the screen. Not a finished product yet.
@@ -29,6 +29,7 @@ describe the screen. Not a finished product yet.
 - My Wave by mood: "включи мою спокойную волну" (active, fun, calm, sad)
 - Start a My Wave card by its title: "включи волну <название>" (open My Wave in the app first)
 - Describe the screen by voice: "что на экране" (the screenshot is sent to a cloud vision model)
+- Weather and daily summary by voice (up to 7 days ahead, follow-ups, up to 3 saved cities in Settings -> «Ассистент», `pymorphy3` Russian morphology)
 - Frameless desktop window (PyWebView) with the chat, a state indicator and the cover of the current Yandex Music track
 - Colour themes: classic, windows, black and win11 (a real blurred window background, the accent follows Windows)
 - Window transparency slider, kept separately for each theme
@@ -61,6 +62,8 @@ on the first start by the `silero` package and is not part of this repository. T
 published under a non-commercial licence (CC BY-NC, see https://github.com/snakers4/silero-models),
 so they are fine for personal use but not for commercial use. For a commercial setup, use
 `TTS_ENGINE=edge` or another voice.
+
+Weather forecasts use the free [Open-Meteo](https://open-meteo.com/) API (no key required; for non-commercial use only, with a ~10,000 requests/day limit per IP; geocoded city coordinates are cached locally in `data/weather_geo_cache.json`, git-ignored).
 
 ## Development
 
