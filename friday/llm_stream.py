@@ -7,8 +7,11 @@ import logging
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from typing import Any
 
 import requests
+
+from friday.llm_tools import ToolCallAccumulator, ToolCallBatch
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +29,13 @@ _COMPLETE_END_RE = re.compile(r"[.!?…][»\")\]]*$")
 class StreamChunk:
     delta: str
     finish_reason: str | None = None
+    tool_calls: tuple[dict[str, Any], ...] = ()
+
+
+class _SseError(Exception):
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
 
 
 class SentenceAccumulator:
@@ -80,7 +90,23 @@ class SentenceAccumulator:
         return " ".join(parts).strip()
 
 
+def _format_inline_error(error: Any) -> str:
+    if isinstance(error, dict):
+        code = error.get("code")
+        msg = " ".join(str(error.get("message", "")).split())[:80]
+        if code is not None and msg:
+            return f"HTTP {code} ({msg})"
+        if code is not None:
+            return f"HTTP {code}"
+        if msg:
+            return f"SSE error ({msg})"
+    text = " ".join(str(error).split())[:80]
+    return f"SSE error ({text})" if text else "SSE error"
+
+
 def _extract_choice_chunk(payload: dict) -> StreamChunk | None:
+    if "error" in payload and not payload.get("choices"):
+        raise _SseError(_format_inline_error(payload["error"]))
     choices = payload.get("choices")
     if not isinstance(choices, list) or not choices:
         return None
@@ -91,14 +117,18 @@ def _extract_choice_chunk(payload: dict) -> StreamChunk | None:
     delta = choice.get("delta")
     if isinstance(delta, dict):
         text = delta.get("content") or ""
-        if text or finish is not None:
-            return StreamChunk(text, finish)
+        raw_tools = delta.get("tool_calls")
+        tools = tuple(t for t in raw_tools if isinstance(t, dict)) if isinstance(raw_tools, list) else ()
+        if text or tools or finish is not None:
+            return StreamChunk(text, finish, tools)
         return None
     message = choice.get("message")
     if isinstance(message, dict):
         text = message.get("content") or ""
-        if text or finish is not None:
-            return StreamChunk(text, finish)
+        raw_tools = message.get("tool_calls")
+        tools = tuple(t for t in raw_tools if isinstance(t, dict)) if isinstance(raw_tools, list) else ()
+        if text or tools or finish is not None:
+            return StreamChunk(text, finish, tools)
     return None
 
 
@@ -179,25 +209,28 @@ def try_stream_endpoint(
     quota_fn: Callable[[object], str],
     error_detail_fn: Callable[[object, str], str],
     reply_cls: type,
+    tools_payload: list[dict] | None = None,
 ):
-    """Stream one endpoint, emitting complete sentences as they arrive. Returns Reply or reason."""
+    """Stream one endpoint, returning Reply, ToolCallBatch, or an error string."""
     started = clock()
     acc = SentenceAccumulator()
+    tool_acc = ToolCallAccumulator()
     finish_reason: str | None = None
     saw_text = False
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "stream": True,
+    }
+    if tools_payload:
+        payload["tools"] = tools_payload
+        payload["tool_choice"] = "auto"
+
     response = None
     try:
         response = _post_stream(
-            post,
-            url,
-            {"Authorization": f"Bearer {api_key}"},
-            {
-                "model": model,
-                "messages": messages,
-                "max_tokens": max_tokens,
-                "stream": True,
-            },
-            timeout,
+            post, url, {"Authorization": f"Bearer {api_key}"}, payload, timeout
         )
         quota = quota_fn(response)
         if quota:
@@ -208,17 +241,23 @@ def try_stream_endpoint(
         for chunk in iter_sse_chunks(response):
             if chunk.finish_reason is not None:
                 finish_reason = chunk.finish_reason
+            if chunk.tool_calls:
+                tool_acc.feed(chunk.tool_calls)
             if chunk.delta:
                 saw_text = True
                 for sentence in acc.feed(chunk.delta):
                     if on_sentence is not None:
                         on_sentence(sentence)
+    except _SseError as exc:
+        if not saw_text and not tool_acc.calls():
+            return exc.reason
+        log.warning("provider %s stream error: %s", endpoint_name, exc.reason)
     except requests.RequestException as exc:
-        if not saw_text:
+        if not saw_text and not tool_acc.calls():
             return type(exc).__name__
         log.warning("provider %s stream interrupted: %s", endpoint_name, type(exc).__name__)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-        if not saw_text:
+        if not saw_text and not tool_acc.calls():
             return "bad response format"
         log.warning("provider %s stream parse interrupted", endpoint_name)
     finally:
@@ -228,6 +267,10 @@ def try_stream_endpoint(
                 close()
             except Exception:
                 pass
+
+    calls = tool_acc.calls()
+    if calls and (finish_reason == "tool_calls" or not saw_text):
+        return ToolCallBatch(calls, partial_text=acc.full_text())
 
     truncated = finish_reason == "length"
     if truncated:

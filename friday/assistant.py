@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 import queue
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 import numpy as np
 
@@ -73,6 +73,7 @@ class Assistant:
         events: UiEventBus | None = None,
         commands: Callable[[str], CommandReply | None] | None = None,
         speak_stream: Callable[[Iterable[str]], object] | None = None,
+        tools: Sequence[Any] = (),
     ) -> None:
         self._stt = stt
         self._llm = llm
@@ -83,6 +84,7 @@ class Assistant:
         self._custom_failure_phrase = failure_phrase
         self._events = events or UiEventBus()
         self._commands = commands
+        self._tools = tuple(tools)
 
     def handle_audio(self, audio: np.ndarray) -> Turn | None:
         """Run one turn. Returns None if nothing was heard."""
@@ -125,7 +127,7 @@ class Assistant:
             return self._run_streamed_llm(heard, messages, ask_stream)
 
         try:
-            reply = self._llm.ask(messages)
+            reply = self._llm.ask(messages, tools=self._tools) if self._tools else self._llm.ask(messages)
         except AllProvidersFailed as exc:
             log.warning("all providers failed: %s", exc)
             phrase = self._failure_message(exc)
@@ -169,7 +171,11 @@ class Assistant:
             sentence_queue.put(sentence)
 
         try:
-            reply = ask_stream(messages, on_sentence=on_sentence)
+            reply = (
+                ask_stream(messages, on_sentence=on_sentence, tools=self._tools)
+                if self._tools
+                else ask_stream(messages, on_sentence=on_sentence)
+            )
             self._history.add_exchange(heard, reply.text)
             self._events.publish(MessageAdded("assistant", reply.text))
             return Turn(heard, reply)

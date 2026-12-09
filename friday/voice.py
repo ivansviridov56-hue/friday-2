@@ -48,6 +48,7 @@ from friday.wave_mood_ui import build_launcher as build_wave_mood_launcher
 from friday.wave_ui import build_launcher as build_wave_launcher
 from friday.weather_client import DEFAULT_GEO_CACHE_PATH, WeatherClient
 from friday.weather_handler import make_weather_handler
+from friday.weather_tool import make_weather_tool
 from friday.history import ConversationHistory
 from friday.memory_prompt import with_facts
 from friday.memory_handler import make_memory_handler
@@ -172,6 +173,12 @@ def _start_assistant(
         history = ConversationHistory()
         saved_cities = settings.weather_cities if settings is not None else (lambda: ())
         aliases = settings.weather_aliases if settings is not None else (lambda: {})
+        weather_client = WeatherClient(geo_cache_path=DEFAULT_GEO_CACHE_PATH)
+        weather_tool = make_weather_tool(
+            weather_client,
+            saved_cities=saved_cities,
+            aliases=aliases,
+        )
         handlers = {
             "memory": make_memory_handler(memory, on_forgotten=history.clear),
             "screen": make_screen_handler(
@@ -180,7 +187,7 @@ def _start_assistant(
                 announce=speak,
             ),
             "weather": make_weather_handler(
-                WeatherClient(geo_cache_path=DEFAULT_GEO_CACHE_PATH),
+                weather_client,
                 saved_cities=saved_cities,
                 aliases=aliases,
             ),
@@ -209,6 +216,7 @@ def _start_assistant(
             events=bus,
             history=history,
             commands=build_command_chain(handlers),
+            tools=(weather_tool,),
         )
 
         def run_turn(item) -> None:

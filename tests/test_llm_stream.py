@@ -188,3 +188,20 @@ def test_ask_stream_decodes_utf8_bytes_without_mojibake() -> None:
     assert emitted == ["Привет, босс!"]
     assert reply.text == "Привет, босс!"
 
+
+
+def test_ask_stream_classifies_inline_sse_error_as_rate_limit() -> None:
+    err_line = 'data: {"error": {"message": "Provider returned error", "code": 429}}'
+    script = StreamScript(
+        FakeStreamResponse(200, lines=[err_line, "data: [DONE]"]),
+        FakeStreamResponse(200, lines=[err_line, "data: [DONE]"]),
+        FakeStreamResponse(200, lines=[err_line, "data: [DONE]"]),
+        FakeStreamResponse(200, lines=[err_line, "data: [DONE]"]),
+    )
+    try:
+        LLMClient(env=ENV, post=script).ask_stream(MSGS)
+    except AllProvidersFailed as exc:
+        assert exc.kind == "rate_limit"
+        assert "429" in exc.reasons["cf-mistral"]
+    else:
+        raise AssertionError("expected AllProvidersFailed")
