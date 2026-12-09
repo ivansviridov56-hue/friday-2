@@ -50,3 +50,8 @@ def test_fallback_all_caps_stays_upper():
 
 def test_latin_inside_russian_text_keeps_the_rest():
     assert latin_to_cyrillic("Открой chat сейчас") == "Открой чат сейчас"
+
+
+def test_dictionary_music_and_tech_terms():
+    assert latin_to_cyrillic("Blink Cent Savage Seconds") == "Блинк Сент Сэвидж Секондс"
+    assert latin_to_cyrillic("Nvidia GeForce Ryzen") == "Энвидиа Джифорс Райзен"

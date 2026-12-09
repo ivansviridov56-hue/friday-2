@@ -6,7 +6,7 @@ import re
 
 _LATIN_WORD = re.compile(r"[A-Za-z]+")
 
-# Common names and words with a hand-picked spelling (keys are lowercase).
+# Common names, brands, artists and IT words with a hand-picked spelling (lowercase keys).
 _DICTIONARY = {
     "yandex": "яндекс",
     "music": "мьюзик",
@@ -14,6 +14,47 @@ _DICTIONARY = {
     "github": "гитхаб",
     "windows": "виндоус",
     "youtube": "ютуб",
+    "blink": "блинк",
+    "cent": "сент",
+    "savage": "сэвидж",
+    "seconds": "секондс",
+    "second": "секонд",
+    "nvidia": "энвидиа",
+    "geforce": "джифорс",
+    "ryzen": "райзен",
+    "intel": "интел",
+    "core": "кор",
+    "linux": "линукс",
+    "ubuntu": "убунту",
+    "debian": "дебиан",
+    "macos": "мак-ос",
+    "android": "андроид",
+    "iphone": "айфон",
+    "apple": "эппл",
+    "google": "гугл",
+    "chrome": "хром",
+    "telegram": "телеграм",
+    "discord": "дискорд",
+    "spotify": "спотифай",
+    "steam": "стим",
+    "claude": "клод",
+    "gemini": "джемини",
+    "llama": "лама",
+    "mistral": "мистраль",
+    "silero": "силеро",
+    "whisper": "виспер",
+    "covid": "ковид",
+    "rock": "рок",
+    "star": "стар",
+    "love": "лав",
+    "green": "грин",
+    "day": "дэй",
+    "night": "найт",
+    "black": "блэк",
+    "white": "уайт",
+    "blue": "блю",
+    "red": "ред",
+    "ti": "ти-ай",
 }
 
 # Longer pairs first, so "sh" wins over "s" + "h".
@@ -25,6 +66,11 @@ _DIGRAPHS = {
     "ph": "ф",
     "ts": "ц",
     "ck": "к",
+    "th": "з",
+    "qu": "кв",
+    "oo": "у",
+    "ee": "и",
+    "ea": "и",
 }
 
 _LETTERS = {

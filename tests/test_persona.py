@@ -19,3 +19,7 @@ def test_prompt_uses_informal_address():
 
 def test_prompt_forbids_fake_abilities():
     assert "Не обещай умений" in build_system_prompt()
+
+
+def test_prompt_prefers_concise_digits_for_display():
+    assert "кратко цифрами" in build_system_prompt()

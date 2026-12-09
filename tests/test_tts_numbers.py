@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from friday.tts_numbers import int_to_words, numbers_to_words
+import pytest
+
+from friday.tts_numbers import int_to_words, normalize_for_speech, numbers_to_words
+from tests.datasets.tts_numbers_table import TTS_SPEECH_CASES
 
 
 def test_int_to_words_covers_basics_and_thousands() -> None:
@@ -46,3 +49,12 @@ def test_dates_times_and_decimals() -> None:
 def test_keeps_plain_words_and_hyphenated_names_intact() -> None:
     assert numbers_to_words("Привет, Ростов-на-Дону!") == "Привет, Ростов-на-Дону!"
     assert numbers_to_words("") == ""
+
+
+def test_reference_table_has_at_least_200_cases() -> None:
+    assert len(TTS_SPEECH_CASES) >= 200
+
+
+@pytest.mark.parametrize(("raw", "expected"), TTS_SPEECH_CASES)
+def test_reference_speech_table(raw: str, expected: str) -> None:
+    assert normalize_for_speech(raw) == expected

@@ -1,20 +1,19 @@
-"""Tests for the Silero voice wrapper (no torch needed: the model is faked)."""
-
 import io
+import logging
 import struct
 import threading
 import wave
 
 import pytest
 
+from friday.text_reveal import locate_chunk
+from friday.tts import speak_text
 from friday.tts_silero import SileroError, SileroVoice, samples_to_wav
 
 
 class FakeAudio:
-    """Stands in for a torch tensor: only tolist() is used."""
-
     def __init__(self, samples):
-        self._samples = list(samples)
+        self._samples = samples
 
     def tolist(self):
         return list(self._samples)
@@ -178,3 +177,52 @@ def test_numbers_and_units_reach_the_model_as_russian_words():
     assert model.calls[0][0] == (
         "В Мозыре минус шесть, ветер семь метров в секунду, двадцать три процента."
     )
+
+
+def test_units_before_translit_never_mangle_celsius():
+    model = FakeModel()
+    voice = SileroVoice(loader=lambda: model)
+    voice.synthesize("Температура 25 °C, Python 3.12")
+    assert model.calls[0][0] == "Температура двадцать пять градусов Цельсия, Пайтон три точка двенадцать"
+
+
+def test_normalization_failure_falls_back_to_raw_text_without_logging_phrase(monkeypatch, caplog):
+    import friday.tts_numbers as tn
+
+    def broken(_text: str) -> str:
+        raise ValueError("unexpected regex failure")
+
+    monkeypatch.setattr(tn, "normalize_for_speech", broken)
+    model = FakeModel()
+    voice = SileroVoice(loader=lambda: model)
+    secret_phrase = "Секретный факт 42"
+    with caplog.at_level(logging.WARNING):
+        wav = voice.synthesize(secret_phrase)
+    assert wav.startswith(b"RIFF")
+    assert model.calls[0][0] == secret_phrase
+    assert "speech normalization failed" in caplog.text
+    assert secret_phrase not in caplog.text
+
+
+def test_display_chunks_and_text_reveal_stay_unchanged_with_numbers():
+    display_text = "В 14:00 будет 25 °C. Python 3.12 готов."
+    model = FakeModel()
+    voice = SileroVoice(loader=lambda: model)
+    revealed: list[str] = []
+
+    spoken_count = speak_text(
+        display_text,
+        play=lambda _wav: None,
+        engine=voice.synthesize,
+        on_chunk=lambda chunk, _dur: revealed.append(chunk),
+    )
+
+    assert spoken_count == 2
+    assert revealed == ["В 14:00 будет 25 °C.", "Python 3.12 готов."]
+    pos = 0
+    for chunk in revealed:
+        span = locate_chunk(display_text, chunk, pos)
+        assert span is not None
+        pos = span[1]
+    assert model.calls[0][0] == "В четырнадцать ноль-ноль будет двадцать пять градусов Цельсия."
+    assert model.calls[1][0] == "Пайтон три точка двенадцать готов."

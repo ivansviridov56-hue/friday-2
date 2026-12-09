@@ -7,3 +7,4 @@ numpy
 pillow
 pymorphy3
 pymorphy3-dicts-ru
+num2words

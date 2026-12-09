@@ -1,172 +1,243 @@
-"""Convert digits, signs, dates, time and units into Russian words for Silero TTS."""
+"""Convert numbers, units, dates, time, fractions and symbols into Russian speech."""
 
 from __future__ import annotations
 
+import logging
 import re
 
-_UNITS_M = (
-    "ноль", "один", "два", "три", "четыре",
-    "пять", "шесть", "семь", "восемь", "девять",
+from friday.translit import latin_to_cyrillic
+from friday.tts_numbers_patterns import (
+    normalize_ips_and_versions,
+    normalize_models_and_acronyms,
+    normalize_numeric_dates,
+    normalize_ordinal_suffixes,
+    normalize_phones,
+    normalize_roman,
+    normalize_spaced_numbers,
+    normalize_times,
+    normalize_years,
 )
-_UNITS_F = (
-    "ноль", "одна", "две", "три", "четыре",
-    "пять", "шесть", "семь", "восемь", "девять",
+from friday.tts_numbers_ru import (
+    cardinal,
+    decimal_phrase,
+    digit_words,
+    noun_agreement,
+    ordinal,
+    plural_form,
+    preposition_case,
 )
-_TEENS = (
-    "десять", "одиннадцать", "двенадцать", "тринадцать", "четырнадцать",
-    "пятнадцать", "шестнадцать", "семнадцать", "восемнадцать", "девятнадцать",
+from friday.tts_units_data import MONTH_WORDS, PREP_CASE
+from friday.tts_units_format import (
+    OBLIQUE_SYMBOL_PREPS,
+    normalize_currencies,
+    normalize_temperatures,
+    normalize_units,
 )
-_TENS = (
-    "", "", "двадцать", "тридцать", "сорок",
-    "пятьдесят", "шестьдесят", "семьдесят", "восемьдесят", "девяносто",
-)
-_HUNDREDS = (
-    "", "сто", "двести", "триста", "четыреста",
-    "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот",
-)
-_ORDINAL_UNITS_N = {
-    1: "первое", 2: "второе", 3: "третье", 4: "четвёртое", 5: "пятое",
-    6: "шестое", 7: "седьмое", 8: "восьмое", 9: "девятое",
-    10: "десятое", 11: "одиннадцатое", 12: "двенадцатое",
-    13: "тринадцатое", 14: "четырнадцатое", 15: "пятнадцатое",
-    16: "шестнадцатое", 17: "семнадцатое", 18: "восемнадцатое",
-    19: "девятнадцатое", 20: "двадцатое", 30: "тридцатое",
-}
 
-_MONTHS_GEN = (
-    "января|февраля|марта|апреля|мая|июня|"
-    "июля|августа|сентября|октября|ноября|декабря"
+log = logging.getLogger(__name__)
+
+_NON_NOUN_AFTER = frozenset(PREP_CASE) | {"и", "или", "а", "но", "да", "ли", "же"}
+
+_DATE_RANGE_RE = re.compile(
+    r"\b(с|со|от)\s+(\d{1,2})\s+(по|до)\s+(\d{1,2})\s+("
+    + "|".join(MONTH_WORDS)
+    + r")(?![А-Яа-яЁё])",
+    re.IGNORECASE,
 )
-_WIND_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])(\d+)\s*м/с(?![A-Za-zА-Яа-яЁё0-9])", re.IGNORECASE)
-_PERCENT_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])([+-]?\d+)\s*%")
-_TIME_RE = re.compile(r"(?<!\d)(\d{1,2}):(\d{2})(?!\d)")
-_DATE_RE = re.compile(rf"\b(\d{{1,2}})\s+({_MONTHS_GEN})\b", re.IGNORECASE)
+_TEXT_DATE_RE = re.compile(
+    r"(?:\b(до|с|со|по|от|к|ко|на|около)\s+)?\b(\d{1,2})\s+("
+    + "|".join(MONTH_WORDS)
+    + r")(?:\s+(\d{4})\s*(?:года|году|год|г\.))?(?![А-Яа-яЁё])",
+    re.IGNORECASE,
+)
+_MIXED_FRAC_RE = re.compile(r"(?<!\d)(\d+)\s+(\d+)/(\d+)(?!\d)")
+_FRACTION_RE = re.compile(r"(?<![\d./])(\d{1,4})/(\d{1,4})(?![\d./])")
+_RANGE_RE = re.compile(
+    r"(?:\b(от|до|с|со|по)\s+)?(?<![A-Za-zА-Яа-яЁё\d])([+-]?\d{1,6})"
+    r"(?:-|(?:\s*[–—…]\s*))([+-]?\d{1,6})(?![\d.,])"
+    r"(?=(?:\s+([А-Яа-яЁё][А-Яа-яЁё-]*))?)"
+)
+_MATH_SPACED_MINUS_RE = re.compile(r"(?<=\d)\s+-\s+(?=\d)")
 _DECIMAL_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])([+-]?)(\d+)[.,](\d+)(?!\d)")
 _SIGNED_INT_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])([+-])(\d+)")
+_CARDINAL_NOUN_RE = re.compile(
+    r"(?:\b(" + "|".join(sorted(PREP_CASE, key=len, reverse=True)) + r")\s+)?"
+    r"(?<![\d.,+-])(\d{1,12})(?=\s+([А-Яа-яЁё][А-Яа-яЁё-]*))"
+)
+_NUMBER_SIGN_RE = re.compile(r"№\s*(\d+)")
+_SLASH_BETWEEN_WORDS_RE = re.compile(r"(?<=[А-Яа-яЁёA-Za-z])\s*/\s*(?=[А-Яа-яЁёA-Za-z])")
 _INT_RE = re.compile(r"\d+")
 
 
-def _plural(n: int, one: str, few: str, many: str) -> str:
-    m100 = abs(n) % 100
-    m10 = abs(n) % 10
-    if 11 <= m100 <= 19:
-        return many
-    if m10 == 1:
-        return one
-    if 2 <= m10 <= 4:
-        return few
-    return many
-
-
-def _under_thousand(n: int, *, feminine: bool = False) -> str:
-    if n == 0:
-        return "ноль"
-    parts: list[str] = []
-    h, rem = divmod(n, 100)
-    if h:
-        parts.append(_HUNDREDS[h])
-    if 10 <= rem <= 19:
-        parts.append(_TEENS[rem - 10])
-    else:
-        t, u = divmod(rem, 10)
-        if t:
-            parts.append(_TENS[t])
-        if u:
-            parts.append((_UNITS_F if feminine else _UNITS_M)[u])
-    return " ".join(parts)
-
-
 def int_to_words(n: int, *, feminine: bool = False) -> str:
-    """Convert a non-negative integer into Russian cardinal words."""
-    if n < 0:
-        return f"минус {int_to_words(-n, feminine=feminine)}"
-    if n == 0:
-        return "ноль"
-    if n >= 1_000_000:
-        return " ".join(_UNITS_M[int(d)] for d in str(n))
-    thousands, rest = divmod(n, 1000)
-    parts: list[str] = []
-    if thousands:
-        parts.append(_under_thousand(thousands, feminine=True))
-        parts.append(_plural(thousands, "тысяча", "тысячи", "тысяч"))
-    if rest:
-        parts.append(_under_thousand(rest, feminine=feminine))
-    return " ".join(parts)
+    """Convert an integer into Russian cardinal words."""
+    return cardinal(n, gender="f" if feminine else "m")
 
 
-def _day_ordinal_neuter(day: int) -> str:
-    if day in _ORDINAL_UNITS_N:
-        return _ORDINAL_UNITS_N[day]
-    if 21 <= day <= 29:
-        return f"двадцать {_ORDINAL_UNITS_N[day - 20]}"
-    if day == 31:
-        return "тридцать первое"
-    return int_to_words(day)
+def _normalize_textual_dates(text: str) -> str:
+    def repl_range(m: re.Match[str]) -> str:
+        p1, d1, p2, d2, month = m.group(1), int(m.group(2)), m.group(3), int(m.group(4)), m.group(5)
+        if not (1 <= d1 <= 31 and 1 <= d2 <= 31):
+            return m.group(0)
+        w1 = ordinal(d1, case="g", gender="n", animate=False)
+        c2 = "a" if p2.lower() == "по" else "g"
+        w2 = ordinal(d2, case=c2, gender="n", animate=False)
+        return f"{p1} {w1} {p2} {w2} {month}"
+
+    def repl(m: re.Match[str]) -> str:
+        prep, day, month, year_s = m.group(1) or "", int(m.group(2)), m.group(3), m.group(4)
+        if not (1 <= day <= 31):
+            return m.group(0)
+        p_low = prep.lower()
+        case = (
+            "g" if p_low in ("до", "с", "со", "от", "около")
+            else ("d" if p_low in ("к", "ко") else ("a" if p_low in ("по", "на") else "n"))
+        )
+        out = f"{prep + ' ' if prep else ''}{ordinal(day, case=case, gender='n', animate=False)} {month}"
+        if year_s and 1000 <= int(year_s) <= 2999:
+            out += f" {ordinal(int(year_s), case='g', gender='m')} года"
+        return out
+
+    return _TEXT_DATE_RE.sub(repl, _DATE_RANGE_RE.sub(repl_range, text))
 
 
-def _replace_wind(match: re.Match[str]) -> str:
-    n = int(match.group(1))
-    unit = _plural(n, "метр в секунду", "метра в секунду", "метров в секунду")
-    return f"{int_to_words(n)} {unit}"
+def _fraction_words(num: int, den: int) -> str:
+    n_word = cardinal(num, gender="f")
+    is_sg = num % 10 == 1 and num % 100 != 11
+    d_word = ordinal(den, case="n" if is_sg else "g", gender="f", plural=not is_sg)
+    return f"{n_word} {d_word}"
 
 
-def _replace_percent(match: re.Match[str]) -> str:
-    raw = match.group(1)
-    sign = "минус " if raw.startswith("-") else ("плюс " if raw.startswith("+") else "")
-    n = abs(int(raw))
-    unit = _plural(n, "процент", "процента", "процентов")
-    return f"{sign}{int_to_words(n)} {unit}"
+def _normalize_fractions(text: str) -> str:
+    out = _MIXED_FRAC_RE.sub(
+        lambda m: (
+            f"{cardinal(int(m.group(1)), gender='f')} "
+            f"{plural_form(int(m.group(1)), 'целая', 'целых', 'целых')} "
+            f"{_fraction_words(int(m.group(2)), int(m.group(3)))}"
+            if int(m.group(3)) >= 2 else m.group(0)
+        ),
+        text,
+    )
+    return _FRACTION_RE.sub(
+        lambda m: _fraction_words(int(m.group(1)), int(m.group(2))) if int(m.group(2)) >= 2 else m.group(0),
+        out,
+    )
 
 
-def _replace_time(match: re.Match[str]) -> str:
-    hour = int(match.group(1))
-    minute = int(match.group(2))
-    if hour > 23 or minute > 59:
-        return match.group(0)
-    h_word = int_to_words(hour)
-    h_unit = _plural(hour, "час", "часа", "часов")
-    m_word = int_to_words(minute, feminine=True)
-    m_unit = _plural(minute, "минута", "минуты", "минут")
-    return f"{h_word} {h_unit} {m_word} {m_unit}"
+def _normalize_ranges(text: str) -> str:
+    def repl(m: re.Match[str]) -> str:
+        prep, s1, s2, nxt = m.group(1) or "", m.group(2), m.group(3), m.group(4) or ""
+        n1, n2 = int(s1), int(s2)
+        signed = s1.startswith(("+", "-")) or s2.startswith(("+", "-"))
+        if nxt and nxt.lower() not in _NON_NOUN_AFTER and not signed:
+            gender, case, _ = noun_agreement(nxt, prep or None)
+        else:
+            gender, case = "m", preposition_case(prep) if prep and not signed else "n"
+        if not prep:
+            case = "n"
+        return f"{prep + ' ' if prep else ''}{cardinal(n1, case=case, gender=gender)}, {cardinal(n2, case=case, gender=gender)}"
+
+    return _RANGE_RE.sub(repl, text)
 
 
-def _replace_date(match: re.Match[str]) -> str:
-    day = int(match.group(1))
-    month = match.group(2)
-    if not (1 <= day <= 31):
-        return match.group(0)
-    return f"{_day_ordinal_neuter(day)} {month}"
+def _normalize_math(text: str) -> str:
+    out = _MATH_SPACED_MINUS_RE.sub(" минус ", text)
+    out = re.sub(r"\s*\+\s*", " плюс ", out)
+    out = re.sub(r"\s*=\s*", " равно ", out)
+    out = re.sub(r"\s*[×*]\s*", " умножить на ", out)
+    out = re.sub(r"(?<=\d)\s*/\s*(?=\d)", " разделить на ", out)
+    return re.sub(r"\s*÷\s*", " разделить на ", out)
 
 
-def _replace_decimal(match: re.Match[str]) -> str:
-    sign_ch, whole_s, frac_s = match.group(1), match.group(2), match.group(3)
-    sign = "минус " if sign_ch == "-" else ("плюс " if sign_ch == "+" else "")
-    whole = int(whole_s)
-    frac = int(frac_s)
-    whole_unit = _plural(whole, "целая", "целых", "целых")
-    if len(frac_s) == 1:
-        frac_unit = _plural(frac, "десятая", "десятых", "десятых")
-        return f"{sign}{int_to_words(whole, feminine=True)} {whole_unit} {int_to_words(frac, feminine=True)} {frac_unit}"
-    if len(frac_s) == 2:
-        frac_unit = _plural(frac, "сотая", "сотых", "сотых")
-        return f"{sign}{int_to_words(whole, feminine=True)} {whole_unit} {int_to_words(frac, feminine=True)} {frac_unit}"
-    return f"{sign}{int_to_words(whole)} точка {int_to_words(frac)}"
+def _normalize_decimals(text: str) -> str:
+    return _DECIMAL_RE.sub(lambda m: decimal_phrase(m.group(1), m.group(2), m.group(3)), text)
 
 
-def _replace_signed_int(match: re.Match[str]) -> str:
-    sign = "плюс" if match.group(1) == "+" else "минус"
-    return f"{sign} {int_to_words(int(match.group(2)))}"
+def _normalize_signed_ints(text: str) -> str:
+    def repl(m: re.Match[str]) -> str:
+        val = int(m.group(2))
+        if val == 0:
+            return "ноль"
+        sign = "плюс" if m.group(1) == "+" else "минус"
+        return f"{sign} {int_to_words(val)}"
+
+    return _SIGNED_INT_RE.sub(repl, text)
+
+
+def _normalize_contextual_cardinals(text: str) -> str:
+    def repl(m: re.Match[str]) -> str:
+        prep, num_s, nxt = m.group(1) or "", m.group(2), m.group(3)
+        val = int(num_s)
+        if nxt.lower() in _NON_NOUN_AFTER:
+            case = preposition_case(prep) if prep and prep.lower() in OBLIQUE_SYMBOL_PREPS else "n"
+            return f"{prep + ' ' if prep else ''}{cardinal(val, case=case, bare_thousand=True)}"
+        gender, case, animate = noun_agreement(nxt, prep or None)
+        return f"{prep + ' ' if prep else ''}{cardinal(val, case=case, gender=gender, animate=animate, bare_thousand=True)}"
+
+    return _CARDINAL_NOUN_RE.sub(repl, text)
+
+
+def _cleanup_symbols(text: str) -> str:
+    out = _NUMBER_SIGN_RE.sub(lambda m: f"номер {int_to_words(int(m.group(1)))}", text)
+    out = _SLASH_BETWEEN_WORDS_RE.sub(" или ", out)
+    out = re.sub(r"([.!?…:;])\s*[–—]\s*", r"\1 ", out)
+    out = re.sub(r"\s*[–—]\s*", ", ", out)
+    out = re.sub(r"(?<=[0-9А-Яа-яЁё])\s*…\s*(?=минус\s|плюс\s|[+-]?\d)", ", ", out)
+    out = out.replace("…", "...")
+    for ch, spoken in (
+        ("№", " номер "), ("+", " плюс "), ("=", " равно "), ("%", " процент "),
+        ("°", " градус "), ("$", " доллар "), ("€", " евро "), ("₽", " рубль "),
+        ("£", " фунт "), ("¥", " иена "), ("/", " "),
+    ):
+        if ch in out:
+            out = out.replace(ch, spoken)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    out = re.sub(r",\s*,+", ",", out)
+    out = re.sub(r"\s{2,}", " ", out)
+    return out.strip()
 
 
 def numbers_to_words(text: str) -> str:
-    """Replace numbers, signs, percentages, wind units, dates and time with Russian words."""
-    if not text or not any(ch.isdigit() for ch in text):
+    """Replace digits, units, dates, times, phones, Roman numerals and symbols with words."""
+    if not text:
         return text
-    out = _WIND_RE.sub(_replace_wind, text)
-    out = _PERCENT_RE.sub(_replace_percent, out)
-    out = _TIME_RE.sub(_replace_time, out)
-    out = _DATE_RE.sub(_replace_date, out)
-    out = _DECIMAL_RE.sub(_replace_decimal, out)
-    out = _SIGNED_INT_RE.sub(_replace_signed_int, out)
-    out = _INT_RE.sub(lambda m: int_to_words(int(m.group(0))), out)
-    return out
+    out = normalize_numeric_dates(text)
+    out = normalize_ips_and_versions(out)
+    out = normalize_phones(out)
+    out = normalize_times(out)
+    out = normalize_models_and_acronyms(out)
+    out = normalize_spaced_numbers(out)
+    out = normalize_years(out)
+    out = normalize_ordinal_suffixes(out)
+    out = normalize_roman(out)
+    out = _normalize_textual_dates(out)
+    out = normalize_temperatures(out)
+    out = normalize_currencies(out)
+    out = normalize_units(out)
+    out = _normalize_fractions(out)
+    out = _normalize_ranges(out)
+    out = _normalize_decimals(out)
+    out = _normalize_signed_ints(out)
+    out = _normalize_contextual_cardinals(out)
+    out = _normalize_math(out)
+    out = _INT_RE.sub(lambda m: cardinal(int(m.group(0)), bare_thousand=True), out)
+    return _cleanup_symbols(out)
+
+
+def normalize_for_speech(text: str) -> str:
+    """Full Silero TTS normalization: numbers/units/symbols first, then Latin."""
+    if not text or not text.strip():
+        return text.strip()
+    spoken = numbers_to_words(text)
+    spoken = latin_to_cyrillic(spoken)
+    spoken = _INT_RE.sub(lambda m: digit_words(m.group(0)), spoken)
+    return _cleanup_symbols(spoken)
+
+
+def safe_normalize_for_speech(text: str) -> str:
+    """Run speech normalization with fallback so TTS never crashes on bad input."""
+    try:
+        return normalize_for_speech(text)
+    except Exception as exc:
+        log.warning("speech normalization failed: %s", type(exc).__name__)
+        return text
