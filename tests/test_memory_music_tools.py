@@ -21,8 +21,8 @@ def test_memory_tools_add_duplicate_forget_and_guard_generic(tmp_path: Path) -> 
     remember, forget = make_memory_tools(store, on_forgotten=lambda: cleared.append(True))
 
     assert remember.handler({"fact": ""}) == "Что именно запомнить?"
-    assert remember.handler({"fact": "Кот Барсик"}) == "Запомнила."
-    assert remember.handler({"fact": "Кот Барсик"}) == "Это я уже знаю."
+    assert "Факт сохранён" in remember.handler({"fact": "Кот Барсик"})
+    assert "уже есть в памяти" in remember.handler({"fact": "Кот Барсик"})
     assert store.facts() == ["Кот Барсик"]
 
     assert "Уточни" in forget.handler({"query": "все"})
@@ -34,7 +34,7 @@ def test_memory_tools_add_duplicate_forget_and_guard_generic(tmp_path: Path) -> 
     assert cleared == []
 
     res = forget.handler({"query": "Барсик"})
-    assert "Забыла" in res and "Барсик" in res
+    assert "Удалено" in res and "Барсик" in res
     assert store.facts() == []
     assert cleared == [True]
 

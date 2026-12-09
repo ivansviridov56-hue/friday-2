@@ -132,7 +132,7 @@ def make_music_tools(
     control_spec = ToolSpec(
         name="control_music",
         description=(
-            "Control current music playback in Yandex Music or check what track is playing right now."
+            "Control playback in an already open Yandex Music session (pause, play, next, previous, now_playing). If Yandex Music is closed, use play_music instead."
         ),
         parameters={
             "type": "object",
@@ -151,7 +151,7 @@ def make_music_tools(
     play_spec = ToolSpec(
         name="play_music",
         description=(
-            "Search and start a track, artist, My Wave, or mood wave in Yandex Music."
+            "Search and start a track, artist, My Wave, or mood wave in Yandex Music. Opens Yandex Music automatically if the app is currently closed."
         ),
         parameters={
             "type": "object",

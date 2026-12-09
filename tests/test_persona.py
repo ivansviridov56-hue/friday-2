@@ -67,3 +67,9 @@ def test_prompt_includes_saved_cities_when_present():
 def test_prompt_omits_saved_cities_when_empty():
     prompt = build_system_prompt(saved_cities=())
     assert "Сохранённые города" not in prompt
+
+
+def test_prompt_requires_spoken_tool_confirmation():
+    prompt = build_system_prompt()
+    assert "подтверди результат" in prompt.lower()
+    assert "яндекс музык" in prompt.lower()

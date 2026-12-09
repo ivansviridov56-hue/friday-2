@@ -13,8 +13,8 @@ from friday.memory_store import AddStatus, normalize
 log = logging.getLogger(__name__)
 
 _ADD_ANSWERS = {
-    AddStatus.ADDED: "Запомнила.",
-    AddStatus.DUPLICATE: "Это я уже знаю.",
+    AddStatus.ADDED: "Факт сохранён в долговременную память. Кратко подтверди пользователю вслух, что запомнила.",
+    AddStatus.DUPLICATE: "Этот факт уже есть в памяти. Кратко скажи пользователю, что уже помнишь это.",
     AddStatus.EMPTY: "Что именно запомнить?",
     AddStatus.TOO_LONG: "Слишком длинно, скажи покороче.",
     AddStatus.FULL: "Память заполнена. Сначала попроси что-нибудь забыть.",
@@ -58,8 +58,8 @@ def make_memory_tools(
             except Exception:
                 log.warning("memory_tool on_forgotten failed")
         if len(removed) > 3:
-            return f"Забыла {len(removed)} фактов."
-        return "Забыла: " + "; ".join(removed)
+            return f"Удалено фактов из памяти: {len(removed)}. Кратко подтверди пользователю вслух."
+        return "Удалено из памяти: " + "; ".join(removed) + ". Кратко подтверди пользователю вслух, что забыла."
 
     remember_spec = ToolSpec(
         name="remember_fact",
