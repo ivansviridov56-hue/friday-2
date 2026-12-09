@@ -836,6 +836,18 @@ class IslandModel:
         self._expand_target = 0.0
         self._eye_expr_cache = None
 
+    def update_reveal_text(self, text: str) -> None:
+        if not self._reveal:
+            return
+        self._text = text
+        limit = len(text)
+        self._shown = min(self._shown, limit)
+        self._base = min(self._base, limit)
+        if self._active is not None:
+            start, end, seconds, t0 = self._active
+            self._active = (min(start, limit), min(end, limit), seconds, t0)
+        self._eye_expr_cache = None
+
     def start_reveal(self, text: str) -> None:
         self._spans = []
         self._text = text

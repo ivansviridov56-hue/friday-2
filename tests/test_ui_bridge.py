@@ -344,3 +344,15 @@ def test_reload_is_asked_only_once_even_if_the_page_stays_broken():
     while ManualTimer.scheduled:
         ManualTimer.scheduled.pop(0)()
     assert reloads == [1]
+
+
+def test_assistant_reply_chunk_emits_append_message_chunk():
+    from friday.ui_events import AssistantReplyChunk
+
+    scripts = []
+    bridge = UiBridge(scripts.append)
+    bridge.mark_ready()
+    bridge.on_event(AssistantReplyChunk("Первая фраза."))
+    assert scripts == ['window.fridayUi.appendMessageChunk("\\u041f\\u0435\\u0440\\u0432\\u0430\\u044f \\u0444\\u0440\\u0430\\u0437\\u0430.")'] or scripts == [
+        f"window.fridayUi.appendMessageChunk({json.dumps('Первая фраза.')})"
+    ]

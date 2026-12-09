@@ -438,6 +438,9 @@ class IslandBackend(QObject):
     def clear_text(self) -> None:
         self._model.clear_text()
 
+    def update_reveal_text(self, text: str) -> None:
+        self._model.update_reveal_text(text)
+
     def start_reveal(self, text: str) -> None:
         self._model.start_reveal(text)
 
@@ -895,6 +898,7 @@ class _Commands(QObject):
     text = Signal(str)
     clear = Signal()
     reveal = Signal(str)
+    reveal_more = Signal(str)
     chunk = Signal(int, int, float)
     done = Signal()
     quit_ = Signal()
@@ -1006,10 +1010,15 @@ def _read_stdin(commands: _Commands) -> None:
                 level = None
             if level is not None and math.isfinite(level):
                 commands.mic_level.emit(min(max(level, 0.0), 1.0))
-        elif name in ("text", "reveal") and arg:
+        elif name in ("text", "reveal", "reveal_more") and arg:
             text = _decode(arg)
             if text is not None:
-                (commands.text if name == "text" else commands.reveal).emit(text)
+                if name == "text":
+                    commands.text.emit(text)
+                elif name == "reveal":
+                    commands.reveal.emit(text)
+                else:
+                    commands.reveal_more.emit(text)
         elif name == "clear":
             commands.clear.emit()
         elif name == "chunk" and arg:
@@ -1119,6 +1128,7 @@ def main() -> None:
     commands.text.connect(backend.show_text)
     commands.clear.connect(backend.clear_text)
     commands.reveal.connect(backend.start_reveal)
+    commands.reveal_more.connect(backend.update_reveal_text)
     commands.chunk.connect(backend.reveal_chunk)
     commands.done.connect(backend.finish_reveal)
     commands.quit_.connect(app.quit)

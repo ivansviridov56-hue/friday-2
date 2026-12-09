@@ -165,7 +165,33 @@ window.fridayUi = {
     document.body.className = "state-" + state;
     status.textContent = LABELS[state] || state;
   },
+  appendMessageChunk(text) {
+    if (!text) return;
+    const last = chat.lastElementChild;
+    if (last && last.classList.contains("msg") && last.classList.contains("assistant") && last.classList.contains("streaming")) {
+      last.textContent = last.textContent ? last.textContent + " " + text : text;
+    } else {
+      const el = document.createElement("div");
+      el.className = "msg assistant streaming";
+      el.textContent = text;
+      chat.appendChild(el);
+    }
+    scrollChatToBottom();
+  },
   addMessage(role, text) {
+    const last = chat.lastElementChild;
+    if (
+      role === "assistant" &&
+      last &&
+      last.classList.contains("msg") &&
+      last.classList.contains("assistant") &&
+      last.classList.contains("streaming")
+    ) {
+      last.classList.remove("streaming");
+      last.textContent = text;
+      scrollChatToBottom();
+      return;
+    }
     const el = document.createElement("div");
     el.className = "msg " + role;
     el.textContent = text;

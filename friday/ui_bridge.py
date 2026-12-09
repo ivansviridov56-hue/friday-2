@@ -28,6 +28,7 @@ from friday.ui_events import (
     LevelChanged,
     LyricsFrameChanged,
     TrackChanged,
+    AssistantReplyChunk,
     MessageAdded,
     SpeechChunkStarted,
     StateChanged,
@@ -165,6 +166,8 @@ class UiBridge:
                 f"window.fridayUi.addMessage({json.dumps(event.role)}, "
                 f"{json.dumps(event.text)})"
             )
+        if isinstance(event, AssistantReplyChunk):
+            return f"window.fridayUi.appendMessageChunk({json.dumps(event.text)})"
         if isinstance(event, LevelChanged):
             level = min(1.0, max(0.0, event.level))
             return f"window.fridayUi.setLevel({level:.3f})"

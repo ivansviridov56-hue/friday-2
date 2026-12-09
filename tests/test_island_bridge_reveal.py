@@ -155,3 +155,58 @@ def test_a_new_answer_resets_the_position():
     bus.publish(MessageAdded("assistant", "Yes. Yes."))
     bus.publish(SpeechChunkStarted("Yes.", 1.0))
     assert island.chunks == [(13, 37, 2.0), (0, 4, 1.0)]
+
+
+def test_streaming_reply_chunks_start_and_extend_reveal_without_resetting():
+    from friday.ui_events import AssistantReplyChunk
+
+    class StreamingFakeIsland:
+        def __init__(self):
+            self.actions: list[tuple] = []
+
+        def set_state(self, state):
+            self.actions.append(("state", state))
+
+        def start_reveal(self, text):
+            self.actions.append(("start", text))
+
+        def update_reveal_text(self, text):
+            self.actions.append(("update", text))
+
+        def reveal_chunk(self, start, end, seconds):
+            self.actions.append(("chunk", start, end, seconds))
+
+        def finish_reveal(self):
+            self.actions.append(("finish",))
+
+        def show_text(self, text):
+            self.actions.append(("show", text))
+
+        def clear_text(self):
+            self.actions.append(("clear",))
+
+        def set_theme(self, name):
+            pass
+
+        def set_accent(self, accent):
+            pass
+
+    bus = UiEventBus()
+    island = StreamingFakeIsland()
+    bridge = IslandBridge(bus, island, timer_factory=lambda d, fn: type('T', (), {'daemon': False, 'start': lambda self: None, 'cancel': lambda self: None})())
+    bridge.start()
+
+    bus.publish(StateChanged(State.SPEAKING))
+    bus.publish(AssistantReplyChunk("Первая фраза."))
+    bus.publish(SpeechChunkStarted("Первая фраза.", 1.1))
+    bus.publish(AssistantReplyChunk("Вторая фраза."))
+    bus.publish(SpeechChunkStarted("Вторая фраза.", 1.2))
+    bus.publish(MessageAdded("assistant", "Первая фраза. Вторая фраза."))
+    bus.publish(StateChanged(State.IDLE))
+
+    assert ("start", "Первая фраза.") in island.actions
+    assert ("update", "Первая фраза. Вторая фраза.") in island.actions
+    chunks = [a for a in island.actions if a[0] == "chunk"]
+    assert chunks == [("chunk", 0, 13, 1.1), ("chunk", 14, 27, 1.2)]
+    assert island.actions[-1] == ("finish",)
+    assert sum(1 for a in island.actions if a[0] == "start") == 1

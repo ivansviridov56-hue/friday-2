@@ -207,3 +207,15 @@ def test_notification_defers_for_two_seconds_after_speaking_and_catches_clicks()
     m.set_notif_pointer(100.0, 20.0, 100.0, 17.0)
     assert m.press_notif(True) is None
     assert m.press_notif(False) == ("open", 11)
+
+
+def test_update_reveal_text_extends_text_without_resetting_progress() -> None:
+    model = IslandModel(lambda text: (len(text) * 8.0, 20.0), line_height=20.0)
+    model.start_reveal("Привет.")
+    model.reveal_chunk(0, 7, 1.0, now=1.0)
+    model.tick(0.5, now=1.5)
+    shown_before = model.visible_text
+    model.update_reveal_text("Привет. Как дела?")
+    assert model.visible_text == shown_before
+    model.finish_reveal()
+    assert model.visible_text == "Привет. Как дела?"

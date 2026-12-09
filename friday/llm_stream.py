@@ -1,0 +1,246 @@
+"""Streaming SSE support and sentence boundary splitting for Cloud LLM responses."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+
+import requests
+
+log = logging.getLogger(__name__)
+
+_SENTENCE_SPLIT_RE = re.compile(r"([.!?…][»\")\]]*)\s+(?=\S)")
+_ABBREV_END_RE = re.compile(
+    r"(?:^|[\s(])(?:г|гг|тыс|млн|млрд|трлн|руб|коп|шт|чел|экз|"
+    r"сек|мин|см|мм|км|кг|гр|ул|д|кв|стр|рис|табл|им|пр|ст|в|вв|т|п|"
+    r"[А-ЯЁ])\.$",
+    re.IGNORECASE,
+)
+_COMPLETE_END_RE = re.compile(r"[.!?…][»\")\]]*$")
+
+
+@dataclass(frozen=True)
+class StreamChunk:
+    delta: str
+    finish_reason: str | None = None
+
+
+class SentenceAccumulator:
+    """Collect streamed deltas and emit complete sentences cleanly."""
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self._parts: list[str] = []
+
+    @property
+    def emitted_count(self) -> int:
+        return len(self._parts)
+
+    def feed(self, delta: str) -> list[str]:
+        if not delta:
+            return []
+        self._buf += delta
+        emitted: list[str] = []
+        search_from = 0
+        while True:
+            match = _SENTENCE_SPLIT_RE.search(self._buf, search_from)
+            if match is None:
+                break
+            punct = match.group(1)
+            prefix = self._buf[: match.start() + len(punct)]
+            if punct.startswith(".") and _ABBREV_END_RE.search(prefix):
+                search_from = match.end()
+                continue
+            sentence = prefix.strip()
+            self._buf = self._buf[match.end() :]
+            search_from = 0
+            if sentence:
+                self._parts.append(sentence)
+                emitted.append(sentence)
+        return emitted
+
+    def flush(self, *, truncated: bool = False) -> str | None:
+        tail = self._buf.strip()
+        self._buf = ""
+        if not tail:
+            return None
+        if truncated and self._parts and not _COMPLETE_END_RE.search(tail):
+            return None
+        self._parts.append(tail)
+        return tail
+
+    def full_text(self) -> str:
+        parts = list(self._parts)
+        tail = self._buf.strip()
+        if tail:
+            parts.append(tail)
+        return " ".join(parts).strip()
+
+
+def _extract_choice_chunk(payload: dict) -> StreamChunk | None:
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return None
+    choice = choices[0]
+    if not isinstance(choice, dict):
+        return None
+    finish = choice.get("finish_reason")
+    delta = choice.get("delta")
+    if isinstance(delta, dict):
+        text = delta.get("content") or ""
+        if text or finish is not None:
+            return StreamChunk(text, finish)
+        return None
+    message = choice.get("message")
+    if isinstance(message, dict):
+        text = message.get("content") or ""
+        if text or finish is not None:
+            return StreamChunk(text, finish)
+    return None
+
+
+def iter_sse_chunks(response) -> Iterator[StreamChunk]:
+    """Yield StreamChunk items from an SSE stream or single JSON fallback."""
+    headers = getattr(response, "headers", None) or {}
+    content_type = ""
+    if hasattr(headers, "get"):
+        content_type = str(
+            headers.get("content-type", "") or headers.get("Content-Type", "")
+        )
+    if "application/json" in content_type.lower():
+        data = response.json()
+        chunk = _extract_choice_chunk(data) if isinstance(data, dict) else None
+        if chunk is not None:
+            yield chunk
+        return
+
+    iter_lines = getattr(response, "iter_lines", None)
+    if callable(iter_lines):
+        saw_sse = False
+        raw_lines: list[str] = []
+        for raw in iter_lines(decode_unicode=True):
+            line = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+            stripped = line.strip()
+            if not stripped or stripped.startswith(":"):
+                continue
+            if stripped.startswith("data:"):
+                saw_sse = True
+                data_str = stripped[5:].strip()
+                if data_str == "[DONE]":
+                    return
+                try:
+                    payload = json.loads(data_str)
+                except ValueError:
+                    continue
+                if isinstance(payload, dict):
+                    chunk = _extract_choice_chunk(payload)
+                    if chunk is not None:
+                        yield chunk
+            elif not saw_sse:
+                raw_lines.append(stripped)
+        if not saw_sse and raw_lines:
+            try:
+                data = json.loads("".join(raw_lines))
+            except ValueError:
+                return
+            chunk = _extract_choice_chunk(data) if isinstance(data, dict) else None
+            if chunk is not None:
+                yield chunk
+        return
+
+    data = response.json()
+    chunk = _extract_choice_chunk(data) if isinstance(data, dict) else None
+    if chunk is not None:
+        yield chunk
+
+
+def _post_stream(post: Callable, url: str, headers: dict[str, str], payload: dict, timeout: float):
+    try:
+        return post(url, headers=headers, json=payload, timeout=timeout, stream=True)
+    except TypeError:
+        return post(url, headers=headers, json=payload, timeout=timeout)
+
+
+def try_stream_endpoint(
+    endpoint_name: str,
+    model: str,
+    url: str,
+    api_key: str,
+    messages: list[dict],
+    timeout: float,
+    max_tokens: int,
+    *,
+    post: Callable,
+    clock: Callable[[], float],
+    on_sentence: Callable[[str], None] | None,
+    quota_fn: Callable[[object], str],
+    error_detail_fn: Callable[[object, str], str],
+    reply_cls: type,
+):
+    """Stream one endpoint, emitting complete sentences as they arrive. Returns Reply or reason."""
+    started = clock()
+    acc = SentenceAccumulator()
+    finish_reason: str | None = None
+    saw_text = False
+    response = None
+    try:
+        response = _post_stream(
+            post,
+            url,
+            {"Authorization": f"Bearer {api_key}"},
+            {
+                "model": model,
+                "messages": messages,
+                "max_tokens": max_tokens,
+                "stream": True,
+            },
+            timeout,
+        )
+        quota = quota_fn(response)
+        if quota:
+            log.info("provider %s quota: %s", endpoint_name, quota)
+        if response.status_code != 200:
+            detail = error_detail_fn(response, api_key)
+            return f"HTTP {response.status_code} ({detail})" if detail else f"HTTP {response.status_code}"
+        for chunk in iter_sse_chunks(response):
+            if chunk.finish_reason is not None:
+                finish_reason = chunk.finish_reason
+            if chunk.delta:
+                saw_text = True
+                for sentence in acc.feed(chunk.delta):
+                    if on_sentence is not None:
+                        on_sentence(sentence)
+    except requests.RequestException as exc:
+        if not saw_text:
+            return type(exc).__name__
+        log.warning("provider %s stream interrupted: %s", endpoint_name, type(exc).__name__)
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        if not saw_text:
+            return "bad response format"
+        log.warning("provider %s stream parse interrupted", endpoint_name)
+    finally:
+        close = getattr(response, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                pass
+
+    truncated = finish_reason == "length"
+    if truncated:
+        log.warning(
+            "provider %s truncated streamed answer at max_tokens=%d",
+            endpoint_name,
+            max_tokens,
+        )
+    tail = acc.flush(truncated=truncated)
+    if tail and on_sentence is not None:
+        on_sentence(tail)
+    full = acc.full_text()
+    if not full:
+        return "empty answer"
+    latency = int((clock() - started) * 1000)
+    return reply_cls(full, endpoint_name, latency, finish_reason=finish_reason)

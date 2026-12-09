@@ -74,6 +74,7 @@ from friday.push_to_talk import PushToTalk
 from friday.recorder import Recorder
 from friday.stt import SpeechToText
 from friday.tts import speak_text
+from friday.tts_stream import speak_stream
 from friday.speech_events import make_chunk_publisher
 from friday.tts_choice import choose_tts
 from friday.turn_runner import TurnRunner
@@ -157,6 +158,14 @@ def _start_assistant(
                 on_chunk=publish_chunk,
             )
 
+        def speak_sentences(chunks) -> None:
+            speak_stream(
+                chunks,
+                player.play,
+                engine=tts_choice.engine,
+                on_chunk=publish_chunk,
+            )
+
         vision_client = build_vision_client()
         token = os.environ.get("YM_TOKEN")
         memory = MemoryStore(MEMORY_FILE)
@@ -189,6 +198,7 @@ def _start_assistant(
             shared_stt,
             LLMClient(),
             speak,
+            speak_stream=speak_sentences,
             system_prompt=lambda: with_facts(
                 build_system_prompt(
                     capabilities=capabilities,

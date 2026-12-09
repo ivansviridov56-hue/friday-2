@@ -1,22 +1,35 @@
-"""One voice turn: audio -> text -> LLM -> spoken reply."""
+"""Orchestrate one turn: STT (or given text) -> commands -> LLM -> history -> TTS."""
 
 from __future__ import annotations
 
 import logging
+import queue
+import threading
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Callable, Protocol
+from typing import Protocol
 
 import numpy as np
 
 from friday.history import ConversationHistory
 from friday.llm import AllProvidersFailed, Reply
-from friday.ui_events import MessageAdded, State, StateChanged, UiEventBus
+from friday.ui_events import (
+    AssistantReplyChunk,
+    MessageAdded,
+    State,
+    StateChanged,
+    UiEventBus,
+)
 
 log = logging.getLogger(__name__)
 
 FAILURE_PHRASE = "Не получилось достучаться до нейросети. Попробуй ещё раз."
-RATE_LIMIT_PHRASE = "Лимиты бесплатных нейросетей сейчас исчерпаны. Попробуй через минуту или чуть позже."
-NETWORK_PHRASE = "Не получилось связаться с нейросетью: проверь интернет или попробуй ещё раз."
+RATE_LIMIT_PHRASE = (
+    "Лимиты бесплатных нейросетей сейчас исчерпаны. Попробуй через минуту или чуть позже."
+)
+NETWORK_PHRASE = (
+    "Не получилось связаться с нейросетью: проверь интернет или попробуй ещё раз."
+)
 CONFIG_PHRASE = "Не настроены ключи для нейросети. Проверь настройки."
 _FAILURE_BY_KIND = {
     "rate_limit": RATE_LIMIT_PHRASE,
@@ -59,10 +72,12 @@ class Assistant:
         failure_phrase: str | None = None,
         events: UiEventBus | None = None,
         commands: Callable[[str], CommandReply | None] | None = None,
+        speak_stream: Callable[[Iterable[str]], object] | None = None,
     ) -> None:
         self._stt = stt
         self._llm = llm
         self._speak = speak
+        self._speak_stream = speak_stream
         self._system_prompt = system_prompt
         self._history = history if history is not None else ConversationHistory()
         self._custom_failure_phrase = failure_phrase
@@ -104,6 +119,11 @@ class Assistant:
 
         messages = [{"role": "system", "content": self._current_system_prompt()}]
         messages += self._history.messages_with(heard)
+
+        ask_stream = getattr(self._llm, "ask_stream", None)
+        if self._speak_stream is not None and callable(ask_stream):
+            return self._run_streamed_llm(heard, messages, ask_stream)
+
         try:
             reply = self._llm.ask(messages)
         except AllProvidersFailed as exc:
@@ -118,6 +138,51 @@ class Assistant:
         self._events.publish(MessageAdded("assistant", reply.text))
         self._say(reply.text)
         return Turn(heard, reply)
+
+    def _run_streamed_llm(
+        self,
+        heard: str,
+        messages: list[dict],
+        ask_stream: Callable[..., Reply],
+    ) -> Turn:
+        sentence_queue: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+        speaker_thread: threading.Thread | None = None
+
+        def run_speech() -> None:
+            assert self._speak_stream is not None
+            try:
+                self._speak_stream(iter(sentence_queue.get, None))
+            except Exception:
+                log.exception("speech failed")
+
+        def on_sentence(sentence: str) -> None:
+            nonlocal speaker_thread
+            if not sentence:
+                return
+            self._events.publish(AssistantReplyChunk(sentence))
+            if speaker_thread is None:
+                self._set_state(State.SPEAKING)
+                speaker_thread = threading.Thread(
+                    target=run_speech, name="assistant-speech", daemon=True
+                )
+                speaker_thread.start()
+            sentence_queue.put(sentence)
+
+        try:
+            reply = ask_stream(messages, on_sentence=on_sentence)
+            self._history.add_exchange(heard, reply.text)
+            self._events.publish(MessageAdded("assistant", reply.text))
+            return Turn(heard, reply)
+        except AllProvidersFailed as exc:
+            log.warning("all providers failed: %s", exc)
+            phrase = self._failure_message(exc)
+            self._events.publish(MessageAdded("assistant", phrase))
+            self._say(phrase)
+            return Turn(heard, None)
+        finally:
+            if speaker_thread is not None:
+                sentence_queue.put(None)
+                speaker_thread.join()
 
     def _current_system_prompt(self) -> str:
         """The prompt may be a function, so it can reflect what changed since the last turn."""

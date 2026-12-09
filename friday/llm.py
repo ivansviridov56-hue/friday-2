@@ -6,9 +6,12 @@ import logging
 import os
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import requests
+
+from friday.llm_stream import try_stream_endpoint
 
 log = logging.getLogger(__name__)
 
@@ -28,16 +31,10 @@ _RATE_LIMIT_HEADERS = (
     "retry-after",
 )
 _SENTENCE_END_RE = re.compile(r"(?<!\d)[.!?…](?=[»\")\]]*(?:\s|$))")
-_NETWORK_ERRORS = frozenset(
-    {
-        "ConnectionError",
-        "ConnectTimeout",
-        "ReadTimeout",
-        "Timeout",
-        "ChunkedEncodingError",
-        "RequestException",
-    }
-)
+_NETWORK_ERRORS = frozenset({
+    "ConnectionError", "ConnectTimeout", "ReadTimeout",
+    "Timeout", "ChunkedEncodingError", "RequestException",
+})
 _CONFIG_ERRORS = frozenset({"key not set", "account id not set"})
 
 
@@ -50,30 +47,10 @@ class Endpoint:
 
 
 DEFAULT_CHAIN = [
-    Endpoint(
-        "cf-mistral",
-        CF_URL,
-        "@cf/mistralai/mistral-small-3.1-24b-instruct",
-        "CLOUDFLARE_API_TOKEN",
-    ),
-    Endpoint(
-        "cf-llama70b",
-        CF_URL,
-        "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-        "CLOUDFLARE_API_TOKEN",
-    ),
-    Endpoint(
-        "or-gemma",
-        OPENROUTER_URL,
-        "google/gemma-4-26b-a4b-it:free",
-        "OPENROUTER_API_KEY",
-    ),
-    Endpoint(
-        "or-free",
-        OPENROUTER_URL,
-        "openrouter/free",
-        "OPENROUTER_API_KEY",
-    ),
+    Endpoint("cf-mistral", CF_URL, "@cf/mistralai/mistral-small-3.1-24b-instruct", "CLOUDFLARE_API_TOKEN"),
+    Endpoint("cf-llama70b", CF_URL, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "CLOUDFLARE_API_TOKEN"),
+    Endpoint("or-gemma", OPENROUTER_URL, "google/gemma-4-26b-a4b-it:free", "OPENROUTER_API_KEY"),
+    Endpoint("or-free", OPENROUTER_URL, "openrouter/free", "OPENROUTER_API_KEY"),
 ]
 
 
@@ -172,6 +149,29 @@ class LLMClient:
         self._clock = clock
         self._blocked_until: dict[str, float] = {}
 
+    def _run_chain(
+        self,
+        runner: Callable[[Endpoint], Reply | str],
+    ) -> Reply:
+        reasons: dict[str, str] = {}
+        ready = []
+        for endpoint in self._chain:
+            problem = self._config_problem(endpoint)
+            if problem:
+                reasons[endpoint.name] = problem
+            else:
+                ready.append(endpoint)
+        now = self._clock()
+        active = [e for e in ready if self._blocked_until.get(e.name, 0.0) <= now]
+        for endpoint in active or ready:
+            outcome = runner(endpoint)
+            if isinstance(outcome, Reply):
+                return outcome
+            reasons[endpoint.name] = outcome
+            self._blocked_until[endpoint.name] = self._clock() + COOLDOWN_S
+            log.warning("provider %s failed: %s", endpoint.name, outcome)
+        raise AllProvidersFailed(reasons)
+
     def ask(
         self,
         messages: list[dict],
@@ -181,25 +181,39 @@ class LLMClient:
     ) -> Reply:
         timeout = TIMEOUT_S if timeout is None else timeout
         max_tokens = MAX_TOKENS if max_tokens is None else max_tokens
-        reasons: dict[str, str] = {}
-        ready = []
-        for endpoint in self._chain:
-            problem = self._config_problem(endpoint)
-            if problem:
-                reasons[endpoint.name] = problem
-            else:
-                ready.append(endpoint)
+        return self._run_chain(lambda ep: self._try(ep, messages, timeout, max_tokens))
 
-        now = self._clock()
-        active = [e for e in ready if self._blocked_until.get(e.name, 0.0) <= now]
-        for endpoint in active or ready:
-            outcome = self._try(endpoint, messages, timeout, max_tokens)
-            if isinstance(outcome, Reply):
-                return outcome
-            reasons[endpoint.name] = outcome
-            self._blocked_until[endpoint.name] = self._clock() + COOLDOWN_S
-            log.warning("provider %s failed: %s", endpoint.name, outcome)
-        raise AllProvidersFailed(reasons)
+    def ask_stream(
+        self,
+        messages: list[dict],
+        *,
+        on_sentence: Callable[[str], None] | None = None,
+        timeout: float | None = None,
+        max_tokens: int | None = None,
+    ) -> Reply:
+        timeout = TIMEOUT_S if timeout is None else timeout
+        max_tokens = MAX_TOKENS if max_tokens is None else max_tokens
+
+        def attempt(endpoint: Endpoint) -> Reply | str:
+            url = self._resolve_url(endpoint)
+            key = self._env[endpoint.key_env].strip()
+            return try_stream_endpoint(
+                endpoint.name,
+                endpoint.model,
+                url,
+                key,
+                messages,
+                timeout,
+                max_tokens,
+                post=self._post,
+                clock=self._clock,
+                on_sentence=on_sentence,
+                quota_fn=_quota_summary,
+                error_detail_fn=_safe_error_detail,
+                reply_cls=Reply,
+            )
+
+        return self._run_chain(attempt)
 
     def _config_problem(self, endpoint: Endpoint) -> str:
         if not self._env.get(endpoint.key_env, "").strip():
@@ -211,16 +225,11 @@ class LLMClient:
             return "account id not set"
         return ""
 
-    def _try(
-        self,
-        endpoint: Endpoint,
-        messages: list[dict],
-        timeout: float,
-        max_tokens: int,
-    ) -> Reply | str:
-        url = endpoint.url.replace(
-            "{account_id}", self._env.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
-        )
+    def _resolve_url(self, endpoint: Endpoint) -> str:
+        return endpoint.url.replace("{account_id}", self._env.get("CLOUDFLARE_ACCOUNT_ID", "").strip())
+
+    def _try(self, endpoint: Endpoint, messages: list[dict], timeout: float, max_tokens: int) -> Reply | str:
+        url = self._resolve_url(endpoint)
         key = self._env[endpoint.key_env].strip()
         started = self._clock()
         try:

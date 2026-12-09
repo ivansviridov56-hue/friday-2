@@ -32,6 +32,7 @@ from friday.ui_events import (
     LevelChanged,
     LyricsFrameChanged,
     LyricsModeChanged,
+    AssistantReplyChunk,
     MessageAdded,
     SpeechChunkStarted,
     State,
@@ -105,6 +106,7 @@ class IslandBridge:
             None  # the answer being revealed in step with her voice
         )
         self._reveal_pos = 0  # where the next spoken piece may start
+        self._streaming_reveal = False
         self._lock = threading.Lock()
 
     def start(self) -> None:
@@ -170,16 +172,10 @@ class IslandBridge:
         elif isinstance(event, LyricsFrameChanged):
             self._island.set_lyrics(event.index, event.current, event.next)
         elif isinstance(event, TrackChanged):
-            self._island.set_track(
-                TrackInfo(
-                    event.title,
-                    event.artist,
-                    event.playing,
-                    event.position,
-                    event.duration,
-                    event.live,
-                )
-            )
+            self._island.set_track(TrackInfo(
+                event.title, event.artist, event.playing,
+                event.position, event.duration, event.live,
+            ))
         elif isinstance(event, LevelChanged):
             self._island.set_mic_level(event.level)
         elif isinstance(event, InputIndicatorTriggered):
@@ -190,31 +186,79 @@ class IslandBridge:
             self._island.set_audio_silent(event.silent)
         elif isinstance(event, WinNotificationArrived):
             self._island.show_notification(
-                event.notif_id,
-                event.app_name,
-                event.title,
-                event.body,
-                event.icon_path,
+                event.notif_id, event.app_name, event.title, event.body, event.icon_path,
             )
+        elif isinstance(event, AssistantReplyChunk):
+            self._on_reply_chunk(event.text)
         elif isinstance(event, MessageAdded) and event.role == "assistant":
-            text = _squash(event.text)
-            if not text:
-                return
-            reveal = event.spoken and len(text) <= MAX_REVEAL_CHARS
-            with self._lock:
-                self._cancel_timer()
-                self._text_shown = True
-                self._reveal_text = text if reveal else None
-                self._reveal_pos = 0
-            if reveal:
-                self._island.start_reveal(text)
-            else:
-                self._island.show_text(clip_text(event.text))
+            self._on_assistant_message(event.text, event.spoken)
         elif isinstance(event, SpeechChunkStarted):
             with self._lock:
                 span = self._locate(event.text)
             if span is not None:
                 self._island.reveal_chunk(span[0], span[1], event.seconds)
+
+    def _send_reveal_update(self, text: str) -> None:
+        update = getattr(self._island, "update_reveal_text", None)
+        if callable(update):
+            update(text)
+
+    def _on_reply_chunk(self, raw_text: str) -> None:
+        chunk = _squash(raw_text)
+        if not chunk:
+            return
+        kind, payload = "noop", ""
+        with self._lock:
+            self._cancel_timer()
+            self._text_shown = True
+            if not self._streaming_reveal:
+                self._streaming_reveal, self._reveal_pos = True, 0
+                if len(chunk) <= MAX_REVEAL_CHARS:
+                    self._reveal_text, kind, payload = chunk, "start", chunk
+                else:
+                    self._reveal_text, kind, payload = None, "show", clip_text(chunk)
+            elif self._reveal_text is not None:
+                combined = f"{self._reveal_text} {chunk}".strip()
+                if len(combined) <= MAX_REVEAL_CHARS:
+                    self._reveal_text, kind, payload = combined, "update", combined
+                else:
+                    self._reveal_text, kind, payload = None, "show", clip_text(combined)
+        if kind == "start":
+            self._island.start_reveal(payload)
+        elif kind == "update":
+            self._send_reveal_update(payload)
+        elif kind == "show":
+            self._island.show_text(payload)
+
+    def _on_assistant_message(self, raw_text: str, spoken: bool) -> None:
+        text = _squash(raw_text)
+        if not text:
+            return
+        reveal = spoken and len(text) <= MAX_REVEAL_CHARS
+        mode = "full"
+        with self._lock:
+            self._cancel_timer()
+            self._text_shown = True
+            was_streaming = self._streaming_reveal
+            self._streaming_reveal = False
+            if was_streaming and spoken:
+                if len(text) <= MAX_REVEAL_CHARS:
+                    self._reveal_text = text
+                    self._reveal_pos = min(self._reveal_pos, len(text))
+                    mode = "sync"
+                else:
+                    self._reveal_text, mode = None, "clip"
+            else:
+                self._reveal_text = text if reveal else None
+                self._reveal_pos = 0
+        if mode == "sync":
+            self._send_reveal_update(text)
+        elif mode == "clip":
+            self._island.show_text(clip_text(raw_text))
+        elif reveal:
+            self._island.start_reveal(text)
+        else:
+            self._island.show_text(clip_text(raw_text))
 
     def _locate(self, chunk: str) -> tuple[int, int] | None:
         """Where a spoken piece sits in the answer; None if it is not part of it.

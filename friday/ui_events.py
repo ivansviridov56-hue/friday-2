@@ -38,6 +38,13 @@ class MessageAdded:
 
 
 @dataclass(frozen=True)
+class AssistantReplyChunk:
+    """One sentence/segment streamed from the LLM while generating. Not remembered."""
+
+    text: str
+
+
+@dataclass(frozen=True)
 class SpeechChunkStarted:
     """One piece of her answer starts to sound: its text (as cleaned for speech) and its
     length in seconds. Not remembered by the bus."""
@@ -300,6 +307,7 @@ UiEvent = (
     StateChanged
     | TrackChanged
     | MessageAdded
+    | AssistantReplyChunk
     | SpeechChunkStarted
     | LevelChanged
     | CoverChanged

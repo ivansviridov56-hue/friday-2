@@ -193,6 +193,13 @@ class IslandProcess:
         """Hide the answer text. Ignored when not running."""
         self._send("clear\n")
 
+    def update_reveal_text(self, text: str) -> None:
+        """Extend the text being revealed while streaming. Ignored when not running."""
+        if not isinstance(text, str) or not text.strip():
+            return
+        payload = base64.b64encode(text.encode("utf-8")).decode("ascii")
+        self._send(f"reveal_more {payload}\n")
+
     def start_reveal(self, text: str) -> None:
         """Show the answer text to be revealed in step with her voice (base64, never logged)."""
         if not isinstance(text, str) or not text.strip():
