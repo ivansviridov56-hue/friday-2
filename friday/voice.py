@@ -98,6 +98,8 @@ from friday.command_chain import build_command_chain, describe_capabilities
 from friday.play_handler import make_play_handler
 from friday.ym_ui import build_launcher
 from friday.artist_handler import make_artist_handler
+from friday.windows_actions import Win32WindowsActions
+from friday.windows_handler import make_windows_handler
 from friday.artist_search import ArtistSearch
 from friday.ym_artist_ui import build_artist_launcher
 
@@ -219,6 +221,9 @@ def _start_assistant(
             "wave": make_wave_handler(wave_launcher),
             "play": make_play_handler(track_search, track_launcher),
             "artist": make_artist_handler(artist_search, artist_launcher),
+            "windows": make_windows_handler(
+                Win32WindowsActions(Win32VolumeController())
+            ),
             "music": make_music_handler(music_controller),
         }
         capabilities = describe_capabilities(handlers.keys())
