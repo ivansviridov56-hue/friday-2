@@ -45,3 +45,25 @@ def test_clear_forgets_everything() -> None:
 def test_invalid_limit_rejected() -> None:
     with pytest.raises(ValueError):
         ConversationHistory(max_exchanges=0)
+
+
+def test_default_history_keeps_eight_exchanges() -> None:
+    history = ConversationHistory()
+    for i in range(1, 10):
+        history.add_exchange(f"q{i}", f"a{i}")
+    assert len(history) == 8
+    contents = [m["content"] for m in history.messages_with("now")]
+    assert contents[0] == "q2"
+
+
+def test_char_budget_drops_oldest_but_keeps_latest_exchange() -> None:
+    history = ConversationHistory(max_exchanges=8, max_chars=25)
+    history.add_exchange("первый", "ответ длинный один")
+    history.add_exchange("второй", "ответ два")
+    contents = [m["content"] for m in history.messages_with("now")]
+    assert contents == ["второй", "ответ два", "now"]
+
+
+def test_invalid_char_budget_rejected() -> None:
+    with pytest.raises(ValueError):
+        ConversationHistory(max_chars=0)

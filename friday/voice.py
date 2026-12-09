@@ -90,7 +90,7 @@ from friday.ui_events import (
 )
 from friday.window import run_window
 from friday.music_search import TrackSearch
-from friday.command_chain import build_command_chain
+from friday.command_chain import build_command_chain, describe_capabilities
 from friday.play_handler import make_play_handler
 from friday.ym_ui import build_launcher
 from friday.artist_handler import make_artist_handler
@@ -161,44 +161,44 @@ def _start_assistant(
         token = os.environ.get("YM_TOKEN")
         memory = MemoryStore(MEMORY_FILE)
         history = ConversationHistory()
+        saved_cities = settings.weather_cities if settings is not None else (lambda: ())
+        aliases = settings.weather_aliases if settings is not None else (lambda: {})
+        handlers = {
+            "memory": make_memory_handler(memory, on_forgotten=history.clear),
+            "screen": make_screen_handler(
+                capture_screen,
+                lambda shot, question: describe(vision_client, shot, question),
+                announce=speak,
+            ),
+            "weather": make_weather_handler(
+                WeatherClient(geo_cache_path=DEFAULT_GEO_CACHE_PATH),
+                saved_cities=saved_cities,
+                aliases=aliases,
+            ),
+            "wave_mood": make_wave_mood_handler(build_wave_mood_launcher()),
+            "wave_card": make_wave_card_handler(build_wave_card_launcher()),
+            "wave": make_wave_handler(build_wave_launcher()),
+            "play": make_play_handler(TrackSearch(token), build_launcher()),
+            "artist": make_artist_handler(
+                ArtistSearch(token), build_artist_launcher()
+            ),
+            "music": make_music_handler(MusicController(list_sessions)),
+        }
+        capabilities = describe_capabilities(handlers.keys())
         assistant = Assistant(
             shared_stt,
             LLMClient(),
             speak,
-            system_prompt=lambda: with_facts(build_system_prompt(), memory.facts()),
+            system_prompt=lambda: with_facts(
+                build_system_prompt(
+                    capabilities=capabilities,
+                    saved_cities=saved_cities(),
+                ),
+                memory.facts(),
+            ),
             events=bus,
             history=history,
-            commands=build_command_chain(
-                {
-                    "memory": make_memory_handler(memory, on_forgotten=history.clear),
-                    "screen": make_screen_handler(
-                        capture_screen,
-                        lambda shot, question: describe(vision_client, shot, question),
-                        announce=speak,
-                    ),
-                    "weather": make_weather_handler(
-                        WeatherClient(geo_cache_path=DEFAULT_GEO_CACHE_PATH),
-                        saved_cities=(
-                            settings.weather_cities
-                            if settings is not None
-                            else (lambda: ())
-                        ),
-                        aliases=(
-                            settings.weather_aliases
-                            if settings is not None
-                            else (lambda: {})
-                        ),
-                    ),
-                    "wave_mood": make_wave_mood_handler(build_wave_mood_launcher()),
-                    "wave_card": make_wave_card_handler(build_wave_card_launcher()),
-                    "wave": make_wave_handler(build_wave_launcher()),
-                    "play": make_play_handler(TrackSearch(token), build_launcher()),
-                    "artist": make_artist_handler(
-                        ArtistSearch(token), build_artist_launcher()
-                    ),
-                    "music": make_music_handler(MusicController(list_sessions)),
-                }
-            ),
+            commands=build_command_chain(handlers),
         )
 
         def run_turn(item) -> None:

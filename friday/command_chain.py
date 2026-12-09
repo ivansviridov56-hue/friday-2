@@ -6,7 +6,7 @@ is built by name: a missing or unknown handler is an error at startup.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
 from friday.play_handler import Handler, chain_handlers
 
@@ -22,6 +22,32 @@ COMMAND_ORDER = (
     "artist",
     "music",
 )
+
+# Concise Russian capability summary per handler for the LLM system prompt.
+CAPABILITIES: dict[str, str] = {
+    "memory": "запоминать, вспоминать и забывать факты о пользователе",
+    "screen": "смотреть на экран компьютера и описывать, что на нём происходит",
+    "weather": "узнавать текущую погоду, прогноз на несколько дней и давать сводку дня",
+    "wave_mood": "включать Мою волну в Яндекс Музыке под настроение",
+    "wave_card": "включать подборки волн в Яндекс Музыке",
+    "wave": "включать Мою волну в Яндекс Музыке",
+    "play": "находить и включать конкретные треки в Яндекс Музыке",
+    "artist": "находить и включать треки нужного исполнителя в Яндекс Музыке",
+    "music": "управлять воспроизведением музыки (пауза, продолжение, следующий и предыдущий трек, что сейчас играет)",
+}
+
+
+def describe_capabilities(names: Iterable[str] = COMMAND_ORDER) -> tuple[str, ...]:
+    """Return unique capability phrases in order for the given handler names."""
+    seen: set[str] = set()
+    items: list[str] = []
+    for name in names:
+        text = CAPABILITIES.get(name)
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        items.append(text)
+    return tuple(items)
 
 
 def build_command_chain(handlers: Mapping[str, Handler]) -> Handler:

@@ -105,3 +105,12 @@ def test_wave_mood_is_asked_before_plain_wave() -> None:
 def test_wave_card_is_between_mood_and_plain_wave() -> None:
     order = COMMAND_ORDER.index
     assert order("wave_mood") < order("wave_card") < order("wave")
+
+
+def test_every_command_in_order_has_capability_description() -> None:
+    from friday.command_chain import CAPABILITIES, describe_capabilities
+
+    assert set(CAPABILITIES) == set(COMMAND_ORDER)
+    described = describe_capabilities()
+    assert len(described) == len(set(described))
+    assert any("погод" in item for item in described)

@@ -5,8 +5,18 @@ from __future__ import annotations
 import argparse
 import logging
 
-from friday.llm import AllProvidersFailed, LLMClient, trim_history
+from friday.history import ConversationHistory
+from friday.llm import AllProvidersFailed, LLMClient
 from friday.persona import build_system_prompt
+
+
+def build_chat_messages(
+    history: ConversationHistory,
+    user_text: str,
+) -> list[dict[str, str]]:
+    """Build fresh system prompt (with current time, text-only abilities) + history."""
+    prompt = build_system_prompt(capabilities=())
+    return [{"role": "system", "content": prompt}, *history.messages_with(user_text)]
 
 
 def main(argv=None) -> None:
@@ -28,7 +38,7 @@ def main(argv=None) -> None:
         speak = lambda text: speak_text(text, player.play)
 
     client = LLMClient()
-    history = [{"role": "system", "content": build_system_prompt()}]
+    history = ConversationHistory()
     print("Пятница на связи. Пустая строка: выход.")
     while True:
         try:
@@ -37,15 +47,13 @@ def main(argv=None) -> None:
             break
         if not line:
             break
-        history.append({"role": "user", "content": line})
+        messages = build_chat_messages(history, line)
         try:
-            reply = client.ask(history)
+            reply = client.ask(messages)
         except AllProvidersFailed as exc:
             print(f"[все провайдеры недоступны: {exc}]")
-            history.pop()
             continue
-        history.append({"role": "assistant", "content": reply.text})
-        history = trim_history(history)
+        history.add_exchange(line, reply.text)
         print(f"Пятница [{reply.provider}, {reply.latency_ms} мс]: {reply.text}")
         if speak:
             speak(reply.text)
