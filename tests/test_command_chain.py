@@ -27,6 +27,7 @@ def test_command_order_has_every_handler() -> None:
         "wave",
         "play",
         "artist",
+        "windows",
         "music",
     )
 
@@ -105,6 +106,14 @@ def test_wave_mood_is_asked_before_plain_wave() -> None:
 def test_wave_card_is_between_mood_and_plain_wave() -> None:
     order = COMMAND_ORDER.index
     assert order("wave_mood") < order("wave_card") < order("wave")
+
+
+def test_windows_is_before_music() -> None:
+    assert COMMAND_ORDER.index("windows") < COMMAND_ORDER.index("music")
+
+
+def test_windows_is_after_artist() -> None:
+    assert COMMAND_ORDER.index("artist") < COMMAND_ORDER.index("windows")
 
 
 def test_every_command_in_order_has_capability_description() -> None:
