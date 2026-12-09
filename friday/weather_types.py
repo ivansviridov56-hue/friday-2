@@ -191,7 +191,10 @@ def parse_day_forecast(daily: dict[str, Any], index: int) -> DayForecast | None:
 
 import json
 import os
+import threading
 from pathlib import Path
+
+_GEO_SAVE_LOCK = threading.Lock()
 
 MAX_GEO_CACHE_ENTRIES = 500
 
@@ -225,9 +228,11 @@ def save_geo_cache(path: Path | None, snapshot: dict[str, GeoPlace]) -> None:
             k: {"name": v.name, "latitude": v.latitude, "longitude": v.longitude, "country": v.country}
             for k, v in items
         }
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
-    except OSError:
-        log.warning("could not persist weather geo cache")
+        body = json.dumps(payload, ensure_ascii=False, indent=2)
+        with _GEO_SAVE_LOCK:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name(f"{path.stem}.{threading.get_ident()}.tmp")
+            tmp.write_text(body, encoding="utf-8")
+            os.replace(tmp, path)
+    except OSError as exc:
+        log.warning("could not persist weather geo cache: %s", exc)

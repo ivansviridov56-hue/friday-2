@@ -212,3 +212,21 @@ def test_city_not_found_does_not_retry() -> None:
         assert calls[0] == 1
     else:
         raise AssertionError("expected CityNotFoundError")
+
+
+def test_fetch_many_persists_geo_cache_concurrently_without_warnings(tmp_path: Path, caplog) -> None:
+    def multi_get(url: str, params: dict[str, Any], _timeout: float) -> dict[str, Any]:
+        if "geocoding-api" in url:
+            name = params["name"]
+            coords = {"Минск": (53.9, 27.56), "Брест": (52.1, 23.7), "Гродно": (53.68, 23.83)}
+            lat, lon = coords[name]
+            return _geo_reply(name, lat, lon)
+        return _forecast_reply()
+
+    geo_file = tmp_path / "weather_geo_cache.json"
+    client = WeatherClient(get_json=multi_get, geo_cache_path=geo_file, sleep=lambda _s: None)
+    with caplog.at_level(logging.WARNING):
+        outcomes = client.fetch_many(["Минск", "Брест", "Гродно"])
+    assert all(o.report is not None for o in outcomes)
+    assert "could not persist weather geo cache" not in caplog.text
+    assert geo_file.exists()
