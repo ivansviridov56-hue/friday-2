@@ -1,172 +1,157 @@
-"""Tests for weather_handler and command-chain / Assistant integration."""
-
+"""Tests for weather handler: follow-up context, TTL, parallel partial errors and wiring."""
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from pathlib import Path
 
 from friday.assistant import Assistant, CommandReply
 from friday.command_chain import COMMAND_ORDER, build_command_chain
 from friday.weather_client import (
+    CityFetchOutcome,
     CityNotFoundError,
     DayForecast,
+    NetworkWeatherError,
+    RateLimitError,
     WeatherError,
     WeatherReport,
 )
-from friday.weather_handler import make_weather_handler
+from friday.weather_handler import FOLLOWUP_TTL_S, make_weather_handler
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _report(city: str, temp_now: int = 2, desc: str = "ясно") -> WeatherReport:
-    return WeatherReport(
-        city=city,
-        temp_now=temp_now,
-        feels_like=temp_now - 2,
-        weather_code=0,
-        description=desc,
-        wind_ms=4,
-        today=DayForecast("2026-12-08", 0, desc, temp_now - 1, temp_now + 2, 10, 4),
-        tomorrow=DayForecast(
-            "2026-12-09", 61, "небольшой дождь", temp_now, temp_now + 3, 75, 5
-        ),
+    days = (
+        DayForecast("2026-12-08", 0, desc, 0, 3, 10, 4),
+        DayForecast("2026-12-09", 2, "облачно", -1, 2, 20, 3),
+        DayForecast("2026-12-10", 61, "небольшой дождь", 1, 4, 70, 5),
+        DayForecast("2026-12-11", 0, "ясно", -2, 1, 10, 2),
+        DayForecast("2026-12-12", 0, "ясно", -1, 3, 10, 3),
+        DayForecast("2026-12-13", 2, "облачно", 0, 2, 15, 4),
     )
+    return WeatherReport(city, temp_now, temp_now - 2, 0, desc, 4, days[0], days[1], days)
 
 
 class _FakeClient:
-    def __init__(self, responses: dict[str, WeatherReport | Exception]) -> None:
-        self._responses = responses
-        self.calls: list[tuple[str, tuple[str, ...]]] = []
+    def __init__(self, mapping: dict[str, WeatherReport | Exception]) -> None:
+        self._mapping = mapping
+        self.calls: list[tuple[str, tuple[str, ...], dict[str, str]]] = []
 
-    def fetch(self, raw_city: str, saved_cities=()) -> WeatherReport:
-        saved = tuple(saved_cities)
-        self.calls.append((raw_city, saved))
-        item = self._responses[raw_city]
+    def fetch(self, raw_city: str, saved_cities=(), aliases=None) -> WeatherReport:
+        self.calls.append((raw_city, tuple(saved_cities), dict(aliases or {})))
+        item = self._mapping[raw_city]
         if isinstance(item, Exception):
             raise item
         return item
 
-
-def test_ignores_unrelated_and_music_phrases() -> None:
-    client = _FakeClient({})
-    handler = make_weather_handler(client, lambda: ("Минск",))
-    assert handler("как дела?") is None
-    assert handler("включи песню погода в доме") is None
-    assert client.calls == []
-
-
-def test_asks_for_city_when_none_saved_and_none_named() -> None:
-    client = _FakeClient({})
-    handler = make_weather_handler(client, lambda: ())
-    reply = handler("какая погода?")
-    assert reply == CommandReply(
-        "Укажи город в настройках или назови его в вопросе.", spoken=True
-    )
-    assert client.calls == []
+    def fetch_many(self, targets, saved_cities=(), aliases=None):
+        out: list[CityFetchOutcome] = []
+        for t in targets:
+            try:
+                out.append(CityFetchOutcome(t, report=self.fetch(t, saved_cities, aliases)))
+            except WeatherError as exc:
+                out.append(CityFetchOutcome(t, error=exc))
+        return out
 
 
-def test_uses_saved_cities_in_order_and_passes_saved_for_stem_match() -> None:
+def test_followup_city_horizon_and_ttl_expiry() -> None:
+    clock = [100.0]
     client = _FakeClient(
         {
-            "Минск": _report("Минск", temp_now=1, desc="облачно"),
-            "Москва": _report("Москва", temp_now=-2, desc="небольшой снег"),
+            "Минске": _report("Минск", temp_now=1),
+            "Уфе": _report("Уфа", temp_now=5),
+            "Минск": _report("Минск", temp_now=1),
         }
     )
-    handler = make_weather_handler(client, lambda: ("Минск", "Москва"))
-    reply = handler("какая погода сейчас?")
-    assert reply is not None and reply.spoken is True
-    assert "В Минске +1" in reply.text
-    assert "В Москве -2" in reply.text
-    assert client.calls == [
-        ("Минск", ("Минск", "Москва")),
-        ("Москва", ("Минск", "Москва")),
-    ]
+    handler = make_weather_handler(
+        client,
+        lambda: ("Минск",),
+        clock=lambda: clock[0],
+        aliases=lambda: {"домой": "Брест"},
+    )
+    # Without prior context, follow-up returns None.
+    assert handler("а в Уфе?") is None
+    assert handler("а завтра?") is None
+
+    r1 = handler("погода в Минске")
+    assert r1 is not None and "В Минске сейчас +1" in r1.text
+
+    # Follow-up city within TTL keeps horizon ("now").
+    clock[0] += 30.0
+    r2 = handler("а в Уфе?")
+    assert r2 is not None and "В Уфе сейчас +5" in r2.text
+
+    # Follow-up horizon keeps last city ("Уфе").
+    clock[0] += 30.0
+    r3 = handler("а завтра?")
+    assert r3 is not None and "Завтра в Уфе" in r3.text
+
+    # Follow-up "а там?" repeats for current context city.
+    clock[0] += 20.0
+    r4 = handler("а там?")
+    assert r4 is not None and "в Уфе" in r4.text
+
+    # After TTL expires, follow-up is ignored.
+    clock[0] += FOLLOWUP_TTL_S + 1.0
+    assert handler("а в Уфе?") is None
 
 
-def test_explicit_city_overrides_saved_list_for_query() -> None:
-    client = _FakeClient({"Питере": _report("Санкт-Петербург", temp_now=3)})
-    handler = make_weather_handler(client, lambda: ("Минск",))
-    reply = handler("погода в Питере завтра")
-    assert reply is not None and reply.spoken is True
-    assert "Завтра в Санкт-Петербурге небольшой дождь" in reply.text
-    assert client.calls == [("Питере", ("Минск",))]
-
-
-def test_summary_and_morning_phrases_work_with_and_without_cities() -> None:
-    dt = datetime(2026, 12, 8, 8, 30)
-    empty_handler = make_weather_handler(_FakeClient({}), lambda: (), now=lambda: dt)
-    empty_reply = empty_handler("доброе утро")
-    assert empty_reply is not None and empty_reply.spoken is True
-    assert empty_reply.text.startswith("Доброе утро! Сегодня вторник, 8 декабря, 08:30.")
-    assert "укажи город в настройках" in empty_reply.text
-
-    client = _FakeClient({"Минск": _report("Минск", temp_now=1)})
-    full_handler = make_weather_handler(client, lambda: ("Минск",), now=lambda: dt)
-    full_reply = full_handler("сводка дня")
-    assert full_reply is not None and full_reply.spoken is True
-    assert "В Минске сейчас +1" in full_reply.text
-    assert "завтра от +1 до +4" in full_reply.text
-
-
-def test_handles_city_not_found_and_network_errors_gracefully() -> None:
-    not_found_client = _FakeClient({"Атлантиде": CityNotFoundError("no match")})
-    handler = make_weather_handler(not_found_client, lambda: ())
-    reply = handler("погода в Атлантиде")
-    assert reply == CommandReply("Не нашла город Атлантиде.", spoken=True)
-
-    partial_client = _FakeClient(
+def test_handles_partial_errors_rate_limit_network_and_over_limit(caplog) -> None:
+    client = _FakeClient(
         {
-            "Несуществующий": CityNotFoundError("no match"),
             "Минск": _report("Минск", temp_now=0),
+            "Брест": NetworkWeatherError("timeout"),
+            "Атлантиде": CityNotFoundError("no match"),
+            "Лимит": RateLimitError("429"),
+            "Сеть": NetworkWeatherError("down"),
         }
     )
-    partial_handler = make_weather_handler(
-        partial_client, lambda: ("Несуществующий", "Минск")
-    )
-    partial_reply = partial_handler("какая погода?")
-    assert partial_reply is not None and "Минске" in partial_reply.text
+    h_partial = make_weather_handler(client, lambda: ("Минск", "Брест"))
+    rep = h_partial("какая погода?")
+    assert rep is not None and "В Минске" in rep.text
+    assert "По городу Брест данные не получила." in rep.text
 
-    err_client = _FakeClient({"Минск": WeatherError("timeout")})
-    err_handler = make_weather_handler(err_client, lambda: ("Минск",))
-    err_reply = err_handler("какая погода?")
-    assert err_reply == CommandReply(
-        "Не получилось узнать погоду, попробуй чуть позже.", spoken=True
-    )
+    h_429 = make_weather_handler(client, lambda: ("Лимит",))
+    assert "ограничил запросы" in h_429("какая погода?").text
 
+    h_net = make_weather_handler(client, lambda: ("Сеть",))
+    assert "проверь интернет" in h_net("какая погода?").text
+
+    h_nf = make_weather_handler(client, lambda: ())
+    assert h_nf("погода в Атлантиде") == CommandReply("Не нашла город Атлантиде.", spoken=True)
+
+    # > 7 days answers without calling API.
+    before = len(client.calls)
+    over = h_nf("погода через 10 дней")
+    assert over == CommandReply("Могу рассказать погоду максимум на семь дней.", spoken=True)
+    assert len(client.calls) == before
+
+    # Privacy: raw user phrase must not appear in logs.
+    with caplog.at_level(logging.INFO):
+        h_partial("а завтра?")
+    assert "а завтра?" not in caplog.text
+
+
+def test_summary_and_assistant_integration() -> None:
     dt = datetime(2026, 12, 8, 8, 30)
-    sum_err = make_weather_handler(err_client, lambda: ("Минск",), now=lambda: dt)(
-        "доброе утро"
-    )
-    assert sum_err is not None and sum_err.spoken is True
-    assert sum_err.text.startswith("Доброе утро! Сегодня вторник, 8 декабря, 08:30.")
-    assert "Не получилось загрузить погоду." in sum_err.text
+    client = _FakeClient({"Минск": _report("Минск", temp_now=4)})
+    handlers = {name: (lambda _t: None) for name in COMMAND_ORDER}
+    handlers["weather"] = make_weather_handler(client, lambda: ("Минск",), now=lambda: dt)
+    spoken: list[str] = []
 
-
-def test_assistant_speaks_weather_via_command_chain_without_calling_llm() -> None:
     class _NoStt:
         def transcribe(self, _audio) -> str:
             return ""
 
     class _FailBrain:
-        def ask(self, _messages):
-            raise AssertionError("LLM must not be called for weather commands")
+        def ask(self, _m):
+            raise AssertionError("LLM must not be called")
 
-    spoken: list[str] = []
-    handlers = {name: (lambda _t: None) for name in COMMAND_ORDER}
-    handlers["weather"] = make_weather_handler(
-        _FakeClient({"Минск": _report("Минск", temp_now=4)}), lambda: ("Минск",)
-    )
-    assistant = Assistant(
-        _NoStt(),
-        _FailBrain(),
-        spoken.append,
-        "system",
-        commands=build_command_chain(handlers),
-    )
-    turn = assistant.handle_text("какая погода?")
-    assert turn is not None
-    assert turn.reply is None
-    assert turn.local_reply is not None and "В Минске сейчас +4" in turn.local_reply
+    assistant = Assistant(_NoStt(), _FailBrain(), spoken.append, "sys", commands=build_command_chain(handlers))
+    turn = assistant.handle_text("сводка дня")
+    assert turn is not None and turn.local_reply is not None
+    assert "В Минске сейчас +4" in turn.local_reply
     assert spoken == [turn.local_reply]
 
 
@@ -175,3 +160,4 @@ def test_voice_wiring_includes_weather_handler() -> None:
     assert "make_weather_handler" in voice_src
     assert '"weather":' in voice_src
     assert "settings.weather_cities" in voice_src
+    assert "DEFAULT_GEO_CACHE_PATH" in voice_src

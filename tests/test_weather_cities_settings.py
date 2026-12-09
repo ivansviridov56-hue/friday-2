@@ -136,3 +136,14 @@ def test_settings_ui_has_assistant_tab_and_weather_cities_controls() -> None:
     assert "set_weather_cities" in js
     assert ".setting-input" in css
     assert ".setting-feedback.is-error" in css
+
+
+def test_weather_aliases_store_and_service_roundtrip(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    store = SettingsStore(path)
+    store.save({"theme": "black", "weather_aliases": {"домой": "Брест"}})
+    assert store.load() == {"theme": "black", "weather_aliases": {"домой": "Брест"}}
+    service, _, _, mem_store = _make(saved={"weather_aliases": {"домой": "Брест"}})
+    assert service.weather_aliases() == {"домой": "Брест"}
+    assert service.set_weather_cities("Минск") is True
+    assert mem_store.writes[-1]["weather_aliases"] == {"домой": "Брест"}

@@ -22,7 +22,7 @@ from friday.lyrics_view import MODES as LYRICS_MODES
 from friday.hotkey_spec import normalize_hotkey
 from friday.island_expand import MODES as EXPAND_MODES
 from friday.island_notif import STYLES as NOTIF_STYLES
-from friday.weather_cities import parse_weather_cities
+from friday.weather_cities import parse_weather_aliases, parse_weather_cities
 
 log = logging.getLogger(__name__)
 
@@ -79,6 +79,9 @@ def _clean(raw: object) -> dict[str, Any]:
         cities = parse_weather_cities(raw_cities)
         if cities:
             cleaned["weather_cities"] = cities
+    aliases = parse_weather_aliases(raw.get("weather_aliases"))
+    if aliases:
+        cleaned["weather_aliases"] = aliases
     return cleaned
 
 

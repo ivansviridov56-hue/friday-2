@@ -25,7 +25,7 @@ from friday.circles_style import CIRCLE_STYLES, parse_circles_style
 from friday.island_notif import DEFAULT_STYLE as DEFAULT_NOTIF_STYLE, STYLES as NOTIF_STYLES
 from friday.settings_store import CHOICES, TOGGLE_CHOICES
 from friday.theme import THEMES, parse_theme
-from friday.weather_cities import parse_weather_cities
+from friday.weather_cities import parse_weather_aliases, parse_weather_cities
 from friday.ui_events import (
     CirclesStyleChanged,
     EdgeSensitivityChanged,
@@ -122,6 +122,7 @@ class SettingsService:
             ),
         }
         self._weather_cities: tuple[str, ...] = tuple(saved.get("weather_cities") or ())
+        self._weather_aliases: dict[str, str] = parse_weather_aliases(saved.get("weather_aliases")) or {}
 
     def _island_percent(self, theme: str) -> int:
         """Island transparency of a theme; the caller holds the lock."""
@@ -317,6 +318,11 @@ class SettingsService:
         with self._lock:
             return self._weather_cities
 
+    def weather_aliases(self) -> dict[str, str]:
+        """Saved custom city aliases from data/settings.json."""
+        with self._lock:
+            return dict(self._weather_aliases)
+
     def set_weather_cities(self, raw: object) -> bool:
         """Validate and save up to 3 weather cities; invalid or >3 is rejected."""
         cities = parse_weather_cities(raw)
@@ -363,13 +369,16 @@ class SettingsService:
 
     def _to_save(self) -> dict[str, Any]:
         """What goes to the file; the caller holds the lock."""
-        return {
+        data = {
             **self._values,
             **self._sensitivities,
             "transparency": dict(self._percents),
             "island_transparency": dict(self._island_percents),
             "weather_cities": list(self._weather_cities),
         }
+        if self._weather_aliases:
+            data["weather_aliases"] = dict(self._weather_aliases)
+        return data
 
     def _set_sensitivity(
         self,

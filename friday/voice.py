@@ -46,7 +46,7 @@ from friday.wave_card_ui import build_launcher as build_wave_card_launcher
 from friday.wave_mood_handler import make_wave_mood_handler
 from friday.wave_mood_ui import build_launcher as build_wave_mood_launcher
 from friday.wave_ui import build_launcher as build_wave_launcher
-from friday.weather_client import WeatherClient
+from friday.weather_client import DEFAULT_GEO_CACHE_PATH, WeatherClient
 from friday.weather_handler import make_weather_handler
 from friday.history import ConversationHistory
 from friday.memory_prompt import with_facts
@@ -177,11 +177,16 @@ def _start_assistant(
                         announce=speak,
                     ),
                     "weather": make_weather_handler(
-                        WeatherClient(),
+                        WeatherClient(geo_cache_path=DEFAULT_GEO_CACHE_PATH),
                         saved_cities=(
                             settings.weather_cities
                             if settings is not None
                             else (lambda: ())
+                        ),
+                        aliases=(
+                            settings.weather_aliases
+                            if settings is not None
+                            else (lambda: {})
                         ),
                     ),
                     "wave_mood": make_wave_mood_handler(build_wave_mood_launcher()),

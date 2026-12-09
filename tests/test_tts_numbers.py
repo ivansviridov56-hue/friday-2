@@ -44,5 +44,5 @@ def test_dates_times_and_decimals() -> None:
 
 
 def test_keeps_plain_words_and_hyphenated_names_intact() -> None:
-    assert numbers_to_words("Привет, Давид-Городок!") == "Привет, Давид-Городок!"
+    assert numbers_to_words("Привет, Ростов-на-Дону!") == "Привет, Ростов-на-Дону!"
     assert numbers_to_words("") == ""

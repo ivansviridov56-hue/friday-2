@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+
+MAX_WEATHER_ALIASES = 30
 
 MAX_WEATHER_CITIES = 3
 MAX_CITY_NAME_LEN = 60
@@ -55,3 +57,21 @@ def parse_weather_cities(raw: object) -> list[str] | None:
 def format_weather_cities(cities: Sequence[str]) -> str:
     """Format a sequence of cities for display in the settings input."""
     return ", ".join(cities)
+
+
+def parse_weather_aliases(raw: object) -> dict[str, str] | None:
+    """Parse custom user city aliases mapping (spoken -> canonical city name)."""
+    if not isinstance(raw, Mapping):
+        return None
+    out: dict[str, str] = {}
+    for raw_k, raw_v in raw.items():
+        if not isinstance(raw_k, str) or not isinstance(raw_v, str):
+            return None
+        k = _clean_city(raw_k)
+        v = _clean_city(raw_v)
+        if not k or not v:
+            continue
+        out[k] = v
+        if len(out) > MAX_WEATHER_ALIASES:
+            return None
+    return out
