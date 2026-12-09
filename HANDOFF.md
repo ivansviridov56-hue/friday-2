@@ -120,10 +120,10 @@ Stage «мозг» done (`pytest`: 3635 passed on Windows; merged into `main` by
 - `stage-brain-4`: hybrid tool-calling (`llm_tools.py`, `weather_tool.py`) wiring `get_weather` to the shared cached `WeatherClient` for conversational weather queries (with automatic HTTP 400/422 fallback without tools), while direct local commands stay instant without LLM.
 
 
-Stage «мозг» — tool expansion & stress testing (on branch `stage-brain-tools`, `pytest`: 3646 passed, 1 skipped without PySide6 on Linux; awaiting live check and merge consent):
+Stage «мозг» — tool expansion & stress testing done (`pytest`: 3648 passed on Windows, `stress_live`: 8/8 passed; merged into `main` by fast-forward with user consent, branch `stage-brain-tools` deleted):
 - `stage-brain-tools-1` (`6681bbc`): added conversational memory (`friday/memory_tool.py`: `remember_fact`, `forget_fact` backed by `MemoryStore` with generic-wipe protection and history clear on deletion) and music (`friday/music_tool.py`: `control_music` and `play_music` across track/artist/wave/mood/card backed by existing search/launchers/SMTC), expanded `friday/screen_request.py` conversational screen triggers (`глянь на экран`, `прочитай ошибку на экране`, etc. without breaking article queries), added explicit memory-tool discipline in `friday/persona.py`, and shared single handler/tool instances in `friday/voice.py`.
 - `stage-brain-tools-2` (`f558ce8`): added deterministic full-system stress suite (`tests/test_stress_system.py`: 100-turn Brain/Tools/SSE/UI/Island/TTS gauntlet with injected 429/timeout/400/mid-stream-break failures and multi-tool batches, TTS number/stream adversarial stress, 2000-frame `IslandModel`+`IslandBridge` storm, and 8-thread `WeatherClient` stress) plus isolated live CLI stress runner (`python -m friday.stress_live`, `tests/test_stress_live.py`).
-- `stage-brain-tools-3`: refined `memory_tool.py` / `persona.py` so the LLM always speaks a brief confirmation after tool calls (instead of skipping to "Чем могу быть полезна?") and updated `command_chain.py` / `music_tool.py` / `persona.py` so it knows `play_music` can launch Yandex Music when closed.
+- `stage-brain-tools-3` (`1389960`): refined `memory_tool.py` / `persona.py` so the LLM always speaks a brief confirmation after tool calls (instead of skipping to "Чем могу быть полезна?") and updated `command_chain.py` / `music_tool.py` / `persona.py` so it knows `play_music` can launch Yandex Music when closed.
 
 ## Planned next (ask the user for preferences/edits before starting each)
 
