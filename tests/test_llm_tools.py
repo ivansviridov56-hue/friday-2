@@ -283,3 +283,21 @@ def test_assistant_hybrid_keeps_direct_commands_local_and_passes_tools_to_llm() 
     assert brain.seen_tools == (weather_tool,)
     assert spoken == ["локально", "Возьми зонт."]
     assert any(isinstance(e, MessageAdded) and e.text == "Возьми зонт." for e in events)
+
+
+def test_tool_call_accumulator_keeps_distinct_calls_without_index() -> None:
+    acc = ToolCallAccumulator()
+    acc.feed([{"id": "c1", "function": {"name": "get_weather", "arguments": '{"cities":["Москва"]}'}}])
+    acc.feed([{"id": "c2", "function": {"name": "get_weather", "arguments": '{"cities":["Питер"]}'}}])
+    assert acc.calls() == (
+        ToolCall("c1", "get_weather", '{"cities":["Москва"]}'),
+        ToolCall("c2", "get_weather", '{"cities":["Питер"]}'),
+    )
+
+
+def test_weather_tool_splits_joined_city_strings() -> None:
+    client = _FakeWeatherClient({"Москва": _report("Москва", 5), "Питер": _report("Санкт-Петербург", 2)})
+    tool = make_weather_tool(client)
+    res = tool.handler({"cities": ["Москва и Питер"], "horizon": "today"})
+    assert "Москве" in res and "Санкт-Петербурге" in res
+    assert client.calls[-1][0] == ("Москва", "Питер")

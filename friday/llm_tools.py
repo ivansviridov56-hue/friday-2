@@ -52,12 +52,16 @@ class ToolCallAccumulator:
                 continue
             raw_idx = item.get("index")
             idx = raw_idx if isinstance(raw_idx, int) and raw_idx >= 0 else pos
-            entry = self._by_index.setdefault(
-                idx, {"id": f"call_{idx}", "name": "", "arguments": ""}
-            )
             call_id = item.get("id")
-            if isinstance(call_id, str) and call_id.strip():
-                entry["id"] = call_id.strip()
+            clean_id = call_id.strip() if isinstance(call_id, str) and call_id.strip() else ""
+            existing = self._by_index.get(idx)
+            if existing is not None and clean_id and existing["name"] and clean_id != existing["id"]:
+                idx = max(self._by_index, default=-1) + 1
+            entry = self._by_index.setdefault(
+                idx, {"id": clean_id or f"call_{idx}", "name": "", "arguments": ""}
+            )
+            if clean_id:
+                entry["id"] = clean_id
             fn = item.get("function")
             if isinstance(fn, dict):
                 name = fn.get("name")
@@ -140,7 +144,7 @@ def execute_tool_calls(
     for call in calls:
         spec = by_name.get(call.name)
         output = f"Unknown tool: {call.name}" if spec is None else _invoke_one(spec, call.arguments_json)
-        messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
+        messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name, "content": output})
     return messages
 
 

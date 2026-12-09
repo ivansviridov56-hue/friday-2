@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
@@ -14,6 +16,9 @@ from friday.weather_client import (
     WeatherError,
 )
 from friday.weather_format import MAX_FORECAST_HORIZON_DAYS, format_weather
+
+log = logging.getLogger(__name__)
+_CITY_SPLIT_RE = re.compile(r"\s*,\s*|\s+и\s+")
 
 _VALID_HORIZONS = frozenset(
     {
@@ -34,19 +39,25 @@ _VALID_HORIZONS = frozenset(
 )
 
 
+def _split_city_text(raw: str) -> list[str]:
+    return [part.strip() for part in _CITY_SPLIT_RE.split(raw.strip()) if part.strip()]
+
+
 def _parse_cities_arg(args: Mapping[str, Any]) -> list[str]:
     raw_cities = args.get("cities")
     if isinstance(raw_cities, str):
-        items = [part.strip() for part in raw_cities.split(",") if part.strip()]
+        items = _split_city_text(raw_cities)
         if items:
             return items
     elif isinstance(raw_cities, list):
-        items = [str(item).strip() for item in raw_cities if str(item).strip()]
+        items: list[str] = []
+        for item in raw_cities:
+            items.extend(_split_city_text(str(item)))
         if items:
             return items
     single = args.get("city")
     if isinstance(single, str) and single.strip():
-        return [single.strip()]
+        return _split_city_text(single)
     return []
 
 
@@ -104,6 +115,7 @@ def make_weather_tool(
             return f"Не удалось получить погоду: {exc}"
 
         reports = [o.report for o in outcomes if o.report is not None]
+        log.info("weather_tool: %d target(s), %d report(s)", len(targets), len(reports))
         if reports:
             text = format_weather(reports, horizon, day_offset=day_offset)
             misses = [o.target for o in outcomes if o.report is None]
@@ -137,8 +149,8 @@ def make_weather_tool(
                     "type": "array",
                     "items": {"type": "string"},
                     "description": (
-                        "City names to check (e.g. ['Москва', 'Казань']). "
-                        "Omit or leave empty to check the user's saved cities."
+                        "Nominative city names in Russian or English, one city per item "
+                        "(e.g. ['Москва', 'Санкт-Петербург']). Omit or leave empty for saved cities."
                     ),
                 },
                 "horizon": {
