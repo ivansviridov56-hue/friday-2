@@ -155,3 +155,44 @@ def test_clearing_the_given_history_removes_it_from_the_next_request() -> None:
     history.clear()
     assistant.handle_audio(AUDIO)
     assert len(llm.calls[1]) == 2
+
+
+def test_rate_limit_failure_speaks_specific_phrase() -> None:
+    from friday.assistant import RATE_LIMIT_PHRASE
+
+    llm = FakeLlm(AllProvidersFailed({"cf": "HTTP 429", "or": "HTTP 429"}))
+    assistant, spoken = make(FakeStt("привет"), llm)
+    turn = assistant.handle_audio(AUDIO)
+    assert turn is not None and turn.reply is None
+    assert spoken == [RATE_LIMIT_PHRASE]
+
+
+def test_network_failure_speaks_specific_phrase() -> None:
+    from friday.assistant import NETWORK_PHRASE
+
+    llm = FakeLlm(AllProvidersFailed({"cf": "ConnectTimeout"}))
+    assistant, spoken = make(FakeStt("привет"), llm)
+    assistant.handle_audio(AUDIO)
+    assert spoken == [NETWORK_PHRASE]
+
+
+def test_config_failure_speaks_specific_phrase() -> None:
+    from friday.assistant import CONFIG_PHRASE
+
+    llm = FakeLlm(AllProvidersFailed({"cf": "key not set"}))
+    assistant, spoken = make(FakeStt("привет"), llm)
+    assistant.handle_audio(AUDIO)
+    assert spoken == [CONFIG_PHRASE]
+
+
+def test_custom_failure_phrase_overrides_kind_phrases() -> None:
+    spoken: list[str] = []
+    custom = Assistant(
+        FakeStt("привет"),
+        FakeLlm(AllProvidersFailed({"cf": "HTTP 429"})),
+        spoken.append,
+        system_prompt="SYS",
+        failure_phrase="Своя ошибка",
+    )
+    custom.handle_audio(AUDIO)
+    assert spoken == ["Своя ошибка"]

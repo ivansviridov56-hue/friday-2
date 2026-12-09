@@ -1,9 +1,10 @@
-"""Cloud LLM client with an ordered fallback chain."""
+"""Cloud LLM client with an ordered fallback chain (no-VPN defaults)."""
 
 from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass
 
@@ -18,7 +19,26 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 TIMEOUT_S = 15
 COOLDOWN_S = 60.0
-MAX_TOKENS = 300
+MAX_TOKENS = 450
+
+_RATE_LIMIT_HEADERS = (
+    "x-ratelimit-remaining-requests",
+    "x-ratelimit-remaining-tokens",
+    "x-ratelimit-remaining",
+    "retry-after",
+)
+_SENTENCE_END_RE = re.compile(r"(?<!\d)[.!?…](?=[»\")\]]*(?:\s|$))")
+_NETWORK_ERRORS = frozenset(
+    {
+        "ConnectionError",
+        "ConnectTimeout",
+        "ReadTimeout",
+        "Timeout",
+        "ChunkedEncodingError",
+        "RequestException",
+    }
+)
+_CONFIG_ERRORS = frozenset({"key not set", "account id not set"})
 
 
 @dataclass(frozen=True)
@@ -48,6 +68,12 @@ DEFAULT_CHAIN = [
         "google/gemma-4-26b-a4b-it:free",
         "OPENROUTER_API_KEY",
     ),
+    Endpoint(
+        "or-free",
+        OPENROUTER_URL,
+        "openrouter/free",
+        "OPENROUTER_API_KEY",
+    ),
 ]
 
 
@@ -56,11 +82,29 @@ class Reply:
     text: str
     provider: str
     latency_ms: int
+    finish_reason: str | None = None
+
+
+def classify_failure(reasons: dict[str, str]) -> str:
+    """Classify an AllProvidersFailed reasons map as rate_limit/network/config/error."""
+    values = [v for v in reasons.values() if v]
+    if values and all(v in _CONFIG_ERRORS for v in values):
+        return "config"
+    active = [v for v in values if v not in _CONFIG_ERRORS]
+    if active and any(
+        "429" in v or "402" in v or "quota" in v.lower() or "rate" in v.lower()
+        for v in active
+    ):
+        return "rate_limit"
+    if active and all(v in _NETWORK_ERRORS for v in active):
+        return "network"
+    return "error"
 
 
 class AllProvidersFailed(Exception):
     def __init__(self, reasons: dict[str, str]):
         self.reasons = reasons
+        self.kind = classify_failure(reasons)
         text = "; ".join(f"{name}: {why}" for name, why in reasons.items())
         super().__init__(text or "no providers configured")
 
@@ -70,6 +114,54 @@ def trim_history(messages: list[dict], keep: int = 20) -> list[dict]:
     system = [m for m in messages if m["role"] == "system"]
     rest = [m for m in messages if m["role"] != "system"]
     return system + rest[-keep:]
+
+
+def trim_incomplete_sentence(text: str) -> str:
+    """Trim a truncated answer back to the last complete sentence when safe."""
+    cleaned = text.strip()
+    if not cleaned:
+        return ""
+    stripped_tail = cleaned.rstrip("»\")] ")
+    if stripped_tail.endswith((".", "!", "?", "…")):
+        return cleaned
+    matches = list(_SENTENCE_END_RE.finditer(cleaned))
+    if not matches:
+        return cleaned
+    last = matches[-1]
+    end_pos = last.end()
+    while end_pos < len(cleaned) and cleaned[end_pos] in "»\")]":
+        end_pos += 1
+    candidate = cleaned[:end_pos].strip()
+    if len(candidate) >= 20 or len(candidate) * 3 >= len(cleaned):
+        return candidate
+    return cleaned
+
+
+def _safe_error_detail(response, api_key: str) -> str:
+    """Short sanitized error note from an HTTP response without leaking secrets."""
+    try:
+        data = response.json()
+    except Exception:
+        return ""
+    error = data.get("error", data) if isinstance(data, dict) else data
+    raw = error.get("message", "") if isinstance(error, dict) else str(error)
+    text = " ".join(str(raw).split())
+    if api_key:
+        text = text.replace(api_key, "***")
+    return text[:80]
+
+
+def _quota_summary(response) -> str:
+    headers = getattr(response, "headers", None)
+    if not isinstance(headers, dict) and not hasattr(headers, "get"):
+        return ""
+    parts: list[str] = []
+    lower_map = {str(k).lower(): str(v) for k, v in headers.items()}
+    for name in _RATE_LIMIT_HEADERS:
+        val = lower_map.get(name)
+        if val is not None and val.strip():
+            parts.append(f"{name}={val.strip()[:24]}")
+    return " ".join(parts)
 
 
 class LLMClient:
@@ -142,9 +234,17 @@ class LLMClient:
                 },
                 timeout=timeout,
             )
+            quota = _quota_summary(response)
+            if quota:
+                log.info("provider %s quota: %s", endpoint.name, quota)
             if response.status_code != 200:
+                detail = _safe_error_detail(response, key)
+                if detail:
+                    return f"HTTP {response.status_code} ({detail})"
                 return f"HTTP {response.status_code}"
-            message = response.json()["choices"][0]["message"]
+            choice = response.json()["choices"][0]
+            message = choice["message"]
+            finish_reason = choice.get("finish_reason")
             text = (message.get("content") or "").strip()
         except requests.RequestException as exc:
             return type(exc).__name__
@@ -152,5 +252,12 @@ class LLMClient:
             return "bad response format"
         if not text:
             return "empty answer"
+        if finish_reason == "length":
+            log.warning(
+                "provider %s truncated answer at max_tokens=%d",
+                endpoint.name,
+                max_tokens,
+            )
+            text = trim_incomplete_sentence(text)
         latency = int((self._clock() - started) * 1000)
-        return Reply(text, endpoint.name, latency)
+        return Reply(text, endpoint.name, latency, finish_reason=finish_reason)

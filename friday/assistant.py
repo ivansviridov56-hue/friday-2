@@ -15,6 +15,14 @@ from friday.ui_events import MessageAdded, State, StateChanged, UiEventBus
 log = logging.getLogger(__name__)
 
 FAILURE_PHRASE = "Не получилось достучаться до нейросети. Попробуй ещё раз."
+RATE_LIMIT_PHRASE = "Лимиты бесплатных нейросетей сейчас исчерпаны. Попробуй через минуту или чуть позже."
+NETWORK_PHRASE = "Не получилось связаться с нейросетью: проверь интернет или попробуй ещё раз."
+CONFIG_PHRASE = "Не настроены ключи для нейросети. Проверь настройки."
+_FAILURE_BY_KIND = {
+    "rate_limit": RATE_LIMIT_PHRASE,
+    "network": NETWORK_PHRASE,
+    "config": CONFIG_PHRASE,
+}
 
 
 class Transcriber(Protocol):
@@ -48,7 +56,7 @@ class Assistant:
         speak: Callable[[str], object],
         system_prompt: str | Callable[[], str],
         history: ConversationHistory | None = None,
-        failure_phrase: str = FAILURE_PHRASE,
+        failure_phrase: str | None = None,
         events: UiEventBus | None = None,
         commands: Callable[[str], CommandReply | None] | None = None,
     ) -> None:
@@ -57,7 +65,7 @@ class Assistant:
         self._speak = speak
         self._system_prompt = system_prompt
         self._history = history if history is not None else ConversationHistory()
-        self._failure_phrase = failure_phrase
+        self._custom_failure_phrase = failure_phrase
         self._events = events or UiEventBus()
         self._commands = commands
 
@@ -100,8 +108,9 @@ class Assistant:
             reply = self._llm.ask(messages)
         except AllProvidersFailed as exc:
             log.warning("all providers failed: %s", exc)
-            self._events.publish(MessageAdded("assistant", self._failure_phrase))
-            self._say(self._failure_phrase)
+            phrase = self._failure_message(exc)
+            self._events.publish(MessageAdded("assistant", phrase))
+            self._say(phrase)
             return Turn(heard, None)
 
         # before speaking: keep it even if TTS fails
@@ -130,6 +139,11 @@ class Assistant:
             self._speak(text)
         except Exception:  # a broken speaker must not kill the loop
             log.exception("speech failed")
+
+    def _failure_message(self, exc: AllProvidersFailed) -> str:
+        if self._custom_failure_phrase is not None:
+            return self._custom_failure_phrase
+        return _FAILURE_BY_KIND.get(exc.kind, FAILURE_PHRASE)
 
     def _set_state(self, state: State) -> None:
         self._events.publish(StateChanged(state))

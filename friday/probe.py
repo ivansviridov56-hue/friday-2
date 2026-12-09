@@ -27,7 +27,7 @@ PROVIDERS = [
     Provider(
         "groq",
         "https://api.groq.com/openai/v1/chat/completions",
-        "llama-3.3-70b-versatile",
+        "openai/gpt-oss-120b",
         "GROQ_API_KEY",
     ),
     Provider(
@@ -40,6 +40,12 @@ PROVIDERS = [
         "or-gemma31",
         OPENROUTER_URL,
         "google/gemma-4-31b-it:free",
+        "OPENROUTER_API_KEY",
+    ),
+    Provider(
+        "or-free",
+        OPENROUTER_URL,
+        "openrouter/free",
         "OPENROUTER_API_KEY",
     ),
     Provider(
