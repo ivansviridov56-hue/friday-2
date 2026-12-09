@@ -104,6 +104,22 @@ def _format_inline_error(error: Any) -> str:
     return f"SSE error ({text})" if text else "SSE error"
 
 
+def _coerce_text(raw: Any) -> str:
+    if raw is None:
+        return ""
+    if isinstance(raw, str):
+        return raw
+    if isinstance(raw, list):
+        parts: list[str] = []
+        for item in raw:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict) and isinstance(item.get("text"), str):
+                parts.append(item["text"])
+        return "".join(parts)
+    return str(raw)
+
+
 def _extract_choice_chunk(payload: dict) -> StreamChunk | None:
     if "error" in payload and not payload.get("choices"):
         raise _SseError(_format_inline_error(payload["error"]))
@@ -114,9 +130,11 @@ def _extract_choice_chunk(payload: dict) -> StreamChunk | None:
     if not isinstance(choice, dict):
         return None
     finish = choice.get("finish_reason")
+    if finish is not None and not isinstance(finish, str):
+        finish = str(finish)
     delta = choice.get("delta")
     if isinstance(delta, dict):
-        text = delta.get("content") or ""
+        text = _coerce_text(delta.get("content"))
         raw_tools = delta.get("tool_calls")
         tools = tuple(t for t in raw_tools if isinstance(t, dict)) if isinstance(raw_tools, list) else ()
         if text or tools or finish is not None:
@@ -124,7 +142,7 @@ def _extract_choice_chunk(payload: dict) -> StreamChunk | None:
         return None
     message = choice.get("message")
     if isinstance(message, dict):
-        text = message.get("content") or ""
+        text = _coerce_text(message.get("content"))
         raw_tools = message.get("tool_calls")
         tools = tuple(t for t in raw_tools if isinstance(t, dict)) if isinstance(raw_tools, list) else ()
         if text or tools or finish is not None:
@@ -217,6 +235,7 @@ def try_stream_endpoint(
     tool_acc = ToolCallAccumulator()
     finish_reason: str | None = None
     saw_text = False
+    interrupted = False
     payload: dict[str, Any] = {
         "model": model,
         "messages": messages,
@@ -249,17 +268,20 @@ def try_stream_endpoint(
                     if on_sentence is not None:
                         on_sentence(sentence)
     except _SseError as exc:
+        interrupted = True
         if not saw_text and not tool_acc.calls():
             return exc.reason
         log.warning("provider %s stream error: %s", endpoint_name, exc.reason)
     except requests.RequestException as exc:
+        interrupted = True
         if not saw_text and not tool_acc.calls():
             return type(exc).__name__
         log.warning("provider %s stream interrupted: %s", endpoint_name, type(exc).__name__)
-    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+        interrupted = True
         if not saw_text and not tool_acc.calls():
             return "bad response format"
-        log.warning("provider %s stream parse interrupted", endpoint_name)
+        log.warning("provider %s stream parse interrupted: %s", endpoint_name, type(exc).__name__)
     finally:
         close = getattr(response, "close", None)
         if callable(close):
@@ -272,8 +294,11 @@ def try_stream_endpoint(
     if calls and (finish_reason == "tool_calls" or not saw_text):
         return ToolCallBatch(calls, partial_text=acc.full_text())
 
-    truncated = finish_reason == "length"
-    if truncated:
+    if interrupted and acc.emitted_count == 0 and not _COMPLETE_END_RE.search(acc.full_text()):
+        return "stream interrupted"
+
+    truncated = finish_reason == "length" or interrupted
+    if finish_reason == "length":
         log.warning(
             "provider %s truncated streamed answer at max_tokens=%d",
             endpoint_name,

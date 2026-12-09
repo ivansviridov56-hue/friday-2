@@ -205,3 +205,31 @@ def test_ask_stream_classifies_inline_sse_error_as_rate_limit() -> None:
         assert "429" in exc.reasons["cf-mistral"]
     else:
         raise AssertionError("expected AllProvidersFailed")
+
+
+def test_ask_stream_falls_back_when_interrupted_before_first_complete_sentence(caplog) -> None:
+    class InterruptedStreamResponse(FakeStreamResponse):
+        def iter_lines(self):
+            yield 'data: {"choices": [{"delta": {"content": "Сегодня среда,"}}]}'
+            raise TypeError("unexpected chunk payload")
+
+    script = StreamScript(
+        InterruptedStreamResponse(200),
+        FakeStreamResponse(200, lines=sse_lines("Сегодня среда, ", "9 декабря.")),
+    )
+    emitted: list[str] = []
+    with caplog.at_level(logging.WARNING, logger="friday.llm_stream"):
+        reply = LLMClient(env=ENV, post=script).ask_stream(MSGS, on_sentence=emitted.append)
+    assert reply.provider == "cf-llama70b"
+    assert reply.text == "Сегодня среда, 9 декабря."
+    assert emitted == ["Сегодня среда, 9 декабря."]
+    assert "TypeError" in caplog.text
+
+
+def test_ask_stream_coerces_structured_content_blocks() -> None:
+    raw_line = 'data: {"choices": [{"delta": {"content": [{"type": "text", "text": "Привет!"}]}, "finish_reason": "stop"}]}'
+    resp = FakeStreamResponse(200, lines=[raw_line, "data: [DONE]"])
+    emitted: list[str] = []
+    reply = LLMClient(env=ENV, post=StreamScript(resp)).ask_stream(MSGS, on_sentence=emitted.append)
+    assert emitted == ["Привет!"]
+    assert reply.text == "Привет!"

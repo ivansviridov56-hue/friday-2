@@ -118,3 +118,11 @@ def test_parses_followup_phrases() -> None:
     )
     assert parse_weather_followup("включи мою волну") is None
     assert parse_weather_followup("а сколько стоит билет в Уфе?") is None
+
+
+def test_multi_city_and_comparison_queries_fall_through_to_llm() -> None:
+    assert parse_weather_request("Сравни погоду сегодня в Москве и Питере") is None
+    assert parse_weather_request("погода в Москве и Питере") is None
+    assert parse_weather_request("где теплее в Казани или в Уфе") is None
+    assert parse_weather_request("что надеть по погоде в Москве") is None
+    assert parse_weather_followup("а в Москве и Питере?") is None

@@ -105,6 +105,8 @@ def _extract_city(norm: str) -> str | None:
         candidate = " ".join(kept).strip(" -")
         if not candidate or candidate in NON_CITY_WORDS:
             continue
+        if " и " in candidate:
+            return "__MULTI__"
         return title_city(candidate)
     return None
 
@@ -171,6 +173,8 @@ def parse_weather_request(text: str) -> WeatherQuery | None:
     has_feel = any(w in FEEL_WORDS for w in words)
     has_place_time = any(s in norm for s in PLACE_TIME_STEMS)
     city = _extract_city(norm)
+    if city == "__MULTI__":
+        return None
     has_place = city is not None or has_place_time
 
     if has_strong:
@@ -207,7 +211,7 @@ def parse_weather_followup(text: str) -> WeatherFollowup | None:
     m_city = _FOLLOWUP_CITY_RE.match(norm)
     if m_city:
         city = _extract_city(norm)
-        if not city:
+        if not city or city == "__MULTI__":
             return None
         # Also allow trailing horizon inside "а в Уфе завтра"
         if any(t in norm for t in ("завтра", "послезавтра", "выходн", "недел", "сегодня", "сейчас")):
