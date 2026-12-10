@@ -255,3 +255,35 @@ def test_questions_past_tense_and_unsafe_short_phrases_are_rejected(text):
 )
 def test_whisper_first_person_slips_are_recognized(text, expected):
     assert parse_windows_command(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("подними громкость на 15", WindowsCommandRequest(UP, percent=15)),
+        ("опусти громкость на 10", WindowsCommandRequest(DOWN, percent=10)),
+        ("сбавь звук", WindowsCommandRequest(DOWN)),
+        ("приглуши звук", WindowsCommandRequest(DOWN)),
+        ("сделай чуть потише", WindowsCommandRequest(DOWN)),
+        ("немного погромче", WindowsCommandRequest(UP)),
+        ("громкость на максимум", WindowsCommandRequest(SET, percent=100)),
+        ("звук на половину", WindowsCommandRequest(SET, percent=50)),
+        ("громкость на минимум", WindowsCommandRequest(SET, percent=0)),
+        ("без звука", WindowsCommandRequest(MUTE)),
+        ("выключай звук", WindowsCommandRequest(MUTE)),
+        ("включай звук", WindowsCommandRequest(UNMUTE)),
+    ],
+)
+def test_natural_russian_volume_phrases_and_edge_verbs(text, expected):
+    assert parse_windows_command(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "включи фильм без звука",
+        "почему громкость на максимуме?",
+    ],
+)
+def test_natural_volume_edge_non_commands_stay_none(text):
+    assert parse_windows_command(text) is None

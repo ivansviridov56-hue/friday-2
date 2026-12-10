@@ -31,7 +31,9 @@ class WindowsCommandRequest:
     percent: int | None = None
 
 
-_FILLERS = frozenset({"пятница", "пожалуйста", "давай", "ну", "мне", "сейчас", "быстро"})
+_FILLERS = frozenset(
+    {"пятница", "пожалуйста", "давай", "ну", "мне", "сейчас", "быстро", "чуть", "чуточку", "немного", "немножко", "слегка"}
+)
 _QUESTION_WORDS = frozenset(
     {
         "почему", "зачем", "отчего", "когда", "где", "куда", "откуда",
@@ -45,15 +47,18 @@ _VOLUME = ("громк", "звук", "звука", "звуком", "звучан
 _IMPLICIT_VOLUME = frozenset({"громче", "погромче", "тише", "потише"})
 _UP_WORDS = frozenset(
     {
-        "увеличь", "увеличу", "увеличить", "прибавь", "прибавлю", "прибавить",
+        "увеличь", "увеличу", "увеличить", "прибавь", "прибавлю", "прибавить", "прибавляй",
         "добавь", "добавлю", "добавить", "повысь", "повышу", "повысить",
+        "подними", "подниму", "поднять", "усиль", "усилю", "усилить",
         "выше", "громче", "погромче",
     }
 )
 _DOWN_WORDS = frozenset(
     {
-        "уменьши", "уменьшу", "уменьшить", "убавь", "убавлю", "убавить",
-        "понизь", "понижу", "понизить", "ниже", "тише", "потише",
+        "уменьши", "уменьшу", "уменьшить", "убавь", "убавлю", "убавить", "убавляй",
+        "понизь", "понижу", "понизить", "опусти", "опущу", "опустить",
+        "сбавь", "сбавлю", "сбавить", "приглуши", "приглушу", "приглушить",
+        "ниже", "тише", "потише",
     }
 )
 _SET_VERBS = frozenset(
@@ -65,25 +70,28 @@ _SET_VERBS = frozenset(
 )
 _MUTE_WORDS = frozenset(
     {
-        "выключи", "выключу", "выключить", "выруби", "вырублю", "вырубить",
-        "отключи", "отключу", "отключить", "убери", "уберу", "убрать",
+        "выключи", "выключу", "выключить", "выключай", "выруби", "вырублю", "вырубить",
+        "отключи", "отключу", "отключить", "отключай", "убери", "уберу", "убрать",
         "заглуши", "заглушу", "заглушить", "замьють", "замьючу", "замьютить", "mute",
     }
 )
 _UNMUTE_WORDS = frozenset(
-    {"включи", "включу", "включить", "верни", "верну", "вернуть", "размьють", "размьючу", "размьютить", "unmute"}
+    {"включи", "включу", "включить", "включай", "верни", "верну", "вернуть", "размьють", "размьючу", "размьютить", "unmute"}
 )
+_MAX_WORDS = frozenset({"максимум", "максимальную", "максимальный", "полную"})
+_HALF_WORDS = frozenset({"половина", "половину"})
+_MIN_WORDS = frozenset({"минимум", "минимальную", "минимальный"})
 _NEGATIVE = frozenset({"минус", "-"})
 _SETTINGS = ("настройк", "параметр")
 _SETTINGS_EXCLUDED = (
     "музык", "яндекс", "пятниц", "браузер", "сайт", "игр",
     "дискорд", "телеграм", "приложен", "программ", "чат",
 )
-_OPEN_WORDS = frozenset({"открой", "открою", "открыть", "покажи", "покажу", "показать", "запусти", "запущу", "запустить"})
+_OPEN_WORDS = frozenset({"открой", "открою", "открыть", "открывай", "покажи", "покажу", "показать", "запусти", "запущу", "запустить"})
 _LOCK_WORDS = frozenset({"заблокируй", "заблокирую", "заблокировать", "блокируй", "блокирую", "блокировать"})
 _PC = ("компьютер", "комп", "пк", "windows", "виндовс", "винду", "экран")
-_MINIMIZE_WORDS = frozenset({"сверни", "сверну", "свернуть", "спрячь", "спрячу", "спрятать", "убери", "уберу", "убрать"})
-_MINIMIZE_BARE_VERBS = frozenset({"сверни", "сверну", "свернуть"})
+_MINIMIZE_WORDS = frozenset({"сверни", "сверну", "свернуть", "сворачивай", "спрячь", "спрячу", "спрятать", "убери", "уберу", "убрать"})
+_MINIMIZE_BARE_VERBS = frozenset({"сверни", "сверну", "свернуть", "сворачивай"})
 _WINDOW_WORDS = ("окн", "окон", "окошк")
 _ALL_WORDS = frozenset({"все", "всё"})
 
@@ -189,6 +197,13 @@ def _is_volume_set(words: list[str]) -> WindowsCommandRequest | None:
         return None
     num = _extract_number(words)
     if num is None:
+        if len(words) <= 4:
+            if _has_any(words, _MAX_WORDS):
+                return WindowsCommandRequest(WindowsCommand.VOLUME_SET, percent=100)
+            if _has_any(words, _HALF_WORDS):
+                return WindowsCommandRequest(WindowsCommand.VOLUME_SET, percent=50)
+            if _has_any(words, _MIN_WORDS):
+                return WindowsCommandRequest(WindowsCommand.VOLUME_SET, percent=0)
         return None
     if not _has_any(words, _SET_VERBS) and len(words) > 4:
         return None
@@ -196,9 +211,11 @@ def _is_volume_set(words: list[str]) -> WindowsCommandRequest | None:
 
 
 def _is_volume_mute(words: list[str]) -> WindowsCommandRequest | None:
+    if words == ["без", "звука"]:
+        return WindowsCommandRequest(WindowsCommand.VOLUME_MUTE)
     if not _has(words, _VOLUME):
         return None
-    if _has_any(words, _UNMUTE_WORDS):
+    if _has_any(words, _UNMUTE_WORDS) and "без" not in words:
         return WindowsCommandRequest(WindowsCommand.VOLUME_UNMUTE)
     if _has_any(words, _MUTE_WORDS):
         return WindowsCommandRequest(WindowsCommand.VOLUME_MUTE)
