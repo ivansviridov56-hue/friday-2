@@ -129,10 +129,14 @@ Stage 49 done (Windows voice commands, `49a`-`49i`, `pytest`: 3827 passed on Win
 - `friday/windows_commands.py`, `windows_actions.py`, `windows_handler.py`, `windows_tool.py`: local voice control + `windows_control` LLM tool for master volume (up/down/relative step/set 0-100%/max/half/min/mute/unmute via `Win32VolumeController`), minimize all windows (`Win+D`), lock workstation (`LockWorkStation()`), and Windows Settings (`ms-settings:`), wired into `COMMAND_ORDER` between `"artist"` and `"music"` and registered in `friday/voice.py` and `friday/stress_live.py`.
 - `fix-stage-49` (`49d`-`49i`) adds `stress_live` `"windows"` handler registration; parser hardening + Whisper 1st-person slips (`выключу звук`, `заблокирую компьютер`, `подними/опусти громкость на N`, `сделай чуть потише`, `громкость на максимум/минимум`); silent island volume UX (`island=False` on `CommandReply`/`MessageAdded` + `on_volume_changed` -> `VolumeIndicatorTriggered` so volume commands show only the slider without island text); `windows_control` LLM tool + `persona.py` tool-use prompt; and Russian TTS fixes (`translit.py` dictionary + consonant-`y` + acronym doubles, `tts_numbers.py` markdown `*` before math fix + symbol cleanup).
 
+Stage 51 done (voice launcher for apps, websites & custom scenes, `51a`-`51d`, `pytest`: 3865 passed on Windows; on branch `stage-51`, checked live):
+- Built-in catalog (`yandex_browser`, `telegram`/Unigram, `steam`, `youtube`, `github`, `explorer`, `calculator`, `notepad`) and 3 starter scenes (`game_mode`, `work_mode`, `chill_mode`) in `friday/launcher_defaults.py` + `friday/launcher_catalog.py` + `friday/launcher_actions.py`.
+- Fast local whitelist command parser (`friday/launcher_commands.py`, `friday/launcher_handler.py` in `COMMAND_ORDER`) plus `open_app_or_scene` LLM tool (`friday/launcher_tool.py`, including Mistral text-JSON tool call parsing in `friday/llm_stream.py`).
+- Settings -> **«Ассистент»** custom targets & scenes editor (`friday/ui/launcher_settings.js`, `index.html`, `styles.css`, `app.js`), `browse_launcher_exe` native file picker (`friday/window.py`), live `LauncherConfigChanged` catalog reload without restart (`friday/settings_service.py`, `friday/voice.py`), verb-less exact custom scene triggers (`"за работу"`), `"сцена <name>"` prefix support, and live per-turn custom launcher hints in `friday/persona.py`.
+
 ## Planned next (ask the user for preferences/edits before starting each)
 
-- **Stage 50**: Smart island behaviour in fullscreen games and videos (suppress hover/overlays when a fullscreen app is active).
-- **Stage 51**: Voice launcher for apps, websites, and user scenes (e.g. "game mode").
+- **Stage 50**: Smart island behaviour in fullscreen games and videos (suppress hover/overlays when a fullscreen app is active; previously skipped by user before Stage 51).
 - **Stage 52**: Recent notifications feed ("what arrived while I was away?", stored in memory / island panel).
 
 ## Decisions made
