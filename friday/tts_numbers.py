@@ -145,7 +145,8 @@ def _normalize_math(text: str) -> str:
     out = _MATH_SPACED_MINUS_RE.sub(" минус ", text)
     out = re.sub(r"\s*\+\s*", " плюс ", out)
     out = re.sub(r"\s*=\s*", " равно ", out)
-    out = re.sub(r"\s*[×*]\s*", " умножить на ", out)
+    out = re.sub(r"\s*×\s*", " умножить на ", out)
+    out = re.sub(r"(?<=\d)\s*\*\s*(?=\d)", " умножить на ", out)
     out = re.sub(r"(?<=\d)\s*/\s*(?=\d)", " разделить на ", out)
     return re.sub(r"\s*÷\s*", " разделить на ", out)
 
@@ -185,7 +186,12 @@ def _cleanup_symbols(text: str) -> str:
     out = re.sub(r"\s*[–—]\s*", ", ", out)
     out = re.sub(r"(?<=[0-9А-Яа-яЁё])\s*…\s*(?=минус\s|плюс\s|[+-]?\d)", ", ", out)
     out = out.replace("…", "...")
+    out = re.sub(r"(?m)(?:^|\s)[#>]+(?=\s)", " ", out)
+    out = re.sub(r"[*`~]+", "", out)
+    out = re.sub(r"(?<=\w)_(?=\w)", " ", out)
+    out = out.replace("_", "")
     for ch, spoken in (
+        ("&", " и "),
         ("№", " номер "), ("+", " плюс "), ("=", " равно "), ("%", " процент "),
         ("°", " градус "), ("$", " доллар "), ("€", " евро "), ("₽", " рубль "),
         ("£", " фунт "), ("¥", " иена "), ("/", " "),

@@ -226,3 +226,12 @@ def test_display_chunks_and_text_reveal_stay_unchanged_with_numbers():
         pos = span[1]
     assert model.calls[0][0] == "В четырнадцать ноль-ноль будет двадцать пять градусов Цельсия."
     assert model.calls[1][0] == "Пайтон три точка двенадцать готов."
+
+
+def test_markdown_and_ampersand_are_cleaned_for_silero():
+    model = FakeModel()
+    voice = SileroVoice(loader=lambda: model)
+    voice.synthesize("Проверь **Edge** & `Excel`, _Friday_!")
+    assert model.calls[0][0] == "Проверь Эдж и Эксель, Фрайдэй!"
+    voice.synthesize("3 * 4 = 12")
+    assert model.calls[1][0] == "три умножить на четыре равно двенадцать"

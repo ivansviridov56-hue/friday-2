@@ -55,22 +55,139 @@ _DICTIONARY = {
     "blue": "блю",
     "red": "ред",
     "ti": "ти-ай",
+    "microsoft": "майкрософт",
+    "edge": "эдж",
+    "browser": "браузер",
+    "firefox": "файрфокс",
+    "online": "онлайн",
+    "offline": "офлайн",
+    "update": "апдейт",
+    "openrouter": "опенраутер",
+    "cloudflare": "клаудфлэр",
+    "openai": "опен-эй-ай",
+    "deepseek": "дипсик",
+    "qwen": "квен",
+    "groq": "грок",
+    "whatsapp": "вотсап",
+    "viber": "вайбер",
+    "zoom": "зум",
+    "twitch": "твич",
+    "reddit": "реддит",
+    "tiktok": "тикток",
+    "bluetooth": "блютуз",
+    "wifi": "вайфай",
+    "voice": "войс",
+    "audio": "аудио",
+    "video": "видео",
+    "sound": "саунд",
+    "play": "плэй",
+    "pause": "пауза",
+    "next": "некст",
+    "stop": "стоп",
+    "mode": "мод",
+    "game": "гейм",
+    "time": "тайм",
+    "code": "код",
+    "file": "файл",
+    "email": "имейл",
+    "gmail": "джимэйл",
+    "office": "офис",
+    "word": "ворд",
+    "excel": "эксель",
+    "powerpoint": "пауэрпоинт",
+    "photoshop": "фотошоп",
+    "settings": "сеттингс",
+    "match": "матч",
+    "patch": "патч",
+    "friday": "фрайдэй",
+    "jarvis": "джарвис",
+    "powershell": "пауэршелл",
+    "sorry": "сорри",
+    "hello": "хэллоу",
+    "okay": "окэй",
+    "ok": "ок",
+    "key": "ки",
+    "keyboard": "киборд",
+    "mouse": "маус",
+    "house": "хаус",
+    "phone": "фон",
+    "server": "сервер",
+    "client": "клиент",
+    "system": "систем",
+    "error": "эррор",
+    "build": "билд",
+    "stage": "стэйдж",
+    "merge": "мёрдж",
+    "nice": "найс",
+    "cool": "кул",
+    "school": "скул",
+    "schedule": "скедьюл",
+    "watch": "вотч",
+    "light": "лайт",
+    "right": "райт",
+    "high": "хай",
+    "what": "вот",
+    "why": "уай",
+    "where": "уэр",
+    "when": "уэн",
+    "who": "ху",
+    "ipad": "айпэд",
+    "macbook": "макбук",
+    "airpods": "эйрподс",
+    "samsung": "самсунг",
+    "xiaomi": "сяоми",
+    "lenovo": "леново",
+    "asus": "асус",
+    "acer": "эйсер",
+    "radeon": "радеон",
+    "chatgpt": "чат-джи-пи-ти",
+    "cursor": "курсор",
+    "vscode": "ви-эс-код",
+    "docker": "докер",
+    "git": "гит",
+    "notion": "ноушн",
+    "figma": "фигма",
 }
 
 # Longer pairs first, so "sh" wins over "s" + "h".
+_TRIGRAPHS = {
+    "tch": "ч",
+    "igh": "ай",
+    "sch": "ш",
+}
+
 _DIGRAPHS = {
     "sh": "ш",
     "ch": "ч",
     "zh": "ж",
     "kh": "х",
     "ph": "ф",
+    "wh": "в",
     "ts": "ц",
     "ck": "к",
     "th": "з",
     "qu": "кв",
+    "ng": "нг",
     "oo": "у",
     "ee": "и",
     "ea": "и",
+    "ey": "эй",
+    "ay": "эй",
+    "oy": "ой",
+    "ou": "ау",
+    "au": "ау",
+    "bb": "б",
+    "dd": "д",
+    "ff": "ф",
+    "gg": "г",
+    "ll": "л",
+    "mm": "м",
+    "nn": "н",
+    "pp": "п",
+    "rr": "р",
+    "ss": "с",
+    "tt": "т",
+    "zz": "з",
 }
 
 _LETTERS = {
@@ -103,18 +220,30 @@ _LETTERS = {
 }
 
 
-def _spell(word: str) -> str:
+_VOWELS = frozenset("aeiouy")
+
+
+def _spell(word: str, *, collapse_doubles: bool = True) -> str:
     """Letter-by-letter fallback for a lowercase Latin word."""
     result: list[str] = []
     i = 0
     while i < len(word):
+        tri = word[i : i + 3]
+        if tri in _TRIGRAPHS:
+            result.append(_TRIGRAPHS[tri])
+            i += 3
+            continue
         pair = word[i : i + 2]
-        if pair in _DIGRAPHS:
+        if pair in _DIGRAPHS and (collapse_doubles or pair[0] != pair[1]):
             result.append(_DIGRAPHS[pair])
             i += 2
+            continue
+        ch = word[i]
+        if ch == "y" and i > 0 and word[i - 1] not in _VOWELS:
+            result.append("и")
         else:
-            result.append(_LETTERS[word[i]])
-            i += 1
+            result.append(_LETTERS[ch])
+        i += 1
     return "".join(result)
 
 
@@ -129,7 +258,8 @@ def _apply_case(original: str, cyrillic: str) -> str:
 def _convert_word(match: re.Match[str]) -> str:
     original = match.group(0)
     lower = original.lower()
-    cyrillic = _DICTIONARY.get(lower) or _spell(lower)
+    is_caps = len(original) > 1 and original.isupper()
+    cyrillic = _DICTIONARY.get(lower) or _spell(lower, collapse_doubles=not is_caps)
     return _apply_case(original, cyrillic)
 
 

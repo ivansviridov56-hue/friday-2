@@ -55,3 +55,22 @@ def test_latin_inside_russian_text_keeps_the_rest():
 def test_dictionary_music_and_tech_terms():
     assert latin_to_cyrillic("Blink Cent Savage Seconds") == "Блинк Сент Сэвидж Секондс"
     assert latin_to_cyrillic("Nvidia GeForce Ryzen") == "Энвидиа Джифорс Райзен"
+
+
+def test_common_software_and_tech_words():
+    assert latin_to_cyrillic("Открой Edge и Chrome") == "Открой Эдж и Хром"
+    assert latin_to_cyrillic("Bluetooth и WiFi") == "Блютуз и Вайфай"
+    assert latin_to_cyrillic("Microsoft Office и Excel") == "Майкрософт Офис и Эксель"
+    assert latin_to_cyrillic("Cloudflare и OpenRouter") == "Клаудфлэр и Опенраутер"
+
+
+def test_trigraphs_and_double_letters():
+    assert latin_to_cyrillic("match") == "матч"
+    assert latin_to_cyrillic("sketch") == "скеч"
+    assert latin_to_cyrillic("chill") == "чил"
+
+
+def test_assistant_names_and_consonant_y_and_acronyms():
+    assert latin_to_cyrillic("Friday и Jarvis") == "Фрайдэй и Джарвис"
+    assert latin_to_cyrillic("copy boy") == "копи бой"
+    assert latin_to_cyrillic("CSS") == "КСС"
