@@ -101,6 +101,7 @@ from friday.ym_ui import build_launcher
 from friday.artist_handler import make_artist_handler
 from friday.windows_actions import Win32WindowsActions
 from friday.windows_handler import make_windows_handler
+from friday.windows_tool import make_windows_tool
 from friday.artist_search import ArtistSearch
 from friday.ym_artist_ui import build_artist_launcher
 
@@ -205,6 +206,13 @@ def _start_assistant(
             card_launcher=wave_card_launcher,
         )
 
+        windows_actions = Win32WindowsActions(
+            Win32VolumeController(),
+            on_volume_changed=lambda pct, muted: bus.publish(
+                VolumeIndicatorTriggered(pct, muted)
+            ),
+        )
+        windows_tool = make_windows_tool(windows_actions)
         handlers = {
             "memory": make_memory_handler(memory, on_forgotten=history.clear),
             "screen": make_screen_handler(
@@ -222,14 +230,7 @@ def _start_assistant(
             "wave": make_wave_handler(wave_launcher),
             "play": make_play_handler(track_search, track_launcher),
             "artist": make_artist_handler(artist_search, artist_launcher),
-            "windows": make_windows_handler(
-                Win32WindowsActions(
-                    Win32VolumeController(),
-                    on_volume_changed=lambda pct, muted: bus.publish(
-                        VolumeIndicatorTriggered(pct, muted)
-                    ),
-                )
-            ),
+            "windows": make_windows_handler(windows_actions),
             "music": make_music_handler(music_controller),
         }
         capabilities = describe_capabilities(handlers.keys())
@@ -248,7 +249,7 @@ def _start_assistant(
             events=bus,
             history=history,
             commands=build_command_chain(handlers),
-            tools=(weather_tool, *memory_tools, *music_tools),
+            tools=(weather_tool, *memory_tools, *music_tools, windows_tool),
         )
 
         def run_turn(item) -> None:
