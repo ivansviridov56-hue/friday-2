@@ -113,12 +113,19 @@ def test_custom_aliases_and_live_reload() -> None:
 
     catalog.reload(
         parsed_targets,
-        {"Стрим": [{"kind": "music_pause"}]},
-        parsed_aliases,
+        {"Стрим": [{"kind": "music_pause"}], "работа": [{"kind": "music_pause"}]},
+        {**parsed_aliases, "работа": ["за работу"]},
     )
     assert catalog.resolve_target("письма").url == "https://mail.yandex.ru"
     assert catalog.resolve_scene("эфир").label == "Стрим"
+    assert catalog.resolve_scene("работу").key == "custom_scene:работа"
+    assert catalog.resolve_scene("сцена работа").key == "custom_scene:работа"
+    prompt_hint = catalog.format_custom_prompt()
+    assert "Почта" in prompt_hint and "письма" in prompt_hint
+    assert "работа" in prompt_hint and "за работу" in prompt_hint
 
     catalog.reload({}, {}, {})
     assert catalog.resolve_target("письма") is None
     assert catalog.resolve_scene("эфир") is None
+    assert catalog.format_custom_prompt() == ""
+

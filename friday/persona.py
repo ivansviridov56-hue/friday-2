@@ -98,6 +98,7 @@ def build_system_prompt(
     capabilities: Sequence[str] | None = None,
     now: datetime | None = None,
     saved_cities: Sequence[str] = (),
+    custom_launcher_hint: str = "",
 ) -> str:
     """Build the system prompt with current capabilities, local date/time and saved cities."""
     base = _CORE_TEMPLATE.format(
@@ -108,4 +109,7 @@ def build_system_prompt(
     cities = [" ".join(city.split()) for city in saved_cities if city and city.strip()]
     if cities:
         parts.append("Сохранённые города пользователя для погоды: " + ", ".join(cities) + ".")
+    launcher_text = " ".join(custom_launcher_hint.split())
+    if launcher_text:
+        parts.append(launcher_text)
     return "\n\n".join(parts)

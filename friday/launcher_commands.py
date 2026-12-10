@@ -117,6 +117,9 @@ def _resolve_target_tokens(tokens: list[str], catalog: LauncherCatalog):
     return None
 
 
+_SCENE_PREFIX_NOUNS = frozenset({"сцена", "сцену", "режим"})
+
+
 def parse_launcher_command(
     text: str,
     catalog: LauncherCatalog,
@@ -125,13 +128,36 @@ def parse_launcher_command(
     if not text or "?" in text:
         return None
     words = _tokenize(text)
-    if len(words) < 2 or len(words) > 8:
+    if not words or len(words) > 8:
         return None
     if any(w in _QUESTION_WORDS or w in _VETO_WORDS for w in words):
         return None
     if _has_blocked_stem(words):
         return None
 
+    full_phrase = " ".join(words)
+    if len(words) <= 6:
+        custom_scene = catalog.resolve_scene(full_phrase)
+        if custom_scene is not None and custom_scene.key.startswith("custom_scene:"):
+            req = LauncherCommandRequest(
+                LauncherCommandKind.RUN_SCENE, custom_scene.key, custom_scene.label
+            )
+            log.info("launcher command custom_scene=%s from %r", custom_scene.key, text)
+            return req
+
+    if len(words) >= 2 and words[0] in _SCENE_PREFIX_NOUNS:
+        prefixed_scene = catalog.resolve_scene(full_phrase) or catalog.resolve_scene(
+            " ".join(words[1:])
+        )
+        if prefixed_scene is not None:
+            req = LauncherCommandRequest(
+                LauncherCommandKind.RUN_SCENE, prefixed_scene.key, prefixed_scene.label
+            )
+            log.info("launcher command scene=%s from %r", prefixed_scene.key, text)
+            return req
+
+    if len(words) < 2:
+        return None
     verb = words[0]
     if verb not in _SCENE_VERBS:
         return None
@@ -161,3 +187,4 @@ def parse_launcher_command(
         log.info("launcher command target=%s from %r", target.key, text)
         return req
     return None
+

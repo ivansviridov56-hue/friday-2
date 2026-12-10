@@ -80,3 +80,11 @@ def test_prompt_encourages_using_available_tools_instead_of_refusal():
     assert "windows_control" in prompt
     assert "open_app_or_scene" in prompt
     assert "вместо отказа" in prompt
+
+
+def test_prompt_includes_custom_launcher_hint_when_present():
+    hint = "Пользовательские сцены: работа (фразы: за работу)."
+    prompt = build_system_prompt(custom_launcher_hint=hint)
+    assert hint in prompt
+    assert "Пользовательские сцены" not in build_system_prompt(custom_launcher_hint="")
+

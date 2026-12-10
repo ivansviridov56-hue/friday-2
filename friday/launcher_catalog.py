@@ -324,4 +324,55 @@ class LauncherCatalog:
             return None
         with self._lock:
             key = self._scene_aliases.get(norm)
+            if key is None and " " not in norm:
+                if norm.endswith("у"):
+                    key = self._scene_aliases.get(norm[:-1] + "а")
+                elif norm.endswith("ю"):
+                    key = self._scene_aliases.get(norm[:-1] + "я")
+            if key is None:
+                for prefix in ("сцена ", "сцену ", "режим "):
+                    if norm.startswith(prefix):
+                        tail = norm[len(prefix) :].strip()
+                        if tail:
+                            key = self._scene_aliases.get(tail)
+                            if key is None and " " not in tail:
+                                if tail.endswith("у"):
+                                    key = self._scene_aliases.get(tail[:-1] + "а")
+                                elif tail.endswith("ю"):
+                                    key = self._scene_aliases.get(tail[:-1] + "я")
+                            if key is not None:
+                                break
             return self._scenes.get(key) if key else None
+
+    def format_custom_prompt(self) -> str:
+        """Short live description of user-defined targets/scenes for the LLM prompt."""
+        with self._lock:
+            custom_targets = [
+                t for t in self._targets.values() if t.key.startswith("custom:")
+            ]
+            custom_scenes = [
+                s for s in self._scenes.values() if s.key.startswith("custom_scene:")
+            ]
+        parts: list[str] = []
+        if custom_targets:
+            items = []
+            for t in custom_targets:
+                extra = [
+                    a
+                    for a in t.aliases
+                    if a not in {normalize_phrase(t.label), normalize_phrase(t.key.removeprefix("custom:"))}
+                ]
+                items.append(
+                    f"{t.label} (фразы: {', '.join(extra)})" if extra else t.label
+                )
+            parts.append("Пользовательские программы и сайты: " + "; ".join(items) + ".")
+        if custom_scenes:
+            items = []
+            for s in custom_scenes:
+                extra = [a for a in s.aliases if a != normalize_phrase(s.label)]
+                items.append(
+                    f"{s.label} (фразы: {', '.join(extra)})" if extra else s.label
+                )
+            parts.append("Пользовательские сцены: " + "; ".join(items) + ".")
+        return " ".join(parts)
+

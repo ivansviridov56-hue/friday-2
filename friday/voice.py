@@ -268,6 +268,7 @@ def _start_assistant(
                 build_system_prompt(
                     capabilities=capabilities,
                     saved_cities=saved_cities(),
+                    custom_launcher_hint=launcher_catalog.format_custom_prompt(),
                 ),
                 memory.facts(),
             ),

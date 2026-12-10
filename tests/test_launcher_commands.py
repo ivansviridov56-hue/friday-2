@@ -71,7 +71,11 @@ def test_parses_starter_scenes_and_whisper_slips() -> None:
 def test_parses_custom_targets_and_accusative_endings() -> None:
     catalog = LauncherCatalog(
         custom_targets={"почта": {"url": "https://mail.yandex.ru"}},
-        custom_scenes={"стрим": [{"kind": "music_pause"}]},
+        custom_scenes={
+            "стрим": [{"kind": "music_pause"}],
+            "работа": [{"kind": "volume_set", "percent": 100}],
+        },
+        custom_scene_aliases={"работа": ["за работу"]},
     )
     req_mail = parse_launcher_command("открой почту", catalog)
     assert req_mail is not None
@@ -82,6 +86,15 @@ def test_parses_custom_targets_and_accusative_endings() -> None:
     assert req_scene is not None
     assert req_scene.kind is LauncherCommandKind.RUN_SCENE
     assert req_scene.key == "custom_scene:стрим"
+
+    for phrase in ("за работу", "сцена работа", "режим работа", "включи работу"):
+        req = parse_launcher_command(phrase, catalog)
+        assert req is not None, f"failed to parse custom scene: {phrase!r}"
+        assert req.kind is LauncherCommandKind.RUN_SCENE
+        assert req.key == "custom_scene:работа"
+
+    assert parse_launcher_command("режим работы", catalog).key == "work_mode"
+    assert parse_launcher_command("работа не волк", catalog) is None
 
 
 def test_rejects_questions_past_tense_negations_and_free_speech() -> None:
