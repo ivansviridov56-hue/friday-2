@@ -76,6 +76,9 @@ def test_public_methods_are_the_whole_page_api():
         "set_island_volume",
         "set_island_volume_osd",
         "set_weather_cities",
+        "set_launcher_targets",
+        "set_launcher_scenes",
+        "browse_launcher_exe",
         "toggle_music",
     }
 

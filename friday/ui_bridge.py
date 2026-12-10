@@ -45,6 +45,7 @@ from friday.ui_events import (
     InputIndicatorTriggered,
     SystemAudioSilentChanged,
     WeatherCitiesChanged,
+    LauncherConfigChanged,
     VolumeIndicatorTriggered,
     WinNotificationArrived,
     IslandGlassChanged,
@@ -220,6 +221,7 @@ class UiBridge:
                 VolumeIndicatorTriggered,
                 SystemAudioSilentChanged,
                 WeatherCitiesChanged,
+                LauncherConfigChanged,
                 WinNotificationArrived,
             ),
         ):

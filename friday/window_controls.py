@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 
 Action = Callable[[], object]
 ResizeAction = Callable[[int, int], object]
+BrowseAction = Callable[[], str]
 
 MIN_SIZE = (320, 420)
 MAX_SIZE = (4000, 3000)
@@ -38,6 +39,7 @@ class WindowControls:
         self._minimize: Action | None = None
         self._close: Action | None = None
         self._resize: ResizeAction | None = None
+        self._browse_exe: BrowseAction | None = None
         self._lock = threading.Lock()
 
     def bind(
@@ -45,17 +47,20 @@ class WindowControls:
         minimize: Action,
         close: Action,
         resize: ResizeAction | None = None,
+        browse_exe: BrowseAction | None = None,
     ) -> None:
         with self._lock:
             self._minimize = minimize
             self._close = close
             self._resize = resize
+            self._browse_exe = browse_exe
 
     def unbind(self) -> None:
         with self._lock:
             self._minimize = None
             self._close = None
             self._resize = None
+            self._browse_exe = None
 
     def minimize(self) -> bool:
         with self._lock:
@@ -66,6 +71,19 @@ class WindowControls:
         with self._lock:
             action = self._close
         return self._run("close", action)
+
+    def browse_exe(self) -> str:
+        with self._lock:
+            action = self._browse_exe
+        if action is None:
+            log.info("window browse_exe ignored: the window is not ready")
+            return ""
+        try:
+            picked = action()
+        except Exception:
+            log.exception("window browse_exe failed")
+            return ""
+        return picked if isinstance(picked, str) else ""
 
     def resize(self, width: float, height: float) -> bool:
         with self._lock:

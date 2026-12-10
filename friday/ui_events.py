@@ -9,7 +9,7 @@ import logging
 import threading
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Callable, Literal
+from typing import Any, Callable, Literal
 
 logger = logging.getLogger(__name__)
 
@@ -293,6 +293,15 @@ class WeatherCitiesChanged:
 
 
 @dataclass(frozen=True)
+class LauncherConfigChanged:
+    """Saved custom launcher targets and scenes; remembered by the bus."""
+
+    targets: dict[str, dict[str, Any]]
+    scenes: dict[str, list[dict[str, Any]]]
+    scene_aliases: dict[str, list[str]]
+
+
+@dataclass(frozen=True)
 class WinNotificationArrived:
     """One Windows toast notification for the island. Not remembered by the bus."""
 
@@ -339,6 +348,7 @@ UiEvent = (
     | VolumeIndicatorTriggered
     | SystemAudioSilentChanged
     | WeatherCitiesChanged
+    | LauncherConfigChanged
     | WinNotificationArrived
 )
 Listener = Callable[[UiEvent], None]
@@ -379,6 +389,7 @@ class UiEventBus:
         self._last_island_volume_osd: IslandVolumeOsdChanged | None = None
         self._last_audio_silent: SystemAudioSilentChanged | None = None
         self._last_weather_cities: WeatherCitiesChanged | None = None
+        self._last_launcher_config: LauncherConfigChanged | None = None
         self._lock = threading.Lock()
 
     def subscribe(self, listener: Listener) -> None:
@@ -408,6 +419,7 @@ class UiEventBus:
                     self._last_island_volume_osd,
                     self._last_audio_silent,
                     self._last_weather_cities,
+                    self._last_launcher_config,
                     self._last_accent,
                     self._last_state,
                     self._last_cover,
@@ -478,6 +490,8 @@ class UiEventBus:
                 self._last_audio_silent = event
             elif isinstance(event, WeatherCitiesChanged):
                 self._last_weather_cities = event
+            elif isinstance(event, LauncherConfigChanged):
+                self._last_launcher_config = event
             listeners = list(self._listeners)
         for listener in listeners:
             self._deliver(listener, event)

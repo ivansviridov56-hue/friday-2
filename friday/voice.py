@@ -85,6 +85,7 @@ from friday.ui_events import (
     EyeMusicChanged,
     IslandEdgeChanged,
     IslandLookChanged,
+    LauncherConfigChanged,
     LyricsModeChanged,
     State,
     StateChanged,
@@ -141,6 +142,7 @@ def _start_assistant(
     recorder = None
     level_publisher = None
     cover_publisher = None
+    on_launcher_config = None
     try:
         bus.publish(StateChanged(State.LOADING))
         tts_choice = choose_tts(os.environ.get("TTS_ENGINE"))
@@ -217,7 +219,18 @@ def _start_assistant(
             ),
         )
         windows_tool = make_windows_tool(windows_actions)
-        launcher_catalog = LauncherCatalog()
+        launcher_catalog = LauncherCatalog(
+            settings.launcher_targets() if settings is not None else None,
+            settings.launcher_scenes() if settings is not None else None,
+            settings.launcher_scene_aliases() if settings is not None else None,
+        )
+
+        def _sync_launcher_config(event: UiEvent) -> None:
+            if isinstance(event, LauncherConfigChanged):
+                launcher_catalog.reload(event.targets, event.scenes, event.scene_aliases)
+
+        on_launcher_config = _sync_launcher_config
+        bus.subscribe(on_launcher_config)
         launcher_actions = Win32LauncherActions(
             launcher_catalog,
             windows=windows_actions,
@@ -323,6 +336,8 @@ def _start_assistant(
         bus.publish(StateChanged(State.ERROR))
     finally:
         text_input.set_handler(None)
+        if on_launcher_config is not None:
+            bus.unsubscribe(on_launcher_config)
         if listener is not None:
             listener.stop()
         if trigger is not None:

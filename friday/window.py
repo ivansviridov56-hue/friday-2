@@ -95,11 +95,30 @@ def run_window(
         else:
             window.minimize()
 
+    def browse_exe() -> str:
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", None)
+        if dialog_type is None:
+            dialog_type = getattr(webview, "OPEN_DIALOG", 10)
+        try:
+            picked = window.create_file_dialog(
+                dialog_type,
+                allow_multiple=False,
+                file_types=("Программы (*.exe)|*.exe", "Все файлы (*.*)|*.*"),
+            )
+        except Exception:
+            logger.exception("file dialog failed")
+            return ""
+        if not picked:
+            return ""
+        first = picked[0] if isinstance(picked, (list, tuple)) else picked
+        return str(first) if first else ""
+
     if controls is not None:
         controls.bind(
             minimize_window,
             lifecycle.hide if lifecycle is not None else window.destroy,
             window.resize,
+            browse_exe=browse_exe,
         )
     cloak = WindowCloak(window)
     motion = WindowMotion(window)

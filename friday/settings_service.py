@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import logging
 import threading
 from collections.abc import Mapping
@@ -25,6 +26,13 @@ from friday.circles_style import CIRCLE_STYLES, parse_circles_style
 from friday.island_notif import DEFAULT_STYLE as DEFAULT_NOTIF_STYLE, STYLES as NOTIF_STYLES
 from friday.settings_store import CHOICES, TOGGLE_CHOICES
 from friday.theme import THEMES, parse_theme
+from friday.launcher_catalog import (
+    MAX_SCENE_STEPS,
+    parse_launcher_scene_aliases,
+    parse_launcher_scenes,
+    parse_launcher_targets,
+)
+from friday.launcher_defaults import DEFAULT_TARGETS
 from friday.weather_cities import parse_weather_aliases, parse_weather_cities
 from friday.ui_events import (
     CirclesStyleChanged,
@@ -37,6 +45,7 @@ from friday.ui_events import (
     IslandTransparencyChanged,
     IslandViewChanged,
     IslandGlassChanged,
+    LauncherConfigChanged,
     LyricsModeChanged,
     IslandCapsChanged,
     IslandVolumeChanged,
@@ -123,6 +132,15 @@ class SettingsService:
         }
         self._weather_cities: tuple[str, ...] = tuple(saved.get("weather_cities") or ())
         self._weather_aliases: dict[str, str] = parse_weather_aliases(saved.get("weather_aliases")) or {}
+        self._launcher_targets: dict[str, dict[str, Any]] = (
+            parse_launcher_targets(saved.get("launcher_targets")) or {}
+        )
+        self._launcher_scenes: dict[str, list[dict[str, Any]]] = (
+            parse_launcher_scenes(saved.get("launcher_scenes")) or {}
+        )
+        self._launcher_scene_aliases: dict[str, list[str]] = (
+            parse_launcher_scene_aliases(saved.get("launcher_scene_aliases")) or {}
+        )
 
     def _island_percent(self, theme: str) -> int:
         """Island transparency of a theme; the caller holds the lock."""
@@ -136,6 +154,9 @@ class SettingsService:
             island_percent = self._island_percent(values["theme"])
             sens = dict(self._sensitivities)
             cities = self._weather_cities
+            targets = copy.deepcopy(self._launcher_targets)
+            scenes = copy.deepcopy(self._launcher_scenes)
+            scene_aliases = copy.deepcopy(self._launcher_scene_aliases)
         self._bus.publish(CirclesStyleChanged(values["circles"]))
         self._bus.publish(ThemeChanged(values["theme"]))
         self._bus.publish(TransparencyChanged(percent))
@@ -159,6 +180,7 @@ class SettingsService:
         self._bus.publish(IslandVolumeChanged(values["island_volume"] == "on"))
         self._bus.publish(IslandVolumeOsdChanged(values["island_volume_osd"] == "on"))
         self._bus.publish(WeatherCitiesChanged(cities))
+        self._bus.publish(LauncherConfigChanged(targets, scenes, scene_aliases))
 
     @staticmethod
     def _view_event(values: Mapping[str, str]) -> IslandViewChanged:
@@ -336,6 +358,70 @@ class SettingsService:
         self._save(values)
         return True
 
+    def launcher_targets(self) -> dict[str, dict[str, Any]]:
+        """Saved custom launcher targets from data/settings.json."""
+        with self._lock:
+            return copy.deepcopy(self._launcher_targets)
+
+    def launcher_scenes(self) -> dict[str, list[dict[str, Any]]]:
+        """Saved custom launcher scenes from data/settings.json."""
+        with self._lock:
+            return copy.deepcopy(self._launcher_scenes)
+
+    def launcher_scene_aliases(self) -> dict[str, list[str]]:
+        """Saved custom launcher scene aliases from data/settings.json."""
+        with self._lock:
+            return copy.deepcopy(self._launcher_scene_aliases)
+
+    def set_launcher_targets(self, raw: object) -> bool:
+        """Validate and save custom launcher targets; invalid mapping is rejected."""
+        parsed = parse_launcher_targets(raw)
+        if parsed is None:
+            return False
+        with self._lock:
+            self._launcher_targets = parsed
+            values = self._to_save()
+            event = LauncherConfigChanged(
+                copy.deepcopy(self._launcher_targets),
+                copy.deepcopy(self._launcher_scenes),
+                copy.deepcopy(self._launcher_scene_aliases),
+            )
+        self._bus.publish(event)
+        self._save(values)
+        return True
+
+    def set_launcher_scenes(self, raw: object, aliases: object = None) -> bool:
+        """Validate and save custom launcher scenes (and optional aliases)."""
+        parsed = parse_launcher_scenes(raw)
+        if parsed is None:
+            return False
+        parsed_aliases: dict[str, list[str]] | None = None
+        if aliases is not None:
+            parsed_aliases = parse_launcher_scene_aliases(aliases)
+            if parsed_aliases is None:
+                return False
+        with self._lock:
+            self._launcher_scenes = parsed
+            if parsed_aliases is not None:
+                self._launcher_scene_aliases = {
+                    name: vals for name, vals in parsed_aliases.items() if name in parsed
+                }
+            else:
+                self._launcher_scene_aliases = {
+                    name: vals
+                    for name, vals in self._launcher_scene_aliases.items()
+                    if name in parsed
+                }
+            values = self._to_save()
+            event = LauncherConfigChanged(
+                copy.deepcopy(self._launcher_targets),
+                copy.deepcopy(self._launcher_scenes),
+                copy.deepcopy(self._launcher_scene_aliases),
+            )
+        self._bus.publish(event)
+        self._save(values)
+        return True
+
     def snapshot(self) -> dict:
         """Current choices and the lists of allowed values, for the settings panel."""
         with self._lock:
@@ -344,6 +430,9 @@ class SettingsService:
             island_percents = {t: self._island_percent(t) for t in THEMES}
             sens = dict(self._sensitivities)
             cities = list(self._weather_cities)
+            targets = copy.deepcopy(self._launcher_targets)
+            scenes = copy.deepcopy(self._launcher_scenes)
+            scene_aliases = copy.deepcopy(self._launcher_scene_aliases)
         return {
             "current": current,
             "themes": list(THEMES),
@@ -365,11 +454,19 @@ class SettingsService:
             "island_toggle_choices": list(TOGGLE_CHOICES),
             "island_notif_styles": list(NOTIF_STYLES),
             "weather_cities": cities,
+            "launcher_targets": targets,
+            "launcher_scenes": scenes,
+            "launcher_scene_aliases": scene_aliases,
+            "launcher_builtin_targets": [
+                {"key": t.key, "label": t.label, "kind": t.kind}
+                for t in DEFAULT_TARGETS
+            ],
+            "launcher_max_scene_steps": MAX_SCENE_STEPS,
         }
 
     def _to_save(self) -> dict[str, Any]:
         """What goes to the file; the caller holds the lock."""
-        data = {
+        data: dict[str, Any] = {
             **self._values,
             **self._sensitivities,
             "transparency": dict(self._percents),
@@ -378,6 +475,14 @@ class SettingsService:
         }
         if self._weather_aliases:
             data["weather_aliases"] = dict(self._weather_aliases)
+        if self._launcher_targets:
+            data["launcher_targets"] = copy.deepcopy(self._launcher_targets)
+        if self._launcher_scenes:
+            data["launcher_scenes"] = copy.deepcopy(self._launcher_scenes)
+        if self._launcher_scene_aliases:
+            data["launcher_scene_aliases"] = copy.deepcopy(
+                self._launcher_scene_aliases
+            )
         return data
 
     def _set_sensitivity(

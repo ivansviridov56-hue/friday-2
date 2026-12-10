@@ -199,3 +199,16 @@ class WindowApi:
         if self._settings is None or not isinstance(raw, str):
             return False
         return self._settings.set_weather_cities(raw)
+
+    def set_launcher_targets(self, raw: object) -> bool:
+        if self._settings is None:
+            return False
+        return self._settings.set_launcher_targets(raw)
+
+    def set_launcher_scenes(self, raw: object, aliases: object = None) -> bool:
+        if self._settings is None:
+            return False
+        return self._settings.set_launcher_scenes(raw, aliases=aliases)
+
+    def browse_launcher_exe(self) -> str:
+        return self._controls.browse_exe()

@@ -6,6 +6,7 @@ from friday.launcher_catalog import (
     LauncherCatalog,
     is_safe_exe_path,
     is_safe_http_url,
+    parse_launcher_scene_aliases,
     parse_launcher_scenes,
     parse_launcher_targets,
 )
@@ -89,3 +90,35 @@ def test_parse_custom_targets_and_scenes_validates_strictly() -> None:
     catalog = LauncherCatalog(custom_targets=parsed_targets, custom_scenes=parsed_scenes)
     assert catalog.resolve_target("почта").url == "https://mail.yandex.ru"
     assert catalog.resolve_scene("стрим").label == "стрим"
+
+
+def test_custom_aliases_and_live_reload() -> None:
+    parsed_targets = parse_launcher_targets(
+        {
+            "Почта": {
+                "url": "https://mail.yandex.ru",
+                "aliases": "яндекс почта, письма, Яндекс Почта",
+            }
+        }
+    )
+    assert parsed_targets is not None
+    assert parsed_targets["Почта"]["aliases"] == ["яндекс почта", "письма"]
+
+    parsed_aliases = parse_launcher_scene_aliases({"Стрим": ["стримить", "эфир"]})
+    assert parsed_aliases == {"Стрим": ["стримить", "эфир"]}
+
+    catalog = LauncherCatalog()
+    assert catalog.resolve_target("письма") is None
+    assert catalog.resolve_scene("эфир") is None
+
+    catalog.reload(
+        parsed_targets,
+        {"Стрим": [{"kind": "music_pause"}]},
+        parsed_aliases,
+    )
+    assert catalog.resolve_target("письма").url == "https://mail.yandex.ru"
+    assert catalog.resolve_scene("эфир").label == "Стрим"
+
+    catalog.reload({}, {}, {})
+    assert catalog.resolve_target("письма") is None
+    assert catalog.resolve_scene("эфир") is None

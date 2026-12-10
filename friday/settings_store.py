@@ -22,6 +22,11 @@ from friday.lyrics_view import MODES as LYRICS_MODES
 from friday.hotkey_spec import normalize_hotkey
 from friday.island_expand import MODES as EXPAND_MODES
 from friday.island_notif import STYLES as NOTIF_STYLES
+from friday.launcher_catalog import (
+    parse_launcher_scene_aliases,
+    parse_launcher_scenes,
+    parse_launcher_targets,
+)
 from friday.weather_cities import parse_weather_aliases, parse_weather_cities
 
 log = logging.getLogger(__name__)
@@ -82,6 +87,17 @@ def _clean(raw: object) -> dict[str, Any]:
     aliases = parse_weather_aliases(raw.get("weather_aliases"))
     if aliases:
         cleaned["weather_aliases"] = aliases
+    launcher_targets = parse_launcher_targets(raw.get("launcher_targets"))
+    if launcher_targets:
+        cleaned["launcher_targets"] = launcher_targets
+    launcher_scenes = parse_launcher_scenes(raw.get("launcher_scenes"))
+    if launcher_scenes:
+        cleaned["launcher_scenes"] = launcher_scenes
+    launcher_scene_aliases = parse_launcher_scene_aliases(
+        raw.get("launcher_scene_aliases")
+    )
+    if launcher_scene_aliases:
+        cleaned["launcher_scene_aliases"] = launcher_scene_aliases
     return cleaned
 
 

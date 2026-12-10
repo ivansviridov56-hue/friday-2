@@ -10,6 +10,7 @@ from friday.ui_events import (
     ThemeChanged,
     TransparencyChanged,
     IslandGlassChanged,
+    LauncherConfigChanged,
     UiEventBus,
 )
 
@@ -126,7 +127,8 @@ def test_publish_initial_sends_all_four():
     assert EyeSensitivityChanged(50) in got
     assert EdgeSensitivityChanged(50) in got
     assert IslandGlassChanged("acrylic") in got
-    assert len(got) == 21
+    assert LauncherConfigChanged({}, {}, {}) in got
+    assert len(got) == 22
 
 
 def test_set_theme_applies_and_saves():
