@@ -16,6 +16,7 @@ from friday.llm_tools import (
     ToolCallAccumulator,
     ToolCallBatch,
     ToolSpec,
+    extract_text_tool_calls,
     run_tool_rounds,
 )
 
@@ -293,6 +294,15 @@ class LLMClient:
             calls = acc.calls()
             if calls:
                 return ToolCallBatch(calls, partial_text=text)
+        if tools_payload and text:
+            tool_names = frozenset(
+                str(t.get("function", {}).get("name") or "")
+                for t in tools_payload
+                if isinstance(t, dict)
+            ) - {""}
+            text_calls = extract_text_tool_calls(text, tool_names)
+            if text_calls:
+                return ToolCallBatch(text_calls)
         if not text:
             return "empty answer"
         if finish_reason == "length":

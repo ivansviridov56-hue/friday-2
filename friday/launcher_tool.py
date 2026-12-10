@@ -18,6 +18,12 @@ def _format_available(catalog: LauncherCatalog) -> str:
     return f"Программы и сайты: {targets}. Сцены: {scenes}."
 
 
+def _confirm_if_started(reply: str) -> str:
+    if reply.startswith(("Запускаю", "Открываю", "Включаю")):
+        return f"{reply} Кратко подтверди пользователю вслух, что выполнила просьбу."
+    return reply
+
+
 def make_launcher_tool(actions: LauncherActions, catalog: LauncherCatalog) -> ToolSpec:
     """Create `open_app_or_scene` ToolSpec backed by LauncherActions and LauncherCatalog."""
 
@@ -35,20 +41,20 @@ def make_launcher_tool(actions: LauncherActions, catalog: LauncherCatalog) -> To
             if kind == "scene":
                 scene = catalog.get_scene(name) or catalog.resolve_scene(name)
                 if scene is not None:
-                    return str(actions.run_scene(scene.key))
+                    return _confirm_if_started(str(actions.run_scene(scene.key)))
                 target = catalog.get_target(name) or catalog.resolve_target(name)
                 if target is not None:
-                    return str(actions.open_target(target.key))
+                    return _confirm_if_started(str(actions.open_target(target.key)))
                 scenes = ", ".join(s.label for s in catalog.scenes())
                 return f"Не знаю такой сцены. Доступные сцены: {scenes}."
 
             if kind in ("app_or_site", "app", "site", "target"):
                 target = catalog.get_target(name) or catalog.resolve_target(name)
                 if target is not None:
-                    return str(actions.open_target(target.key))
+                    return _confirm_if_started(str(actions.open_target(target.key)))
                 scene = catalog.get_scene(name) or catalog.resolve_scene(name)
                 if scene is not None:
-                    return str(actions.run_scene(scene.key))
+                    return _confirm_if_started(str(actions.run_scene(scene.key)))
                 targets = ", ".join(t.label for t in catalog.targets())
                 return f"Этого нет в безопасном списке запуска. Доступно: {targets}."
         except Exception as exc:

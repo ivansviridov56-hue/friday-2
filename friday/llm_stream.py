@@ -11,7 +11,12 @@ from typing import Any
 
 import requests
 
-from friday.llm_tools import ToolCallAccumulator, ToolCallBatch
+from friday.llm_tools import (
+    ToolCallAccumulator,
+    ToolCallBatch,
+    extract_text_tool_calls,
+    might_start_text_tool_call,
+)
 
 log = logging.getLogger(__name__)
 
@@ -246,6 +251,18 @@ def try_stream_endpoint(
         payload["tools"] = tools_payload
         payload["tool_choice"] = "auto"
 
+    tool_names = frozenset(
+        str(t.get("function", {}).get("name") or "")
+        for t in (tools_payload or ())
+        if isinstance(t, dict)
+    ) - {""}
+    hold_for_json = bool(tool_names)
+    held_sentences: list[str] = []
+
+    def _emit(sentence: str) -> None:
+        if on_sentence is not None and sentence:
+            on_sentence(sentence)
+
     response = None
     try:
         response = _post_stream(
@@ -265,8 +282,15 @@ def try_stream_endpoint(
             if chunk.delta:
                 saw_text = True
                 for sentence in acc.feed(chunk.delta):
-                    if on_sentence is not None:
-                        on_sentence(sentence)
+                    if hold_for_json:
+                        if might_start_text_tool_call(acc.full_text()):
+                            held_sentences.append(sentence)
+                            continue
+                        hold_for_json = False
+                        for held in held_sentences:
+                            _emit(held)
+                        held_sentences.clear()
+                    _emit(sentence)
     except _SseError as exc:
         interrupted = True
         if not saw_text and not tool_acc.calls():
@@ -294,6 +318,15 @@ def try_stream_endpoint(
     if calls and (finish_reason == "tool_calls" or not saw_text):
         return ToolCallBatch(calls, partial_text=acc.full_text())
 
+    if tool_names and saw_text:
+        text_calls = extract_text_tool_calls(acc.full_text(), tool_names)
+        if text_calls:
+            return ToolCallBatch(text_calls)
+
+    for held in held_sentences:
+        _emit(held)
+    held_sentences.clear()
+
     if interrupted and acc.emitted_count == 0 and not _COMPLETE_END_RE.search(acc.full_text()):
         return "stream interrupted"
 
@@ -305,8 +338,8 @@ def try_stream_endpoint(
             max_tokens,
         )
     tail = acc.flush(truncated=truncated)
-    if tail and on_sentence is not None:
-        on_sentence(tail)
+    if tail:
+        _emit(tail)
     full = acc.full_text()
     if not full:
         return "empty answer"

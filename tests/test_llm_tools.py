@@ -14,6 +14,7 @@ from friday.llm_tools import (
     ToolCallAccumulator,
     ToolSpec,
     execute_tool_calls,
+    extract_text_tool_calls,
 )
 from friday.ui_events import MessageAdded, UiEventBus
 from friday.weather_client import (
@@ -301,3 +302,89 @@ def test_weather_tool_splits_joined_city_strings() -> None:
     res = tool.handler({"cities": ["Москва и Питер"], "horizon": "today"})
     assert "Москве" in res and "Санкт-Петербурге" in res
     assert client.calls[-1][0] == ("Москва", "Питер")
+
+
+def test_extract_text_tool_calls_parses_mistral_json_and_ignores_prose() -> None:
+    allowed = {"open_app_or_scene", "windows_control"}
+    raw_arr = '[{"name": "open_app_or_scene", "arguments": {"kind": "app_or_site", "name": "yandex_browser"}}]'
+    calls = extract_text_tool_calls(raw_arr, allowed)
+    assert calls is not None and len(calls) == 1
+    assert calls[0].name == "open_app_or_scene"
+    assert json.loads(calls[0].arguments_json) == {"kind": "app_or_site", "name": "yandex_browser"}
+
+    fenced = '```json\n{"name": "windows_control", "arguments": {"action": "volume_set", "percent": 50}}\n```'
+    single = extract_text_tool_calls(fenced, allowed)
+    assert single is not None and single[0].name == "windows_control"
+
+    assert extract_text_tool_calls('[{"name": "unknown", "arguments": {}}]', allowed) is None
+    assert extract_text_tool_calls("Открываю Яндекс Браузер.", allowed) is None
+
+
+def test_ask_stream_executes_text_serialized_tool_calls_without_speaking_json() -> None:
+    def sse_text(text: str) -> list[str]:
+        return [
+            "data: " + json.dumps({"choices": [{"delta": {"content": text[:20]}, "finish_reason": None}]}),
+            "data: " + json.dumps({"choices": [{"delta": {"content": text[20:]}, "finish_reason": None}]}),
+            "data: " + json.dumps({"choices": [{"delta": {}, "finish_reason": "stop"}]}),
+            "data: [DONE]",
+        ]
+
+    raw_json = '[{"name": "open_app_or_scene", "arguments": {"kind": "app_or_site", "name": "yandex_browser"}}]'
+    post = _ScriptedPost(
+        _FakeHttpResponse(200, lines=sse_text(raw_json)),
+        _FakeHttpResponse(200, lines=sse_text("Открыла Яндекс Браузер.")),
+    )
+    executed: list[dict] = []
+    tool = ToolSpec(
+        "open_app_or_scene",
+        "open",
+        {"type": "object"},
+        lambda a: (executed.append(a), "Запускаю Яндекс Браузер.")[1],
+    )
+    emitted: list[str] = []
+    reply = LLMClient(
+        chain=[Endpoint("cf-mistral", "m", "https://cf", "CLOUDFLARE_API_TOKEN")],
+        env=ENV,
+        post=post,
+    ).ask_stream(MSGS, on_sentence=emitted.append, tools=[tool])
+
+    assert executed == [{"kind": "app_or_site", "name": "yandex_browser"}]
+    assert emitted == ["Открыла Яндекс Браузер."]
+    assert reply.text == "Открыла Яндекс Браузер."
+
+
+def test_ask_non_stream_executes_text_serialized_tool_calls() -> None:
+    post = _ScriptedPost(
+        _FakeHttpResponse(
+            200,
+            payload={
+                "choices": [
+                    {
+                        "message": {
+                            "content": '[{"name": "open_app_or_scene", "arguments": {"name": "steam"}}]'
+                        },
+                        "finish_reason": "stop",
+                    }
+                ]
+            },
+        ),
+        _FakeHttpResponse(
+            200,
+            payload={"choices": [{"message": {"content": "Запустила Steam."}, "finish_reason": "stop"}]},
+        ),
+    )
+    executed: list[dict] = []
+    tool = ToolSpec(
+        "open_app_or_scene",
+        "open",
+        {"type": "object"},
+        lambda a: (executed.append(a), "Запускаю Steam.")[1],
+    )
+    reply = LLMClient(
+        chain=[Endpoint("cf-mistral", "m", "https://cf", "CLOUDFLARE_API_TOKEN")],
+        env=ENV,
+        post=post,
+    ).ask(MSGS, tools=[tool])
+
+    assert executed == [{"name": "steam"}]
+    assert reply.text == "Запустила Steam."

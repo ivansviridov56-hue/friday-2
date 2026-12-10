@@ -39,9 +39,9 @@ def test_launcher_tool_opens_apps_sites_and_scenes() -> None:
     assert "Яндекс Браузер" in tool.description
     assert "Игровой режим" in tool.description
 
-    assert tool.handler({"kind": "app_or_site", "name": "телегу"}) == "Запускаю telegram."
-    assert tool.handler({"kind": "app_or_site", "name": "youtube"}) == "Запускаю youtube."
-    assert tool.handler({"kind": "scene", "name": "Игровой режим"}) == "Включаю game_mode."
+    assert tool.handler({"kind": "app_or_site", "name": "телегу"}).startswith("Запускаю telegram.")
+    assert tool.handler({"kind": "app_or_site", "name": "youtube"}).startswith("Запускаю youtube.")
+    assert tool.handler({"kind": "scene", "name": "Игровой режим"}).startswith("Включаю game_mode.")
     assert spy.calls == [
         ("open_target", "telegram"),
         ("open_target", "youtube"),
@@ -54,8 +54,8 @@ def test_launcher_tool_tolerates_cross_kind_and_lists_catalog() -> None:
     spy = _SpyActions()
     tool = make_launcher_tool(spy, catalog)
 
-    assert tool.handler({"kind": "app_or_site", "name": "рабочий режим"}) == "Включаю work_mode."
-    assert tool.handler({"kind": "scene", "name": "стим"}) == "Запускаю steam."
+    assert tool.handler({"kind": "app_or_site", "name": "рабочий режим"}).startswith("Включаю work_mode.")
+    assert tool.handler({"kind": "scene", "name": "стим"}).startswith("Запускаю steam.")
 
     listed = tool.handler({"kind": "list"})
     assert "Яндекс Браузер" in listed

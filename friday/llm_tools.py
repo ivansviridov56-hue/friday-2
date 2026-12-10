@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -148,6 +148,60 @@ def execute_tool_calls(
     return messages
 
 
+def might_start_text_tool_call(text: str) -> bool:
+    """True when buffered text could still turn out to be a JSON tool-call payload."""
+    stripped = (text or "").lstrip()
+    if not stripped:
+        return True
+    return stripped[0] in ("{", "[", "`")
+
+
+def extract_text_tool_calls(
+    text: str,
+    allowed_names: Collection[str],
+) -> tuple[ToolCall, ...] | None:
+    """Parse JSON tool calls emitted as plain text by models like Mistral."""
+    if not allowed_names:
+        return None
+    stripped = (text or "").strip()
+    if stripped.startswith("```"):
+        lines = stripped.splitlines()
+        if len(lines) >= 2 and lines[-1].strip() == "```":
+            stripped = "\n".join(lines[1:-1]).strip()
+    if not (
+        (stripped.startswith("[") and stripped.endswith("]"))
+        or (stripped.startswith("{") and stripped.endswith("}"))
+    ):
+        return None
+    try:
+        parsed = json.loads(stripped)
+    except ValueError:
+        return None
+    items = [parsed] if isinstance(parsed, dict) else parsed
+    if not isinstance(items, list) or not items:
+        return None
+    calls: list[ToolCall] = []
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict):
+            return None
+        name = item.get("name")
+        if not isinstance(name, str) or name not in allowed_names:
+            return None
+        raw_args = item.get("arguments")
+        if raw_args is None and "parameters" in item:
+            raw_args = item.get("parameters")
+        if raw_args is None:
+            args_json = "{}"
+        elif isinstance(raw_args, dict):
+            args_json = json.dumps(raw_args, ensure_ascii=False)
+        elif isinstance(raw_args, str):
+            args_json = raw_args
+        else:
+            return None
+        calls.append(ToolCall(id=f"text_call_{idx}", name=name, arguments_json=args_json))
+    return tuple(calls) if calls else None
+
+
 def _tools_rejected(reason: str) -> bool:
     return reason.startswith(("HTTP 400", "HTTP 422"))
 
@@ -179,9 +233,14 @@ def run_tool_rounds(
         if isinstance(outcome, reply_cls):
             if round_idx == 0:
                 return outcome
+            text = outcome.text
+            all_names = {spec.name for spec in tool_specs}
+            if all_names and extract_text_tool_calls(text, all_names) is not None:
+                log.warning("provider %s emitted raw JSON tool call on final round", endpoint_name)
+                text = "Готово."
             total_ms = int((clock() - started) * 1000)
             return reply_cls(
-                outcome.text,
+                text,
                 outcome.provider,
                 total_ms,
                 finish_reason=outcome.finish_reason,
