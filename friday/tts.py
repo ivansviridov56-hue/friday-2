@@ -15,7 +15,9 @@ from friday.audio_duration import audio_seconds
 log = logging.getLogger(__name__)
 
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?…])\s+")
-_MARKDOWN = re.compile(r"[*_#`~>]")
+_MATH_STAR_RE = re.compile(r"(?<=\d)\s*\*\s*(?=\d)")
+_MARKDOWN_PREFIX_RE = re.compile(r"(?m)^[ \t]*(?:#+|>)+\s*")
+_MARKDOWN_INLINE_RE = re.compile(r"[*`~]")
 _CLAUSE_BREAK = re.compile(r"(?<=[,;:])\s+")
 FIRST_CHUNK_MAX = 50
 CHUNK_MAX = 90
@@ -38,8 +40,13 @@ class TtsSettings:
 
 
 def clean_for_speech(text: str) -> str:
-    """Remove markdown symbols the voice would stumble on."""
-    return " ".join(_MARKDOWN.sub("", text).split())
+    """Remove markdown symbols the voice would stumble on, preserving math `*`."""
+    protected = _MATH_STAR_RE.sub(" \x00 ", text)
+    cleaned = _MARKDOWN_PREFIX_RE.sub(" ", protected)
+    cleaned = _MARKDOWN_INLINE_RE.sub("", cleaned)
+    cleaned = re.sub(r"(?<=\w)_(?=\w)", " ", cleaned).replace("_", "")
+    cleaned = cleaned.replace("\x00", "*")
+    return " ".join(cleaned.split())
 
 
 def split_sentences(text: str) -> list[str]:

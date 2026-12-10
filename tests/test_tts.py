@@ -31,6 +31,9 @@ def test_default_settings_match_chosen_voice():
 
 def test_clean_for_speech_removes_markdown():
     assert clean_for_speech("**Привет**  `босс`") == "Привет босс"
+    assert clean_for_speech("### Итог\n> Готово: _ok_") == "Итог Готово: ok"
+    assert clean_for_speech("3 * 4 = 12") == "3 * 4 = 12"
+    assert clean_for_speech("code_file") == "code file"
 
 
 def test_split_sentences():

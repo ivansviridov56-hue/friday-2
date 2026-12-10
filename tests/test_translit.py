@@ -74,3 +74,10 @@ def test_assistant_names_and_consonant_y_and_acronyms():
     assert latin_to_cyrillic("Friday и Jarvis") == "Фрайдэй и Джарвис"
     assert latin_to_cyrillic("copy boy") == "копи бой"
     assert latin_to_cyrillic("CSS") == "КСС"
+
+
+def test_english_contractions_do_not_leave_raw_apostrophes():
+    assert latin_to_cyrillic("It's Friday") == "Итс Фрайдэй"
+    assert latin_to_cyrillic("Don't stop") == "Донт стоп"
+    assert latin_to_cyrillic("Rock'n'Roll") == "Рок-н-Рол"
+    assert latin_to_cyrillic("О'Хара") == "О'Хара"

@@ -5,6 +5,11 @@ from __future__ import annotations
 import re
 
 _LATIN_WORD = re.compile(r"[A-Za-z]+")
+_LATIN_CONTRACTION = re.compile(
+    r"(?<=[A-Za-z])['’](?=(?:s|t|m|d|re|ve|ll)\b)",
+    re.IGNORECASE,
+)
+_ROCK_N_ROLL = re.compile(r"(?<=[A-Za-z])['’]n['’](?=[A-Za-z])", re.IGNORECASE)
 
 # Common names, brands, artists and IT words with a hand-picked spelling (lowercase keys).
 _DICTIONARY = {
@@ -147,6 +152,14 @@ _DICTIONARY = {
     "git": "гит",
     "notion": "ноушн",
     "figma": "фигма",
+    "its": "итс",
+    "dont": "донт",
+    "cant": "кант",
+    "wont": "вонт",
+    "whats": "вотс",
+    "thats": "зэтс",
+    "im": "айм",
+    "youre": "юр",
 }
 
 # Longer pairs first, so "sh" wins over "s" + "h".
@@ -265,4 +278,6 @@ def _convert_word(match: re.Match[str]) -> str:
 
 def latin_to_cyrillic(text: str) -> str:
     """Replace every Latin word in the text; everything else stays as it is."""
-    return _LATIN_WORD.sub(_convert_word, text)
+    cleaned = _ROCK_N_ROLL.sub("-н-", text)
+    cleaned = _LATIN_CONTRACTION.sub("", cleaned)
+    return _LATIN_WORD.sub(_convert_word, cleaned)
