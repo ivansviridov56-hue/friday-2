@@ -103,7 +103,7 @@ def run_window(
             picked = window.create_file_dialog(
                 dialog_type,
                 allow_multiple=False,
-                file_types=("Программы (*.exe)|*.exe", "Все файлы (*.*)|*.*"),
+                file_types=("Executable (*.exe)", "All files (*.*)"),
             )
         except Exception:
             logger.exception("file dialog failed")

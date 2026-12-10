@@ -165,3 +165,12 @@ def test_live_catalog_updates_via_event_and_voice_wires_live_reload() -> None:
     voice_src = (ROOT / "friday" / "voice.py").read_text(encoding="utf-8")
     assert "LauncherConfigChanged" in voice_src
     assert "launcher_catalog.reload(" in voice_src
+
+
+def test_window_browse_exe_uses_pywebview_filter_format() -> None:
+    window_src = (ROOT / "friday" / "window.py").read_text(encoding="utf-8")
+    assert '"Executable (*.exe)"' in window_src
+    assert '"All files (*.*)"' in window_src
+    assert "|*.exe" not in window_src
+    assert "|*.*" not in window_src
+
