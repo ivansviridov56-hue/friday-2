@@ -43,3 +43,12 @@ def test_run_stress_collects_local_and_streamed_outcomes() -> None:
     assert all(o.ok for o in outcomes)
     assert [o.provider for o in outcomes] == ["local", "cf-mistral", "local", "cf-mistral"]
     assert outcomes[1].ttfs_ms is not None
+
+
+def test_default_assistant_builder_matches_command_order(tmp_path: Path) -> None:
+    from friday.stress_live import _build_assistant
+
+    assistant, _bus = _build_assistant(tmp_path, ("Москва",))
+    reply = assistant.handle_text("пауза")
+    assert reply is not None
+    assert reply.local_reply == "Пауза"

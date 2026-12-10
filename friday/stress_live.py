@@ -92,6 +92,7 @@ def _build_assistant(temp_dir: Path, saved_cities: Sequence[str]) -> tuple[Assis
         "wave": lambda _t: None,
         "play": lambda _t: None,
         "artist": lambda _t: None,
+        "windows": lambda _t: None,
         "music": make_music_handler(_NoopMusic()),
     }
     caps = describe_capabilities(handlers.keys())
