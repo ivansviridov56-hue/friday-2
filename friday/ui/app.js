@@ -641,6 +641,11 @@ function renderSettings() {
     islandPercent === undefined ? 0 : islandPercent
   );
   renderWeatherCities();
+  if (window.fridayLauncherSettings) {
+    window.fridayLauncherSettings.render(settingsData, (next) => {
+      settingsData = next;
+    });
+  }
 }
 
 // Hotkey of the island panel: click the field, press the combination. Esc cancels,
@@ -938,6 +943,9 @@ if (weatherCitiesSave) {
 async function openSettings() {
   weatherCitiesDirty = false;
   setWeatherCitiesFeedback("", "");
+  if (window.fridayLauncherSettings) {
+    window.fridayLauncherSettings.clearFeedback();
+  }
   await prepareSettings();
   settingsPanel.classList.remove("warm");
   if (settingsBackdrop) {

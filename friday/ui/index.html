@@ -272,6 +272,61 @@ window.__fridayErrors = [];
             <p id="weather-cities-hint" class="setting-hint setting-field-hint">До 3 городов через запятую. Например: Минск, Москва</p>
             <p id="weather-cities-status" class="setting-feedback" role="status" aria-live="polite" hidden></p>
           </section>
+          <section class="setting-card">
+            <div class="section-head"><h3>Программы и сайты</h3></div>
+            <p class="setting-hint">Встроенные (браузер, Telegram, Steam, YouTube, GitHub) уже работают. Здесь можно добавить свои.</p>
+            <div id="launcher-targets-list" class="launcher-list"></div>
+            <div class="launcher-form">
+              <div class="launcher-row">
+                <input type="text" id="launcher-target-name" class="setting-input" placeholder="Название (напр. Почта)" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Название программы или сайта">
+                <select id="launcher-target-kind" class="setting-select" aria-label="Тип запуска">
+                  <option value="url">Сайт (URL)</option>
+                  <option value="exe">Программа (.exe)</option>
+                  <option value="aumid">Store (AUMID)</option>
+                </select>
+              </div>
+              <div class="launcher-row">
+                <input type="text" id="launcher-target-value" class="setting-input" placeholder="https://..." maxlength="512" autocomplete="off" spellcheck="false" aria-label="Ссылка, путь к exe или AUMID">
+                <button type="button" id="launcher-target-browse" class="option setting-save-btn" hidden>Обзор…</button>
+              </div>
+              <div class="launcher-row">
+                <input type="text" id="launcher-target-aliases" class="setting-input" placeholder="Фразы через запятую (необязательно)" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Дополнительные голосовые фразы">
+                <button type="button" id="launcher-target-add" class="option setting-save-btn">Добавить</button>
+              </div>
+            </div>
+            <p id="launcher-target-status" class="setting-feedback" role="status" aria-live="polite" hidden></p>
+          </section>
+          <section class="setting-card">
+            <div class="section-head"><h3>Свои сцены</h3></div>
+            <p class="setting-hint">Встроенные (Игровой, Рабочий, Режим отдыха) уже готовы. Соберите свою из шагов.</p>
+            <div id="launcher-scenes-list" class="launcher-list"></div>
+            <div class="launcher-form">
+              <div class="launcher-row">
+                <input type="text" id="launcher-scene-name" class="setting-input" placeholder="Название сцены (напр. Учёба)" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Название сцены">
+              </div>
+              <div class="launcher-row">
+                <input type="text" id="launcher-scene-aliases" class="setting-input" placeholder="Фразы через запятую (необязательно)" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Фразы-синонимы для сцены">
+              </div>
+              <div class="launcher-row">
+                <select id="launcher-step-kind" class="setting-select" aria-label="Действие шага">
+                  <option value="open">Открыть</option>
+                  <option value="volume_set">Громкость %</option>
+                  <option value="music_pause">Пауза музыки</option>
+                </select>
+                <select id="launcher-step-target" class="setting-select setting-select-grow" aria-label="Программа или сайт для шага"></select>
+                <span id="launcher-step-volume-wrap" class="launcher-vol-wrap" hidden>
+                  <input type="number" id="launcher-step-volume" class="setting-input launcher-vol-input" min="0" max="100" value="50" aria-label="Уровень громкости в процентах">
+                  <span class="setting-hint">%</span>
+                </span>
+                <button type="button" id="launcher-step-add" class="option setting-save-btn">+ Шаг</button>
+              </div>
+              <div id="launcher-scene-steps" class="launcher-steps-draft"></div>
+              <div class="launcher-actions-row">
+                <button type="button" id="launcher-scene-save" class="option setting-save-btn">Сохранить сцену</button>
+              </div>
+            </div>
+            <p id="launcher-scene-status" class="setting-feedback" role="status" aria-live="polite" hidden></p>
+          </section>
         </div>
       </div>
     </div>
@@ -287,6 +342,7 @@ window.__fridayErrors = [];
 <script src="cover_tint.js"></script>
 <script src="tip_marquee.js"></script>
 <script src="music_orb.js"></script>
+<script src="launcher_settings.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
