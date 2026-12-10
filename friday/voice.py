@@ -102,6 +102,9 @@ from friday.artist_handler import make_artist_handler
 from friday.windows_actions import Win32WindowsActions
 from friday.windows_handler import make_windows_handler
 from friday.windows_tool import make_windows_tool
+from friday.launcher_actions import Win32LauncherActions
+from friday.launcher_catalog import LauncherCatalog
+from friday.launcher_handler import make_launcher_handler
 from friday.artist_search import ArtistSearch
 from friday.ym_artist_ui import build_artist_launcher
 
@@ -213,6 +216,12 @@ def _start_assistant(
             ),
         )
         windows_tool = make_windows_tool(windows_actions)
+        launcher_catalog = LauncherCatalog()
+        launcher_actions = Win32LauncherActions(
+            launcher_catalog,
+            windows=windows_actions,
+            music=music_controller,
+        )
         handlers = {
             "memory": make_memory_handler(memory, on_forgotten=history.clear),
             "screen": make_screen_handler(
@@ -231,6 +240,7 @@ def _start_assistant(
             "play": make_play_handler(track_search, track_launcher),
             "artist": make_artist_handler(artist_search, artist_launcher),
             "windows": make_windows_handler(windows_actions),
+            "launcher": make_launcher_handler(launcher_actions, launcher_catalog),
             "music": make_music_handler(music_controller),
         }
         capabilities = describe_capabilities(handlers.keys())

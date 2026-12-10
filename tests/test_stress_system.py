@@ -258,6 +258,7 @@ def test_full_pipeline_100_turn_gauntlet_under_failures_and_tools(tmp_path: Path
         "play": lambda _t: None,
         "artist": lambda _t: None,
         "windows": lambda _t: None,
+        "launcher": lambda _t: None,
         "music": make_music_handler(music_ctrl),
     }
     tools = (

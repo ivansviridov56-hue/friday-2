@@ -28,6 +28,7 @@ def test_command_order_has_every_handler() -> None:
         "play",
         "artist",
         "windows",
+        "launcher",
         "music",
     )
 
@@ -114,6 +115,11 @@ def test_windows_is_before_music() -> None:
 
 def test_windows_is_after_artist() -> None:
     assert COMMAND_ORDER.index("artist") < COMMAND_ORDER.index("windows")
+
+
+def test_launcher_is_between_windows_and_music() -> None:
+    order = COMMAND_ORDER.index
+    assert order("windows") < order("launcher") < order("music")
 
 
 def test_every_command_in_order_has_capability_description() -> None:
