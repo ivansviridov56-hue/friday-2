@@ -211,3 +211,92 @@ def test_volume_unmute_read_failure_returns_error() -> None:
 
     assert stub.last_set is None
     assert reply
+
+# ---------------------------------------------------------------------------
+# custom step, clamping & desktop actions
+# ---------------------------------------------------------------------------
+
+
+def test_volume_up_custom_step() -> None:
+    stub = _StubVolume(percent=50)
+    actions = Win32WindowsActions(stub)
+
+    reply = actions.volume_up(15)
+
+    assert stub.last_set == (65, False)
+    assert "65" in reply
+
+
+def test_volume_down_custom_step() -> None:
+    stub = _StubVolume(percent=50)
+    actions = Win32WindowsActions(stub)
+
+    reply = actions.volume_down(20)
+
+    assert stub.last_set == (30, False)
+    assert "30" in reply
+
+
+def test_volume_set_clamps_reply_to_0_100() -> None:
+    stub = _StubVolume()
+    actions = Win32WindowsActions(stub)
+
+    reply_high = actions.volume_set(150)
+    assert stub.last_set == (100, False)
+    assert "100" in reply_high and "150" not in reply_high
+
+    reply_low = actions.volume_set(-5)
+    assert stub.last_set == (0, False)
+    assert "0" in reply_low and "-5" not in reply_low
+
+
+def test_desktop_actions_on_non_win32_return_notice(monkeypatch) -> None:
+    import friday.windows_actions as mod
+
+    monkeypatch.setattr(mod.sys, "platform", "linux")
+    actions = Win32WindowsActions(_StubVolume())
+
+    assert "Windows" in actions.minimize_all()
+    assert "Windows" in actions.lock_pc()
+    assert "Windows" in actions.open_settings()
+
+
+def test_desktop_actions_win32_calls(monkeypatch) -> None:
+    import types
+    import friday.windows_actions as mod
+
+    keys: list[tuple[int, int]] = []
+    started: list[str] = []
+
+    class _User32:
+        def keybd_event(self, vk: int, _scan: int, flags: int, _extra: int) -> None:
+            keys.append((vk, flags))
+
+        def LockWorkStation(self) -> int:
+            return 1
+
+    monkeypatch.setattr(mod.sys, "platform", "win32")
+    monkeypatch.setattr(mod, "ctypes", types.SimpleNamespace(windll=types.SimpleNamespace(user32=_User32())), raising=False)
+    monkeypatch.setattr(mod.os, "startfile", started.append, raising=False)
+
+    actions = Win32WindowsActions(_StubVolume())
+    assert actions.minimize_all() == "Свернула."
+    assert keys == [(0x5B, 0), (0x44, 0), (0x44, 0x0002), (0x5B, 0x0002)]
+    assert actions.lock_pc() == "Блокирую."
+    assert actions.open_settings() == "Открываю настройки."
+    assert started == ["ms-settings:"]
+
+
+def test_lock_pc_handles_false_return_from_win32(monkeypatch) -> None:
+    import types
+    import friday.windows_actions as mod
+
+    class _User32:
+        def LockWorkStation(self) -> int:
+            return 0
+
+    monkeypatch.setattr(mod.sys, "platform", "win32")
+    monkeypatch.setattr(mod, "ctypes", types.SimpleNamespace(windll=types.SimpleNamespace(user32=_User32())), raising=False)
+
+    actions = Win32WindowsActions(_StubVolume())
+    assert actions.lock_pc() == "Не получилось заблокировать компьютер."

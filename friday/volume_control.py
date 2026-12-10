@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes
 import logging
 import sys
+import threading
 import uuid
 from dataclasses import dataclass
 from typing import Protocol
@@ -12,7 +13,6 @@ from typing import Protocol
 log = logging.getLogger(__name__)
 
 VOLUME_STEP_PERCENT = 2
-
 _COINIT_MULTITHREADED = 0x0
 _RPC_E_CHANGED_MODE = -2147417850  # 0x80010106
 _CLSCTX_ALL = 0x17
@@ -92,7 +92,9 @@ class Win32VolumeController:
 
     def __init__(self) -> None:
         self._ole32 = ctypes.WinDLL("ole32") if sys.platform == "win32" else None
-        self._com_ready = False
+        self._lock = threading.Lock()
+        self._thread_local = threading.local()
+        self._ole_configured = False
         self._enum: ctypes.c_void_p | None = None
         self._endpoint: ctypes.c_void_p | None = None
         self._device_id: str | None = None
@@ -100,7 +102,7 @@ class Win32VolumeController:
     def _ensure_com(self) -> bool:
         if self._ole32 is None:
             return False
-        if not self._com_ready:
+        if not self._ole_configured:
             self._ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
             self._ole32.CoInitializeEx.restype = ctypes.c_long
             self._ole32.CoCreateInstance.argtypes = [
@@ -113,10 +115,12 @@ class Win32VolumeController:
             self._ole32.CoCreateInstance.restype = ctypes.c_long
             self._ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
             self._ole32.CoTaskMemFree.restype = None
+            self._ole_configured = True
+        if not getattr(self._thread_local, "com_ready", False):
             hr = self._ole32.CoInitializeEx(None, _COINIT_MULTITHREADED)
             if hr < 0 and hr != _RPC_E_CHANGED_MODE:
                 return False
-            self._com_ready = True
+            self._thread_local.com_ready = True
         if self._enum is None:
             enum_ptr = ctypes.c_void_p()
             hr = self._ole32.CoCreateInstance(
@@ -185,40 +189,43 @@ class Win32VolumeController:
         self._device_id = None
 
     def read(self) -> VolumeReading | None:
-        ep = self._get_endpoint()
-        if ep is None:
-            return None
-        level = ctypes.c_float()
-        hr_lvl = _com_call(ep, 9, ctypes.c_long, ctypes.POINTER(ctypes.c_float))(
-            ep, ctypes.byref(level)
-        )
-        muted = ctypes.c_int()
-        hr_mute = _com_call(ep, 15, ctypes.c_long, ctypes.POINTER(ctypes.c_int))(
-            ep, ctypes.byref(muted)
-        )
-        if hr_lvl < 0 or hr_mute < 0:
-            self._drop_endpoint()
-            return None
-        pct = clamp_percent(round(float(level.value) * 100.0))
-        return VolumeReading(pct, bool(muted.value))
+        with self._lock:
+            ep = self._get_endpoint()
+            if ep is None:
+                return None
+            level = ctypes.c_float()
+            hr_lvl = _com_call(ep, 9, ctypes.c_long, ctypes.POINTER(ctypes.c_float))(
+                ep, ctypes.byref(level)
+            )
+            muted = ctypes.c_int()
+            hr_mute = _com_call(ep, 15, ctypes.c_long, ctypes.POINTER(ctypes.c_int))(
+                ep, ctypes.byref(muted)
+            )
+            if hr_lvl < 0 or hr_mute < 0:
+                self._drop_endpoint()
+                return None
+            pct = clamp_percent(round(float(level.value) * 100.0))
+            return VolumeReading(pct, bool(muted.value))
 
     def set_volume(self, percent: int, muted: bool) -> bool:
-        ep = self._get_endpoint()
-        if ep is None:
-            return False
-        scalar = clamp_percent(percent) / 100.0
-        hr_lvl = _com_call(ep, 7, ctypes.c_long, ctypes.c_float, ctypes.c_void_p)(
-            ep, ctypes.c_float(scalar), None
-        )
-        hr_mute = _com_call(ep, 14, ctypes.c_long, ctypes.c_int, ctypes.c_void_p)(
-            ep, 1 if muted else 0, None
-        )
-        if hr_lvl < 0 or hr_mute < 0:
-            self._drop_endpoint()
-            return False
-        return True
+        with self._lock:
+            ep = self._get_endpoint()
+            if ep is None:
+                return False
+            scalar = clamp_percent(percent) / 100.0
+            hr_lvl = _com_call(ep, 7, ctypes.c_long, ctypes.c_float, ctypes.c_void_p)(
+                ep, ctypes.c_float(scalar), None
+            )
+            hr_mute = _com_call(ep, 14, ctypes.c_long, ctypes.c_int, ctypes.c_void_p)(
+                ep, 1 if muted else 0, None
+            )
+            if hr_lvl < 0 or hr_mute < 0:
+                self._drop_endpoint()
+                return False
+            return True
 
     def close(self) -> None:
-        self._drop_endpoint()
-        _release(self._enum)
-        self._enum = None
+        with self._lock:
+            self._drop_endpoint()
+            _release(self._enum)
+            self._enum = None

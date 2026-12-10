@@ -15,12 +15,12 @@ class _StubActions:
     def __init__(self) -> None:
         self.calls: list[str] = []
 
-    def volume_up(self) -> str:
-        self.calls.append("volume_up")
+    def volume_up(self, step: int | None = None) -> str:
+        self.calls.append("volume_up" if step is None else f"volume_up:{step}")
         return "Громкость: 60%."
 
-    def volume_down(self) -> str:
-        self.calls.append("volume_down")
+    def volume_down(self, step: int | None = None) -> str:
+        self.calls.append("volume_down" if step is None else f"volume_down:{step}")
         return "Громкость: 40%."
 
     def volume_set(self, percent: int) -> str:
@@ -51,10 +51,10 @@ class _StubActions:
 class _BrokenActions(_StubActions):
     """Windows actions that always fail."""
 
-    def volume_up(self) -> str:
+    def volume_up(self, step: int | None = None) -> str:
         raise RuntimeError("boom")
 
-    def volume_down(self) -> str:
+    def volume_down(self, step: int | None = None) -> str:
         raise RuntimeError("boom")
 
     def volume_set(self, percent: int) -> str:
@@ -229,3 +229,22 @@ def test_broken_action_returns_fallback_reply(phrase: str) -> None:
     assert reply is not None
     assert reply.text
     assert reply.spoken is True
+
+def test_relative_volume_up_passes_step() -> None:
+    stub = _StubActions()
+    handler = make_windows_handler(stub)
+
+    reply = handler("прибавь громкость на 15")
+
+    assert reply is not None
+    assert "volume_up:15" in stub.calls
+
+
+def test_relative_volume_down_passes_step() -> None:
+    stub = _StubActions()
+    handler = make_windows_handler(stub)
+
+    reply = handler("убавь громкость на 20")
+
+    assert reply is not None
+    assert "volume_down:20" in stub.calls

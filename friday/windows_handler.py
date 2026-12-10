@@ -28,9 +28,17 @@ def make_windows_handler(actions: WindowsActions) -> Handler:
         cmd = request.command
         try:
             if cmd is WindowsCommand.VOLUME_UP:
-                reply = actions.volume_up()
+                reply = (
+                    actions.volume_up()
+                    if request.percent is None
+                    else actions.volume_up(request.percent)
+                )
             elif cmd is WindowsCommand.VOLUME_DOWN:
-                reply = actions.volume_down()
+                reply = (
+                    actions.volume_down()
+                    if request.percent is None
+                    else actions.volume_down(request.percent)
+                )
             elif cmd is WindowsCommand.VOLUME_SET:
                 reply = actions.volume_set(request.percent or 0)
             elif cmd is WindowsCommand.VOLUME_MUTE:
