@@ -300,3 +300,40 @@ def test_lock_pc_handles_false_return_from_win32(monkeypatch) -> None:
 
     actions = Win32WindowsActions(_StubVolume())
     assert actions.lock_pc() == "Не получилось заблокировать компьютер."
+
+
+def test_volume_actions_fire_on_volume_changed_callback() -> None:
+    events: list[tuple[int, bool]] = []
+    stub = _StubVolume(percent=50, muted=False)
+    actions = Win32WindowsActions(
+        stub,
+        on_volume_changed=lambda pct, muted: events.append((pct, muted)),
+    )
+
+    actions.volume_up()
+    actions.volume_down()
+    actions.volume_set(35)
+    actions.volume_mute()
+    actions.volume_unmute()
+
+    assert events == [
+        (60, False),
+        (40, False),
+        (35, False),
+        (50, True),
+        (50, False),
+    ]
+
+
+def test_volume_failure_does_not_fire_on_volume_changed_callback() -> None:
+    events: list[tuple[int, bool]] = []
+    actions = Win32WindowsActions(
+        _StubVolume(fail=True),
+        on_volume_changed=lambda pct, muted: events.append((pct, muted)),
+    )
+
+    actions.volume_up()
+    actions.volume_set(30)
+    actions.volume_mute()
+
+    assert events == []

@@ -193,14 +193,38 @@ def test_empty_phrase_returns_none() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_reply_is_always_spoken() -> None:
+def test_desktop_reply_is_spoken_and_shown_on_island() -> None:
     stub = _StubActions()
     handler = make_windows_handler(stub)
 
-    reply = handler("прибавь громкость")
+    reply = handler("сверни все окна")
 
     assert isinstance(reply, CommandReply)
     assert reply.spoken is True
+    assert reply.island is True
+
+
+def test_successful_volume_reply_is_silent_and_skips_island_text() -> None:
+    stub = _StubActions()
+    handler = make_windows_handler(stub)
+
+    for phrase in ("прибавь громкость", "убавь громкость", "громкость 30", "выключи звук", "включи звук"):
+        reply = handler(phrase)
+        assert isinstance(reply, CommandReply)
+        assert reply.spoken is False
+        assert reply.island is False
+
+
+def test_failed_volume_reply_is_spoken_and_shown() -> None:
+    class _FailingVolume(_StubActions):
+        def volume_up(self, step: int | None = None) -> str:
+            return "Не удалось прочитать громкость."
+
+    handler = make_windows_handler(_FailingVolume())
+    reply = handler("прибавь громкость")
+    assert reply is not None
+    assert reply.spoken is True
+    assert reply.island is True
 
 
 # ---------------------------------------------------------------------------

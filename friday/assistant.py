@@ -48,10 +48,11 @@ class Brain(Protocol):
 
 @dataclass(frozen=True)
 class CommandReply:
-    """Answer of a local command. `spoken=False`: show it in the window only."""
+    """Answer of a local command. `spoken=False`: no TTS; `island=False`: no island text."""
 
     text: str
     spoken: bool = True
+    island: bool = True
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,7 @@ class Assistant:
         local = self._try_command(heard)
         if local is not None:
             self._events.publish(
-                MessageAdded("assistant", local.text, spoken=local.spoken)
+                MessageAdded("assistant", local.text, spoken=local.spoken, island=local.island)
             )
             if local.spoken:
                 self._say(local.text)

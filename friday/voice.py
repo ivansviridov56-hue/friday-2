@@ -90,6 +90,7 @@ from friday.ui_events import (
     StateChanged,
     UiEvent,
     UiEventBus,
+    VolumeIndicatorTriggered,
     WallpaperChanging,
 )
 from friday.window import run_window
@@ -222,7 +223,12 @@ def _start_assistant(
             "play": make_play_handler(track_search, track_launcher),
             "artist": make_artist_handler(artist_search, artist_launcher),
             "windows": make_windows_handler(
-                Win32WindowsActions(Win32VolumeController())
+                Win32WindowsActions(
+                    Win32VolumeController(),
+                    on_volume_changed=lambda pct, muted: bus.publish(
+                        VolumeIndicatorTriggered(pct, muted)
+                    ),
+                )
             ),
             "music": make_music_handler(music_controller),
         }

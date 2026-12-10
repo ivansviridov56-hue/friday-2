@@ -191,7 +191,8 @@ class IslandBridge:
         elif isinstance(event, AssistantReplyChunk):
             self._on_reply_chunk(event.text)
         elif isinstance(event, MessageAdded) and event.role == "assistant":
-            self._on_assistant_message(event.text, event.spoken)
+            if event.island:
+                self._on_assistant_message(event.text, event.spoken)
         elif isinstance(event, SpeechChunkStarted):
             with self._lock:
                 span = self._locate(event.text)

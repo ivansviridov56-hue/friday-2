@@ -239,3 +239,19 @@ def test_invalid_relative_volume_deltas_are_rejected(text):
 )
 def test_questions_past_tense_and_unsafe_short_phrases_are_rejected(text):
     assert parse_windows_command(text) is None
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("выключу звук", WindowsCommandRequest(MUTE)),
+        ("включу звук", WindowsCommandRequest(UNMUTE)),
+        ("заблокирую компьютер", WindowsCommandRequest(LOCK)),
+        ("открою настройки", WindowsCommandRequest(OPEN_SETTINGS)),
+        ("прибавлю громкость", WindowsCommandRequest(UP)),
+        ("убавлю громкость на 10", WindowsCommandRequest(DOWN, percent=10)),
+        ("сверну все окна", WindowsCommandRequest(MINIMIZE_ALL)),
+    ],
+)
+def test_whisper_first_person_slips_are_recognized(text, expected):
+    assert parse_windows_command(text) == expected

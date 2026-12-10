@@ -378,3 +378,16 @@ def test_notif_style_is_forwarded_and_replayed_on_late_start() -> None:
     bus.publish(IslandNotifStyleChanged("card"))
     assert island.notif_styles == ["compact", "card"]
     bridge.close()
+
+
+def test_message_added_with_island_false_does_not_print_on_island() -> None:
+    bus = UiEventBus()
+    island = FakeIsland()
+    bridge = IslandBridge(bus, island)
+    bridge.start()
+
+    bus.publish(MessageAdded("assistant", "Громкость: 50%.", spoken=False, island=False))
+
+    assert island.texts == []
+    assert island.reveals == []
+    bridge.close()

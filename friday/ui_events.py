@@ -30,11 +30,12 @@ class StateChanged:
 
 @dataclass(frozen=True)
 class MessageAdded:
-    """`spoken=False`: the answer is only shown, it will not be voiced."""
+    """`spoken=False`: window only; `island=False`: do not print on the island."""
 
     role: Literal["user", "assistant"]
     text: str
     spoken: bool = True
+    island: bool = True
 
 
 @dataclass(frozen=True)

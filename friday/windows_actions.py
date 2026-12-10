@@ -16,6 +16,7 @@ import ctypes
 import logging
 import os
 import sys
+from collections.abc import Callable
 from typing import Protocol
 
 from friday.volume_control import VolumeController, clamp_percent
@@ -63,8 +64,22 @@ def _clamp_step(step: int) -> int:
 class Win32WindowsActions:
     """Runs real Windows OS calls. Only create this on win32."""
 
-    def __init__(self, volume: VolumeController) -> None:
+    def __init__(
+        self,
+        volume: VolumeController,
+        *,
+        on_volume_changed: Callable[[int, bool], None] | None = None,
+    ) -> None:
         self._volume = volume
+        self._on_volume_changed = on_volume_changed
+
+    def _notify_volume(self, percent: int, muted: bool) -> None:
+        if self._on_volume_changed is None:
+            return
+        try:
+            self._on_volume_changed(percent, muted)
+        except Exception:
+            log.warning("on_volume_changed callback failed", exc_info=True)
 
     # --- volume ---
 
@@ -76,6 +91,7 @@ class Win32WindowsActions:
         ok = self._volume.set_volume(new_pct, muted=False)
         if not ok:
             return "Не получилось изменить громкость."
+        self._notify_volume(new_pct, False)
         return f"Громкость: {new_pct}%."
 
     def volume_down(self, step: int = _VOLUME_STEP) -> str:
@@ -86,6 +102,7 @@ class Win32WindowsActions:
         ok = self._volume.set_volume(new_pct, muted=reading.muted)
         if not ok:
             return "Не получилось изменить громкость."
+        self._notify_volume(new_pct, reading.muted)
         return f"Громкость: {new_pct}%."
 
     def volume_set(self, percent: int) -> str:
@@ -93,6 +110,7 @@ class Win32WindowsActions:
         ok = self._volume.set_volume(target, muted=False)
         if not ok:
             return "Не получилось установить громкость."
+        self._notify_volume(target, False)
         return f"Громкость: {target}%."
 
     def volume_mute(self) -> str:
@@ -102,6 +120,7 @@ class Win32WindowsActions:
         ok = self._volume.set_volume(reading.percent, muted=True)
         if not ok:
             return "Не получилось выключить звук."
+        self._notify_volume(reading.percent, True)
         return "Звук выключен."
 
     def volume_unmute(self) -> str:
@@ -111,6 +130,7 @@ class Win32WindowsActions:
         ok = self._volume.set_volume(reading.percent, muted=False)
         if not ok:
             return "Не получилось включить звук."
+        self._notify_volume(reading.percent, False)
         return "Звук включён."
 
     # --- desktop ---

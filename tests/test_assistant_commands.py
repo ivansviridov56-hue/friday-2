@@ -119,3 +119,22 @@ def test_broken_command_handler_falls_back_to_the_llm():
     assert llm.calls == 1
     assert turn.reply is not None
     assert spoken == ["ответ"]
+
+
+def test_island_hidden_command_publishes_island_false_and_skips_tts():
+    assistant, llm, _history, spoken, events = make(
+        "громкость 50",
+        lambda text: CommandReply("Громкость: 50%.", spoken=False, island=False),
+    )
+
+    turn = assistant.handle_audio(AUDIO)
+
+    assert turn is not None
+    assert llm.calls == 0
+    assert spoken == []
+    assert events == [
+        StateChanged(State.THINKING),
+        MessageAdded("user", "громкость 50"),
+        MessageAdded("assistant", "Громкость: 50%.", spoken=False, island=False),
+        StateChanged(State.IDLE),
+    ]
