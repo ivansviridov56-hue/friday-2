@@ -125,11 +125,15 @@ Stage «мозг» — tool expansion & stress testing done (`pytest`: 3648 pass
 - `stage-brain-tools-2` (`f558ce8`): added deterministic full-system stress suite (`tests/test_stress_system.py`: 100-turn Brain/Tools/SSE/UI/Island/TTS gauntlet with injected 429/timeout/400/mid-stream-break failures and multi-tool batches, TTS number/stream adversarial stress, 2000-frame `IslandModel`+`IslandBridge` storm, and 8-thread `WeatherClient` stress) plus isolated live CLI stress runner (`python -m friday.stress_live`, `tests/test_stress_live.py`).
 - `stage-brain-tools-3` (`1389960`): refined `memory_tool.py` / `persona.py` so the LLM always speaks a brief confirmation after tool calls (instead of skipping to "Чем могу быть полезна?") and updated `command_chain.py` / `music_tool.py` / `persona.py` so it knows `play_music` can launch Yandex Music when closed.
 
+Stage 49 (Windows voice commands, `49a`-`49c` on `main`, hardening `49d` on branch `fix-stage-49`, awaiting Windows `pytest` + live check):
+- `friday/windows_commands.py`, `windows_actions.py`, `windows_handler.py`: local voice control for master volume (up/down/relative step/set 0-100%/mute/unmute via `Win32VolumeController`), minimize all windows (`Win+D`), lock workstation (`LockWorkStation()`), and Windows Settings (`ms-settings:`), wired into `COMMAND_ORDER` between `"artist"` and `"music"` and registered in `friday/voice.py` and `friday/stress_live.py`.
+- `fix-stage-49` adds `stress_live` `"windows"` handler registration, parser hardening (blocks questions, past-tense phrases, `"заблокируй рекламу"`, `"убери все ..."`, non-Windows settings; adds 0-100 Russian number words and relative `"на N"` deltas), `Win32VolumeController` per-thread COM init + lock, `os.startfile("ms-settings:")`, `LockWorkStation()` check, and expanded tests.
+
 ## Planned next (ask the user for preferences/edits before starting each)
 
-- **Stage 49**: Smart island behaviour in fullscreen games and videos (suppress hover/overlays when a fullscreen app is active).
-- **Stage 50**: Voice launcher for apps, websites, and user scenes (e.g. "game mode").
-- **Stage 51**: Recent notifications feed ("what arrived while I was away?", stored in memory / island panel).
+- **Stage 50**: Smart island behaviour in fullscreen games and videos (suppress hover/overlays when a fullscreen app is active).
+- **Stage 51**: Voice launcher for apps, websites, and user scenes (e.g. "game mode").
+- **Stage 52**: Recent notifications feed ("what arrived while I was away?", stored in memory / island panel).
 
 ## Decisions made
 - Name: Friday 2.0, folder `Friday2`, public GitHub repo, MIT license.
