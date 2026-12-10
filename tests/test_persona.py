@@ -78,4 +78,5 @@ def test_prompt_requires_spoken_tool_confirmation():
 def test_prompt_encourages_using_available_tools_instead_of_refusal():
     prompt = build_system_prompt()
     assert "windows_control" in prompt
+    assert "open_app_or_scene" in prompt
     assert "вместо отказа" in prompt

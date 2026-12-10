@@ -105,6 +105,7 @@ from friday.windows_tool import make_windows_tool
 from friday.launcher_actions import Win32LauncherActions
 from friday.launcher_catalog import LauncherCatalog
 from friday.launcher_handler import make_launcher_handler
+from friday.launcher_tool import make_launcher_tool
 from friday.artist_search import ArtistSearch
 from friday.ym_artist_ui import build_artist_launcher
 
@@ -222,6 +223,7 @@ def _start_assistant(
             windows=windows_actions,
             music=music_controller,
         )
+        launcher_tool = make_launcher_tool(launcher_actions, launcher_catalog)
         handlers = {
             "memory": make_memory_handler(memory, on_forgotten=history.clear),
             "screen": make_screen_handler(
@@ -259,7 +261,7 @@ def _start_assistant(
             events=bus,
             history=history,
             commands=build_command_chain(handlers),
-            tools=(weather_tool, *memory_tools, *music_tools, windows_tool),
+            tools=(weather_tool, *memory_tools, *music_tools, windows_tool, launcher_tool),
         )
 
         def run_turn(item) -> None:

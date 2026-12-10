@@ -203,7 +203,14 @@ class LauncherCatalog:
 
     def resolve_target(self, query: str) -> LaunchTarget | None:
         norm = normalize_phrase(query)
-        key = self._target_aliases.get(norm) if norm else None
+        if not norm:
+            return None
+        key = self._target_aliases.get(norm)
+        if key is None and " " not in norm:
+            if norm.endswith("у"):
+                key = self._target_aliases.get(norm[:-1] + "а")
+            elif norm.endswith("ю"):
+                key = self._target_aliases.get(norm[:-1] + "я")
         return self._targets.get(key) if key else None
 
     def resolve_scene(self, query: str) -> SceneSpec | None:

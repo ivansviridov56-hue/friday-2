@@ -1,0 +1,91 @@
+"""LLM tool exposing safe app, website and scene launching."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from friday.launcher_actions import LauncherActions
+from friday.launcher_catalog import LauncherCatalog
+from friday.llm_tools import ToolSpec
+
+log = logging.getLogger(__name__)
+
+
+def _format_available(catalog: LauncherCatalog) -> str:
+    targets = ", ".join(t.label for t in catalog.targets())
+    scenes = ", ".join(s.label for s in catalog.scenes())
+    return f"Программы и сайты: {targets}. Сцены: {scenes}."
+
+
+def make_launcher_tool(actions: LauncherActions, catalog: LauncherCatalog) -> ToolSpec:
+    """Create `open_app_or_scene` ToolSpec backed by LauncherActions and LauncherCatalog."""
+
+    def handle(args: dict[str, Any]) -> str:
+        kind = str(args.get("kind") or "app_or_site").strip().lower()
+        name = " ".join(str(args.get("name") or "").split())
+
+        if kind == "list":
+            return _format_available(catalog)
+
+        if not name:
+            return "Укажи название программы, сайта или сцены. " + _format_available(catalog)
+
+        try:
+            if kind == "scene":
+                scene = catalog.get_scene(name) or catalog.resolve_scene(name)
+                if scene is not None:
+                    return str(actions.run_scene(scene.key))
+                target = catalog.get_target(name) or catalog.resolve_target(name)
+                if target is not None:
+                    return str(actions.open_target(target.key))
+                scenes = ", ".join(s.label for s in catalog.scenes())
+                return f"Не знаю такой сцены. Доступные сцены: {scenes}."
+
+            if kind in ("app_or_site", "app", "site", "target"):
+                target = catalog.get_target(name) or catalog.resolve_target(name)
+                if target is not None:
+                    return str(actions.open_target(target.key))
+                scene = catalog.get_scene(name) or catalog.resolve_scene(name)
+                if scene is not None:
+                    return str(actions.run_scene(scene.key))
+                targets = ", ".join(t.label for t in catalog.targets())
+                return f"Этого нет в безопасном списке запуска. Доступно: {targets}."
+        except Exception as exc:
+            log.warning("launcher_tool %s(%s) failed: %s", kind, name, type(exc).__name__)
+            return "Не получилось выполнить запуск."
+
+        return "Неизвестный тип запуска. Доступно: app_or_site, scene, list."
+
+    targets_hint = ", ".join(f"{t.label} ({t.key})" for t in catalog.targets())
+    scenes_hint = ", ".join(f"{s.label} ({s.key})" for s in catalog.scenes())
+
+    return ToolSpec(
+        name="open_app_or_scene",
+        description=(
+            "Запускает разрешённые программы, открывает сайты или включает пользовательские сцены "
+            "по явной просьбе пользователя сделать это сейчас (включая свободные формулировки вроде "
+            "«хочу поиграть», «открой телегу», «вруби рабочий режим»). "
+            f"Доступные цели: {targets_hint}. Доступные сцены: {scenes_hint}. "
+            "Неизвестные программы не выдумывай — если цели нет в списке, честно скажи, что её нет в каталоге."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": ["app_or_site", "scene", "list"],
+                    "description": (
+                        "app_or_site — открыть программу или сайт; "
+                        "scene — запустить сцену; list — перечислить доступные."
+                    ),
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Название, алиас или ключ программы, сайта или сцены.",
+                },
+            },
+            "required": ["kind"],
+        },
+        handler=handle,
+    )
