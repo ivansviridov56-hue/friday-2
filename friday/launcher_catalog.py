@@ -1,0 +1,212 @@
+"""Safe catalog and settings validation for apps, websites and scenes."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+from urllib.parse import urlparse
+
+from friday.app_opener import is_safe_aumid
+from friday.launcher_defaults import (
+    DEFAULT_SCENES,
+    DEFAULT_TARGETS,
+    LaunchTarget,
+    SceneSpec,
+    SceneStep,
+    normalize_phrase,
+)
+
+MAX_CUSTOM_TARGETS = 40
+MAX_CUSTOM_SCENES = 20
+MAX_SCENE_STEPS = 8
+_MAX_TEXT = 120
+_BAD_PATH_CHARS = frozenset('<>"|?*\n\r\t')
+
+
+def is_safe_http_url(url: str) -> bool:
+    clean = (url or "").strip()
+    if not clean or len(clean) > 512 or any(ord(c) < 32 for c in clean):
+        return False
+    parsed = urlparse(clean)
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+def is_safe_exe_path(path: str) -> bool:
+    clean = (path or "").strip()
+    if not clean or len(clean) > 260:
+        return False
+    return not any(ord(c) < 32 or c in _BAD_PATH_CHARS for c in clean)
+
+
+def _clean_text(raw: object, *, max_len: int = _MAX_TEXT) -> str:
+    if not isinstance(raw, str):
+        return ""
+    cleaned = " ".join(raw.split())
+    if not cleaned or len(cleaned) > max_len or any(ord(c) < 32 for c in cleaned):
+        return ""
+    return cleaned
+
+
+def parse_launcher_targets(raw: object) -> dict[str, dict[str, str]] | None:
+    """Validate optional custom targets mapping from data/settings.json."""
+    if not isinstance(raw, Mapping):
+        return None
+    out: dict[str, dict[str, str]] = {}
+    for raw_key, spec in raw.items():
+        key = _clean_text(raw_key, max_len=60)
+        if not key or not isinstance(spec, Mapping):
+            return None
+        label = _clean_text(spec.get("label") or key, max_len=60)
+        url = _clean_text(spec.get("url"), max_len=512)
+        exe = _clean_text(spec.get("exe"), max_len=260)
+        aumid = _clean_text(spec.get("aumid"), max_len=256)
+        entry: dict[str, str] = {"label": label}
+        if url:
+            if not is_safe_http_url(url):
+                return None
+            entry["url"] = url
+        elif exe:
+            if not is_safe_exe_path(exe):
+                return None
+            entry["exe"] = exe
+        elif aumid:
+            if not is_safe_aumid(aumid):
+                return None
+            entry["aumid"] = aumid
+        else:
+            return None
+        out[key] = entry
+        if len(out) > MAX_CUSTOM_TARGETS:
+            return None
+    return out
+
+
+def parse_launcher_scenes(raw: object) -> dict[str, list[dict[str, Any]]] | None:
+    """Validate optional custom scene definitions from data/settings.json."""
+    if not isinstance(raw, Mapping):
+        return None
+    out: dict[str, list[dict[str, Any]]] = {}
+    for raw_name, steps_raw in raw.items():
+        name = _clean_text(raw_name, max_len=60)
+        if not name or not isinstance(steps_raw, Sequence) or isinstance(steps_raw, (str, bytes)):
+            return None
+        steps: list[dict[str, Any]] = []
+        for item in steps_raw:
+            if not isinstance(item, Mapping):
+                return None
+            kind = str(item.get("kind") or "").strip().lower()
+            if kind == "open":
+                target = _clean_text(item.get("target"), max_len=60)
+                if not target:
+                    return None
+                steps.append({"kind": "open", "target": target})
+            elif kind == "volume_set":
+                pct = item.get("percent")
+                if isinstance(pct, bool) or not isinstance(pct, int) or not 0 <= pct <= 100:
+                    return None
+                steps.append({"kind": "volume_set", "percent": pct})
+            elif kind == "music_pause":
+                steps.append({"kind": "music_pause"})
+            else:
+                return None
+            if len(steps) > MAX_SCENE_STEPS:
+                return None
+        if steps:
+            out[name] = steps
+        if len(out) > MAX_CUSTOM_SCENES:
+            return None
+    return out
+
+
+class LauncherCatalog:
+    """Combined built-in + custom target and scene lookup."""
+
+    def __init__(
+        self,
+        custom_targets: Mapping[str, Mapping[str, str]] | None = None,
+        custom_scenes: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
+    ) -> None:
+        self._targets: dict[str, LaunchTarget] = {t.key: t for t in DEFAULT_TARGETS}
+        self._target_aliases: dict[str, str] = {}
+        for t in DEFAULT_TARGETS:
+            self._register_target_aliases(t)
+        if custom_targets:
+            for raw_name, spec in custom_targets.items():
+                norm = normalize_phrase(raw_name)
+                if not norm:
+                    continue
+                key = f"custom:{norm}"
+                label = str(spec.get("label") or raw_name)
+                target = LaunchTarget(
+                    key=key,
+                    kind="site" if spec.get("url") else "app",
+                    label=label,
+                    aliases=(norm, normalize_phrase(label)),
+                    exe_candidates=(spec["exe"],) if spec.get("exe") else (),
+                    aumid_prefixes=(spec["aumid"],) if spec.get("aumid") else (),
+                    url=spec.get("url"),
+                    prefer_browser="yandex_browser" if spec.get("url") else None,
+                )
+                self._targets[key] = target
+                self._register_target_aliases(target)
+        self._scenes: dict[str, SceneSpec] = {s.key: s for s in DEFAULT_SCENES}
+        self._scene_aliases: dict[str, str] = {}
+        for s in DEFAULT_SCENES:
+            self._register_scene_aliases(s)
+        if custom_scenes:
+            for raw_name, steps_raw in custom_scenes.items():
+                norm = normalize_phrase(raw_name)
+                if not norm:
+                    continue
+                steps = tuple(
+                    SceneStep(
+                        kind=str(st["kind"]),
+                        target=str(st.get("target") or ""),
+                        percent=int(st.get("percent", 50)),
+                    )
+                    for st in steps_raw
+                )
+                if not steps:
+                    continue
+                key = f"custom_scene:{norm}"
+                scene = SceneSpec(key=key, label=raw_name, aliases=(norm,), steps=steps)
+                self._scenes[key] = scene
+                self._register_scene_aliases(scene)
+
+    def _register_target_aliases(self, target: LaunchTarget) -> None:
+        self._target_aliases[normalize_phrase(target.key)] = target.key
+        self._target_aliases[normalize_phrase(target.label)] = target.key
+        for alias in target.aliases:
+            norm = normalize_phrase(alias)
+            if norm:
+                self._target_aliases[norm] = target.key
+
+    def _register_scene_aliases(self, scene: SceneSpec) -> None:
+        self._scene_aliases[normalize_phrase(scene.key)] = scene.key
+        self._scene_aliases[normalize_phrase(scene.label)] = scene.key
+        for alias in scene.aliases:
+            norm = normalize_phrase(alias)
+            if norm:
+                self._scene_aliases[norm] = scene.key
+
+    def targets(self) -> tuple[LaunchTarget, ...]:
+        return tuple(self._targets.values())
+
+    def scenes(self) -> tuple[SceneSpec, ...]:
+        return tuple(self._scenes.values())
+
+    def get_target(self, key: str) -> LaunchTarget | None:
+        return self._targets.get(key)
+
+    def get_scene(self, key: str) -> SceneSpec | None:
+        return self._scenes.get(key)
+
+    def resolve_target(self, query: str) -> LaunchTarget | None:
+        norm = normalize_phrase(query)
+        key = self._target_aliases.get(norm) if norm else None
+        return self._targets.get(key) if key else None
+
+    def resolve_scene(self, query: str) -> SceneSpec | None:
+        norm = normalize_phrase(query)
+        key = self._scene_aliases.get(norm) if norm else None
+        return self._scenes.get(key) if key else None
