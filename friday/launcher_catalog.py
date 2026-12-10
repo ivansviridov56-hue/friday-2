@@ -305,17 +305,29 @@ class LauncherCatalog:
         with self._lock:
             return self._scenes.get(key)
 
+    @staticmethod
+    def _lookup_with_accusative(alias_map: Mapping[str, str], phrase: str) -> str | None:
+        key = alias_map.get(phrase)
+        if key is not None:
+            return key
+        words = phrase.split()
+        if not words:
+            return None
+        last = words[-1]
+        if last.endswith("у"):
+            words[-1] = last[:-1] + "а"
+        elif last.endswith("ю"):
+            words[-1] = last[:-1] + "я"
+        else:
+            return None
+        return alias_map.get(" ".join(words))
+
     def resolve_target(self, query: str) -> LaunchTarget | None:
         norm = normalize_phrase(query)
         if not norm:
             return None
         with self._lock:
-            key = self._target_aliases.get(norm)
-            if key is None and " " not in norm:
-                if norm.endswith("у"):
-                    key = self._target_aliases.get(norm[:-1] + "а")
-                elif norm.endswith("ю"):
-                    key = self._target_aliases.get(norm[:-1] + "я")
+            key = self._lookup_with_accusative(self._target_aliases, norm)
             return self._targets.get(key) if key else None
 
     def resolve_scene(self, query: str) -> SceneSpec | None:
@@ -323,23 +335,13 @@ class LauncherCatalog:
         if not norm:
             return None
         with self._lock:
-            key = self._scene_aliases.get(norm)
-            if key is None and " " not in norm:
-                if norm.endswith("у"):
-                    key = self._scene_aliases.get(norm[:-1] + "а")
-                elif norm.endswith("ю"):
-                    key = self._scene_aliases.get(norm[:-1] + "я")
+            key = self._lookup_with_accusative(self._scene_aliases, norm)
             if key is None:
                 for prefix in ("сцена ", "сцену ", "режим "):
                     if norm.startswith(prefix):
                         tail = norm[len(prefix) :].strip()
                         if tail:
-                            key = self._scene_aliases.get(tail)
-                            if key is None and " " not in tail:
-                                if tail.endswith("у"):
-                                    key = self._scene_aliases.get(tail[:-1] + "а")
-                                elif tail.endswith("ю"):
-                                    key = self._scene_aliases.get(tail[:-1] + "я")
+                            key = self._lookup_with_accusative(self._scene_aliases, tail)
                             if key is not None:
                                 break
             return self._scenes.get(key) if key else None
@@ -357,11 +359,8 @@ class LauncherCatalog:
         if custom_targets:
             items = []
             for t in custom_targets:
-                extra = [
-                    a
-                    for a in t.aliases
-                    if a not in {normalize_phrase(t.label), normalize_phrase(t.key.removeprefix("custom:"))}
-                ]
+                skip = {normalize_phrase(t.label), normalize_phrase(t.key.removeprefix("custom:"))}
+                extra = [a for a in t.aliases if a not in skip][:5]
                 items.append(
                     f"{t.label} (фразы: {', '.join(extra)})" if extra else t.label
                 )
@@ -369,7 +368,7 @@ class LauncherCatalog:
         if custom_scenes:
             items = []
             for s in custom_scenes:
-                extra = [a for a in s.aliases if a != normalize_phrase(s.label)]
+                extra = [a for a in s.aliases if a != normalize_phrase(s.label)][:5]
                 items.append(
                     f"{s.label} (фразы: {', '.join(extra)})" if extra else s.label
                 )

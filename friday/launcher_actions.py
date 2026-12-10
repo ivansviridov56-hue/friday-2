@@ -275,6 +275,8 @@ class Win32LauncherActions:
             return "Не знаю такой сцены."
         if not self._can_run():
             return _win32_only("run_scene")
+        if not scene.steps:
+            return f"Сцена {scene.label} пока не настроена."
         summary: list[str] = []
         for step in scene.steps:
             if step.kind == "music_pause" and self._music is not None:
@@ -299,5 +301,7 @@ class Win32LauncherActions:
                 else:
                     summary.append(f"не удалось открыть {label}")
         if not summary:
-            return f"Сцена {scene.label} пока не настроена."
+            if all(step.kind == "music_pause" for step in scene.steps):
+                return f"Включаю {scene.label}: музыка не запущена."
+            return f"Не удалось выполнить шаги сцены {scene.label}."
         return f"Включаю {scene.label}: {', '.join(summary)}."

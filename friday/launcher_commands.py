@@ -57,6 +57,7 @@ _TARGET_VERBS = frozenset(
         "откой", "откойка",
         "запусти", "запустите", "запущу", "запустить", "запускай",
         "включи", "включите", "включу", "включить", "включай",
+        "вруби", "врубите", "врубай",
         "покажи", "покажите", "покажу", "показать",
     }
 )
@@ -65,10 +66,12 @@ _SCENE_VERBS = _TARGET_VERBS | frozenset(
     {"активируй", "активируйте", "активировать", "поставь", "поставьте", "поставить"}
 )
 
-_PLAY_AMBIGUOUS_VERBS = frozenset({"включи", "включите", "включу", "включить", "включай"})
+_PLAY_AMBIGUOUS_VERBS = frozenset(
+    {"включи", "включите", "включу", "включить", "включай", "вруби", "врубите", "врубай"}
+)
 
 _CATEGORY_NOUNS = frozenset(
-    {"программу", "программа", "приложение", "сайт", "страницу", "игру", "сцену"}
+    {"программу", "программа", "прогу", "утилиту", "приложение", "сайт", "страницу", "игру", "сцену"}
 )
 
 _BROWSER_SUFFIXES: tuple[tuple[str, ...], ...] = (
@@ -104,17 +107,7 @@ def _strip_browser_suffix(words: list[str]) -> list[str]:
 
 
 def _resolve_target_tokens(tokens: list[str], catalog: LauncherCatalog):
-    phrase = " ".join(tokens)
-    target = catalog.resolve_target(phrase)
-    if target is not None:
-        return target
-    if len(tokens) == 1:
-        word = tokens[0]
-        if word.endswith("у"):
-            return catalog.resolve_target(word[:-1] + "а")
-        if word.endswith("ю"):
-            return catalog.resolve_target(word[:-1] + "я")
-    return None
+    return catalog.resolve_target(" ".join(tokens))
 
 
 _SCENE_PREFIX_NOUNS = frozenset({"сцена", "сцену", "режим"})

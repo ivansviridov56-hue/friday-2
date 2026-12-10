@@ -193,6 +193,13 @@ def test_run_scene_skips_pause_phrase_when_music_not_running() -> None:
     assert "громкость 50%" in reply
     assert "открываю Steam" in reply
 
+    pause_only_catalog = LauncherCatalog(
+        custom_scenes={"Тишина": [{"kind": "music_pause"}], "Звук": [{"kind": "volume_set", "percent": 30}]}
+    )
+    pause_actions = Win32LauncherActions(pause_only_catalog, music=_NoMusic(), popen=lambda _c: None)
+    assert pause_actions.run_scene("custom_scene:тишина") == "Включаю Тишина: музыка не запущена."
+    assert pause_actions.run_scene("custom_scene:звук") == "Не удалось выполнить шаги сцены Звук."
+
 
 def test_non_win32_platform_is_guarded_when_using_real_hooks() -> None:
     actions = Win32LauncherActions(LauncherCatalog(), platform="linux")

@@ -801,7 +801,9 @@ body { transition: opacity 0.5s ease; }
 .launcher-item-row {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 7px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--stroke);
+  transition: border-color 0.15s, background 0.15s;
 }
+.launcher-item-row.is-editing { border-color: var(--stroke-open); background: var(--hover); }
 .launcher-item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .launcher-item-title {
   display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500;
@@ -814,17 +816,23 @@ body { transition: opacity 0.5s ease; }
 .launcher-item-meta {
   font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.launcher-del-btn, .launcher-chip-del {
+.launcher-row-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.launcher-edit-btn, .launcher-del-btn, .launcher-chip-del {
   width: 24px; height: 24px; border-radius: 7px; border: 1px solid transparent; flex: 0 0 auto;
   background: transparent; color: var(--muted); cursor: pointer; font-size: 12px;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
+.launcher-edit-btn:hover { background: var(--hover); color: var(--text); border-color: var(--stroke-open); }
 .launcher-del-btn:hover, .launcher-chip-del:hover {
   background: rgba(224, 68, 62, 0.16); color: #ff8a84; border-color: rgba(224, 68, 62, 0.35);
+}
+.launcher-edit-btn:focus-visible, .launcher-del-btn:focus-visible, .launcher-chip-del:focus-visible {
+  outline: 2px solid var(--stroke-open); outline-offset: 1px;
 }
 .launcher-form { display: flex; flex-direction: column; gap: 7px; margin-top: 9px; }
 .launcher-row { display: flex; align-items: center; gap: 7px; }
 .setting-select {
+  color-scheme: dark;
   padding: 8px 10px; border-radius: 10px; border: 1px solid var(--stroke);
   background: rgba(0, 0, 0, 0.24); color: var(--text); font: inherit; font-size: 12.5px;
   outline: none; cursor: pointer;
@@ -833,7 +841,7 @@ body { transition: opacity 0.5s ease; }
 .setting-select option { background: #161a28; color: #f2f4fa; }
 .setting-select-grow { flex: 1; min-width: 0; }
 .launcher-vol-wrap { display: inline-flex; align-items: center; gap: 5px; }
-.launcher-vol-wrap[hidden], .launcher-row [hidden] { display: none; }
+.launcher-vol-wrap[hidden], .launcher-row [hidden], .launcher-actions-row [hidden] { display: none; }
 .launcher-vol-input { width: 68px; flex: 0 0 auto; text-align: center; }
 .launcher-steps-draft { display: flex; flex-wrap: wrap; gap: 6px; min-height: 20px; align-items: center; }
 .launcher-step-chip {
@@ -841,4 +849,5 @@ body { transition: opacity 0.5s ease; }
   border-radius: 8px; background: var(--pill-bg); border: 1px solid var(--stroke);
   font-size: 11.5px; color: var(--text);
 }
-.launcher-actions-row { display: flex; justify-content: flex-end; }
+.launcher-actions-row { display: flex; justify-content: flex-end; gap: 7px; }
+.setting-cancel-btn { color: var(--muted); background: transparent; }

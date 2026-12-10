@@ -7,15 +7,29 @@ from typing import Any
 
 from friday.launcher_actions import LauncherActions
 from friday.launcher_catalog import LauncherCatalog
+from friday.launcher_defaults import normalize_phrase
 from friday.llm_tools import ToolSpec
 
 log = logging.getLogger(__name__)
 
 
 def _format_available(catalog: LauncherCatalog) -> str:
-    targets = ", ".join(t.label for t in catalog.targets())
-    scenes = ", ".join(s.label for s in catalog.scenes())
-    return f"Программы и сайты: {targets}. Сцены: {scenes}."
+    target_parts: list[str] = []
+    for t in catalog.targets():
+        if t.key.startswith("custom:"):
+            skip = {normalize_phrase(t.label), normalize_phrase(t.key.removeprefix("custom:"))}
+            extra = [a for a in t.aliases if a not in skip][:5]
+            target_parts.append(f"{t.label} ({', '.join(extra)})" if extra else t.label)
+        else:
+            target_parts.append(t.label)
+    scene_parts: list[str] = []
+    for s in catalog.scenes():
+        if s.key.startswith("custom_scene:"):
+            extra = [a for a in s.aliases if a != normalize_phrase(s.label)][:5]
+            scene_parts.append(f"{s.label} ({', '.join(extra)})" if extra else s.label)
+        else:
+            scene_parts.append(s.label)
+    return f"Программы и сайты: {', '.join(target_parts)}. Сцены: {', '.join(scene_parts)}."
 
 
 def _confirm_if_started(reply: str) -> str:

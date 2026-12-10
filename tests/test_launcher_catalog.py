@@ -124,6 +124,17 @@ def test_custom_aliases_and_live_reload() -> None:
     assert "Почта" in prompt_hint and "письма" in prompt_hint
     assert "работа" in prompt_hint and "за работу" in prompt_hint
 
+    many_aliases = [f"фраза{i}" for i in range(1, 9)]
+    catalog.reload(
+        {"Яндекс почта": {"url": "https://mail.yandex.ru", "aliases": many_aliases}},
+        {"домашняя студия": [{"kind": "music_pause"}]},
+        {"домашняя студия": many_aliases},
+    )
+    assert catalog.resolve_target("яндекс почту").key == "custom:яндекс почта"
+    assert catalog.resolve_scene("домашняя студию").key == "custom_scene:домашняя студия"
+    capped_hint = catalog.format_custom_prompt()
+    assert "фраза5" in capped_hint and "фраза6" not in capped_hint
+
     catalog.reload({}, {}, {})
     assert catalog.resolve_target("письма") is None
     assert catalog.resolve_scene("эфир") is None

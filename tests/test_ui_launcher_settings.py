@@ -48,6 +48,7 @@ def test_assistant_pane_has_target_and_scene_controls() -> None:
         "launcher-target-value",
         "launcher-target-browse",
         "launcher-target-aliases",
+        "launcher-target-cancel",
         "launcher-target-add",
         "launcher-target-status",
         "launcher-scenes-list",
@@ -59,6 +60,7 @@ def test_assistant_pane_has_target_and_scene_controls() -> None:
         "launcher-step-volume",
         "launcher-step-add",
         "launcher-scene-steps",
+        "launcher-scene-cancel",
         "launcher-scene-save",
         "launcher-scene-status",
     )
@@ -87,6 +89,8 @@ def test_assistant_pane_has_target_and_scene_controls() -> None:
 
     assert "hidden" in by_id["launcher-target-browse"][1]
     assert "hidden" in by_id["launcher-step-volume-wrap"][1]
+    assert "hidden" in by_id["launcher-target-cancel"][1]
+    assert "hidden" in by_id["launcher-scene-cancel"][1]
 
 
 def test_launcher_settings_script_wires_pywebview_api_and_app_js() -> None:
@@ -108,7 +112,10 @@ def test_styles_define_launcher_settings_classes() -> None:
     for selector in (
         ".launcher-list",
         ".launcher-item-row",
+        ".launcher-item-row.is-editing",
         ".launcher-item-badge",
+        ".launcher-row-actions",
+        ".launcher-edit-btn",
         ".launcher-del-btn",
         ".setting-select",
         ".launcher-step-chip",

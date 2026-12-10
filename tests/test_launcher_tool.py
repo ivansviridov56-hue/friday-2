@@ -50,7 +50,11 @@ def test_launcher_tool_opens_apps_sites_and_scenes() -> None:
 
 
 def test_launcher_tool_tolerates_cross_kind_and_lists_catalog() -> None:
-    catalog = LauncherCatalog()
+    catalog = LauncherCatalog(
+        custom_targets={"ВС Код": {"exe": r"C:\Apps\Code.exe", "aliases": ["редактор"]}},
+        custom_scenes={"работа": [{"kind": "music_pause"}]},
+        custom_scene_aliases={"работа": ["за работу"]},
+    )
     spy = _SpyActions()
     tool = make_launcher_tool(spy, catalog)
 
@@ -60,6 +64,8 @@ def test_launcher_tool_tolerates_cross_kind_and_lists_catalog() -> None:
     listed = tool.handler({"kind": "list"})
     assert "Яндекс Браузер" in listed
     assert "Игровой режим" in listed
+    assert "ВС Код (редактор)" in listed
+    assert "работа (за работу)" in listed
     assert spy.calls == [
         ("run_scene", "work_mode"),
         ("open_target", "steam"),
