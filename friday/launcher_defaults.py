@@ -71,6 +71,7 @@ DEFAULT_TARGETS: tuple[LaunchTarget, ...] = (
         aliases=(
             "телеграм",
             "телеграмм",
+            "телеграмма",
             "телега",
             "unigram",
             "юниграм",
@@ -79,6 +80,7 @@ DEFAULT_TARGETS: tuple[LaunchTarget, ...] = (
             "tg",
         ),
         aumid_prefixes=(
+            "38833FF26BA1D.UnigramPreview",
             "38833FFD.Unigram",
             "TelegramMessengerLLP.TelegramDesktop",
         ),
@@ -86,7 +88,6 @@ DEFAULT_TARGETS: tuple[LaunchTarget, ...] = (
             r"%APPDATA%\Telegram Desktop\Telegram.exe",
             r"%LOCALAPPDATA%\Telegram Desktop\Telegram.exe",
         ),
-        uri="tg:",
     ),
     LaunchTarget(
         key="steam",

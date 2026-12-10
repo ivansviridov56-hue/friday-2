@@ -18,6 +18,7 @@ def test_parses_default_apps_and_sites() -> None:
         ("открой яндекс", "yandex_browser"),
         ("запусти яндекс", "yandex_browser"),
         ("Пятница, открой телеграм пожалуйста", "telegram"),
+        ("Запусти телеграмму.", "telegram"),
         ("запусти юниграм", "telegram"),
         ("открой unigram", "telegram"),
         ("открой телегу", "telegram"),

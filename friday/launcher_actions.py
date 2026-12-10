@@ -145,6 +145,15 @@ def find_store_aumid(
                     aumid = f"{parts[0]}_{parts[-1]}!App"
                     if is_safe_aumid(aumid):
                         return aumid
+    # Fallback: match Store packages whose family name contains ".unigram" if requested
+    if any("unigram" in p.lower() for p in prefixes):
+        for pkg in packages:
+            if ".unigram" in pkg.lower():
+                parts = pkg.split("_")
+                if len(parts) >= 2:
+                    aumid = f"{parts[0]}_{parts[-1]}!App"
+                    if is_safe_aumid(aumid):
+                        return aumid
     return None
 
 
@@ -270,8 +279,9 @@ class Win32LauncherActions:
         for step in scene.steps:
             if step.kind == "music_pause" and self._music is not None:
                 try:
-                    self._music.pause()
-                    summary.append("ставлю музыку на паузу")
+                    pause_reply = str(self._music.pause() or "")
+                    if "пауз" in pause_reply.lower():
+                        summary.append("ставлю музыку на паузу")
                 except Exception:
                     log.warning("scene music_pause failed", exc_info=True)
             elif step.kind == "volume_set" and self._windows is not None:
