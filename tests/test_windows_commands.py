@@ -154,3 +154,88 @@ def test_volume_set_wins_over_volume_up_when_both_match():
 
 def test_unmute_wins_over_generic_enable_volume_phrase():
     assert parse_windows_command("включи звук") == WindowsCommandRequest(UNMUTE)
+
+# ---------------------------------------------------------------------------
+# Hardened cases: compound numbers, relative deltas, false-positive vetoes
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, percent",
+    [
+        ("громкость пять", 5),
+        ("громкость пятнадцать", 15),
+        ("громкость двадцать пять", 25),
+        ("поставь звук на семьдесят два процента", 72),
+        ("сделай громкость на тридцать один", 31),
+        ("громкость 25", 25),
+    ],
+)
+def test_compound_and_single_digit_volume_set(text, percent):
+    assert parse_windows_command(text) == WindowsCommandRequest(SET, percent=percent)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "громкость сто десять",
+        "громкость двести",
+        "громкость сто пять",
+    ],
+)
+def test_out_of_range_word_numbers_are_rejected(text):
+    assert parse_windows_command(text) is None
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("прибавь громкость на 15", WindowsCommandRequest(UP, percent=15)),
+        ("увеличь звук на двадцать процентов", WindowsCommandRequest(UP, percent=20)),
+        ("сделай громче на 10", WindowsCommandRequest(UP, percent=10)),
+        ("на 15 громче", WindowsCommandRequest(UP, percent=15)),
+        ("убавь громкость на 10", WindowsCommandRequest(DOWN, percent=10)),
+        ("уменьши звук на пять процентов", WindowsCommandRequest(DOWN, percent=5)),
+        ("сделай на 25 тише", WindowsCommandRequest(DOWN, percent=25)),
+        ("прибавь громкость на компьютере", WindowsCommandRequest(UP)),
+    ],
+)
+def test_relative_volume_delta_commands(text, expected):
+    assert parse_windows_command(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "прибавь громкость на 0",
+        "прибавь громкость на 150",
+        "убавь громкость на -10",
+        "убавь громкость на минус десять",
+    ],
+)
+def test_invalid_relative_volume_deltas_are_rejected(text):
+    assert parse_windows_command(text) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "заблокируй рекламу",
+        "заблокируй сайт",
+        "заблокируй этот номер",
+        "блокировка рекламы",
+        "почему у меня выключился звук",
+        "у меня выключился звук?",
+        "у тебя включен звук?",
+        "зачем ты убавила громкость",
+        "какой сейчас уровень громкости 50?",
+        "громкость 50 на видео в ютубе",
+        "убери все лишние сообщения",
+        "спрячь все файлы",
+        "открой настройки Яндекс Музыки",
+        "покажи настройки этого сайта",
+        "открой настройки браузера",
+    ],
+)
+def test_questions_past_tense_and_unsafe_short_phrases_are_rejected(text):
+    assert parse_windows_command(text) is None
