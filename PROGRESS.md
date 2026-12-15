@@ -469,8 +469,9 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Known, not fixed: Silero's own stress/«ё» («нёбе», «договора», «бОльшим»); the answer shown before a tool call is replaced by the tool answer.
 - Merged into `main` (`43e308f`); checked live on Windows (`pytest`: 3887 passed).
 
-## Stage 51h: follow-up TTS polish from the live log (branch `fix-voice-polish-2`)
+## Stage 51h: follow-up TTS polish from the live log (done, checked live, merged into `main`)
 - Signed spans & prepositions: `friday/tts_numbers_spans.py` and `friday/tts_numbers.py` (`_normalize_signed_ints`, `_CARDINAL_NOUN_RE` case-insensitive) handle both `-N` and spoken `минус N` / `плюс N` after `от/до/ниже/выше` (`«от -5 до -15 градусов»`, `«ниже минус 15 градусов»`, `«До -15 °C»` -> `«...минус пятнадцати...»`), keeping bare `«от -3 до +1»` and nominative `«минус 15 градусов»` unchanged; added `ниже`/`выше` to `PREP_CASE` (`tts_units_data.py`) and `OBLIQUE_SYMBOL_PREPS` (`tts_units_format.py`).
 - Event dates: `_TEXT_DATE_RE` in `friday/tts_numbers.py` uses genitive (`«запущенный четвёртого октября»`, `«сгорел в атмосфере четвёртого января»`) when `<day> <month>` follows a non-nominative-cue word, while standalone/deictic dates (`«1 сентября 2025 года»`, `«Сегодня 9 декабря»`) stay nominative.
 - Word-dash-number safety: `normalize_word_dash_numbers` in `friday/tts_acronyms_ru.py` runs after contextual cardinal agreement (`«У Спутника-1 орбита»`, `«Модель Спутника-1 была»` stay `«один»`).
 - Translit dictionary: added `SpaceX` (`спейс-икс`) and `Boeing` (`боинг`) in `friday/translit.py`.
+- Checked live on Windows (`pytest`: 3899 passed) and merged into `main`.
