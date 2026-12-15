@@ -139,8 +139,11 @@ def make_weather_tool(
         name="get_weather",
         description=(
             "Get real weather data (current conditions and up to 7-day forecast) "
-            "for one or more cities. Use for any weather question, umbrella/clothing "
-            "advice, or comparing weather between cities."
+            "for one or more cities. Use it only when the user asks about the actual "
+            "weather now or in the next days (including umbrella/clothing advice or "
+            "comparing cities). Do NOT use it for general knowledge, climate or "
+            "typical-temperature questions (for example, how cold it can get in winter): "
+            "answer those yourself."
         ),
         parameters={
             "type": "object",
