@@ -4,12 +4,14 @@ from __future__ import annotations
 import logging
 import os
 import sys
+import threading
 import types
 from pathlib import Path
 
 from friday.app_runtime import (
     default_log_path,
     ensure_stdio,
+    install_excepthook,
     prepare_runtime,
     setup_logging,
 )
@@ -65,7 +67,8 @@ def test_setup_logging_writes_to_file_without_console_when_disabled(tmp_path: Pa
     old_level = root.level
     log_file = tmp_path / "logs" / "friday.log"
     try:
-        setup_logging(log_file, include_console=False)
+        active = setup_logging(log_file, include_console=False)
+        assert active == log_file
         assert len(root.handlers) == 1
         logging.getLogger("test.app_runtime").info("hello headless")
         for h in root.handlers:
@@ -74,6 +77,33 @@ def test_setup_logging_writes_to_file_without_console_when_disabled(tmp_path: Pa
         assert "hello headless" in content
         assert logging.getLogger("httpx2").level == logging.WARNING
         assert logging.getLogger("faster_whisper").level == logging.WARNING
+    finally:
+        _restore_logging(old_handlers, old_level)
+
+
+def test_setup_logging_falls_back_when_primary_path_fails(
+    tmp_path: Path, monkeypatch
+) -> None:
+    root = logging.getLogger()
+    old_handlers = list(root.handlers)
+    old_level = root.level
+    primary = tmp_path / "blocked" / "friday.log"
+    fallback = tmp_path / "temp" / "friday.log"
+
+    orig_open = logging.handlers.RotatingFileHandler
+
+    def fake_handler(path: Path, **kwargs):
+        if Path(path) == primary:
+            raise PermissionError("blocked by policy")
+        return orig_open(path, **kwargs)
+
+    monkeypatch.setattr("friday.app_runtime.RotatingFileHandler", fake_handler)
+    try:
+        active = setup_logging(primary, include_console=False, fallback=fallback)
+        assert active == fallback
+        for h in root.handlers:
+            h.flush()
+        assert "blocked by policy" in fallback.read_text(encoding="utf-8")
     finally:
         _restore_logging(old_handlers, old_level)
 
@@ -101,6 +131,31 @@ def test_setup_logging_adds_console_handler_when_stderr_present(
         _restore_logging(old_handlers, old_level)
 
 
+def test_install_excepthook_logs_unhandled_exceptions(tmp_path: Path, monkeypatch) -> None:
+    root = logging.getLogger()
+    old_handlers = list(root.handlers)
+    old_level = root.level
+    old_sys_hook = sys.excepthook
+    old_thread_hook = threading.excepthook
+    log_file = tmp_path / "crash.log"
+    try:
+        setup_logging(log_file, include_console=False)
+        install_excepthook()
+        try:
+            raise RuntimeError("boom in main")
+        except RuntimeError as exc:
+            sys.excepthook(type(exc), exc, exc.__traceback__)
+        for h in root.handlers:
+            h.flush()
+        content = log_file.read_text(encoding="utf-8")
+        assert "unhandled exception" in content
+        assert "RuntimeError: boom in main" in content
+    finally:
+        sys.excepthook = old_sys_hook
+        threading.excepthook = old_thread_hook
+        _restore_logging(old_handlers, old_level)
+
+
 def test_prepare_runtime_normalizes_cwd_and_loads_env(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -111,6 +166,8 @@ def test_prepare_runtime_normalizes_cwd_and_loads_env(
     monkeypatch.chdir(other)
     monkeypatch.setattr(sys, "stdout", None)
     monkeypatch.setattr(sys, "stderr", None)
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    monkeypatch.setattr(threading, "excepthook", threading.excepthook)
 
     loaded_paths: list[Path] = []
     fake_dotenv = types.ModuleType("dotenv")
@@ -127,6 +184,9 @@ def test_prepare_runtime_normalizes_cwd_and_loads_env(
         assert target.parent.is_dir()
         assert loaded_paths == [project.resolve() / ".env"]
         assert len(root.handlers) == 1
+        for h in root.handlers:
+            h.flush()
+        assert "runtime ready" in target.read_text(encoding="utf-8")
     finally:
         os.chdir(other)
         _restore_logging(old_handlers, old_level)

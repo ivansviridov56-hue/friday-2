@@ -9,8 +9,8 @@ from typing import Protocol
 
 log = logging.getLogger(__name__)
 
-MUTEX_NAME = "Local\Friday2Instance"
-SHOW_EVENT_NAME = "Local\Friday2ShowWindow"
+MUTEX_NAME = r"Local\Friday2Instance"
+SHOW_EVENT_NAME = r"Local\Friday2ShowWindow"
 ERROR_ALREADY_EXISTS = 183
 EVENT_MODIFY_STATE = 0x0002
 WAIT_OBJECT_0 = 0

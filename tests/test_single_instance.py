@@ -130,3 +130,10 @@ def test_null_instance_backend_is_safe() -> None:
     assert backend.set_event(1) is False
     assert backend.wait_event(1, 10) == WAIT_TIMEOUT
     backend.close_handle(1)
+
+
+def test_mutex_and_event_names_keep_local_prefix() -> None:
+    from friday.single_instance import MUTEX_NAME, SHOW_EVENT_NAME
+
+    assert MUTEX_NAME == r"Local\Friday2Instance"
+    assert SHOW_EVENT_NAME == r"Local\Friday2ShowWindow"
