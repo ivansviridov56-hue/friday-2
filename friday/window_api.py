@@ -7,12 +7,19 @@ does not expose those).
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from friday.settings_service import SettingsService
 from friday.text_input import TextInput
 from friday.window_controls import WindowControls
+
+if TYPE_CHECKING:
+    from friday.desktop_shortcut import ShortcutResult
+
+log = logging.getLogger(__name__)
 
 
 def _is_number(value: object) -> bool:
@@ -30,11 +37,18 @@ class WindowApi:
         controls: WindowControls,
         settings: SettingsService | None = None,
         music_toggle: Callable[[], None] | None = None,
+        *,
+        autostart_reader: Callable[[], bool] | None = None,
+        autostart_writer: Callable[[bool], bool] | None = None,
+        shortcut_installer: Callable[[], ShortcutResult] | None = None,
     ) -> None:
         self._text_input = text_input
         self._controls = controls
         self._settings = settings
         self._music_toggle = music_toggle
+        self._autostart_reader = autostart_reader
+        self._autostart_writer = autostart_writer
+        self._shortcut_installer = shortcut_installer
 
     def submit_text(self, text: object) -> bool:
         if not isinstance(text, str):
@@ -212,3 +226,51 @@ class WindowApi:
 
     def browse_launcher_exe(self) -> str:
         return self._controls.browse_exe()
+
+    def get_system_integration(self) -> dict:
+        enabled = False
+        if self._autostart_reader is not None:
+            try:
+                enabled = bool(self._autostart_reader())
+            except Exception:
+                log.warning("could not read autostart state", exc_info=True)
+        return {
+            "autostart": enabled,
+            "autostart_supported": (
+                self._autostart_reader is not None and self._autostart_writer is not None
+            ),
+            "shortcuts_supported": self._shortcut_installer is not None,
+        }
+
+    def set_autostart(self, enabled: object) -> dict:
+        if not isinstance(enabled, bool):
+            return {"ok": False, "enabled": False, "error": "Некорректное значение"}
+        if self._autostart_writer is None:
+            return {"ok": False, "enabled": False, "error": "Недоступно на этой системе"}
+        try:
+            actual = bool(self._autostart_writer(enabled))
+            return {"ok": True, "enabled": actual, "error": ""}
+        except Exception as exc:
+            log.warning("could not update autostart: %s", exc)
+            current = False
+            if self._autostart_reader is not None:
+                try:
+                    current = bool(self._autostart_reader())
+                except Exception:
+                    pass
+            return {"ok": False, "enabled": current, "error": str(exc)}
+
+    def create_desktop_shortcuts(self) -> dict:
+        if self._shortcut_installer is None:
+            return {"ok": False, "desktop": False, "start_menu": False, "error": "Недоступно на этой системе"}
+        try:
+            result = self._shortcut_installer()
+        except Exception as exc:
+            log.warning("shortcut installation failed: %s", exc)
+            return {"ok": False, "desktop": False, "start_menu": False, "error": str(exc)}
+        return {
+            "ok": bool(result.ok),
+            "desktop": result.desktop_path is not None,
+            "start_menu": result.start_menu_path is not None,
+            "error": "; ".join(result.errors),
+        }

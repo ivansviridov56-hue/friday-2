@@ -263,6 +263,23 @@ window.__fridayErrors = [];
           </section>
         </div>
         <div class="tab-pane" data-pane="assistant" role="tabpanel" id="pane-assistant" aria-labelledby="tab-assistant" hidden>
+          <section class="setting-card" id="sec-system-launch">
+            <div class="switch-row">
+              <div class="switch-meta">
+                <h3>Запускать вместе с Windows</h3>
+                <span class="setting-hint">Автозапуск Пятницы в фоне при входе в систему</span>
+              </div>
+              <div class="options options-switch" id="opt-autostart"></div>
+            </div>
+            <div class="sub-rows switch-row">
+              <div class="switch-meta">
+                <h3>Ярлыки Windows</h3>
+                <span class="setting-hint">Рабочий стол и меню «Пуск» без консоли</span>
+              </div>
+              <button type="button" id="create-shortcuts-btn" class="option setting-save-btn">Создать ярлык</button>
+            </div>
+            <p id="system-launch-status" class="setting-feedback" role="status" aria-live="polite" hidden></p>
+          </section>
           <section class="setting-card">
             <div class="section-head"><h3>Города для погоды</h3></div>
             <div class="input-row">
@@ -345,6 +362,7 @@ window.__fridayErrors = [];
 <script src="tip_marquee.js"></script>
 <script src="music_orb.js"></script>
 <script src="launcher_settings.js"></script>
+<script src="system_settings.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

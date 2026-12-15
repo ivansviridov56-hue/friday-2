@@ -13,6 +13,8 @@ import threading
 from pathlib import Path
 
 from friday.app_runtime import prepare_runtime
+from friday.autostart import is_autostart_enabled, set_autostart
+from friday.desktop_shortcut import install_shortcuts
 from friday.single_instance import SingleInstanceGuard
 from friday.tray import LOADING_TITLE, Tray
 from friday.island_process import IslandProcess
@@ -498,6 +500,9 @@ def main() -> None:
                 controls,
                 settings,
                 music_toggle=lambda: player.press("toggle") if player else None,
+                autostart_reader=is_autostart_enabled,
+                autostart_writer=lambda enabled: set_autostart(enabled, PROJECT_ROOT),
+                shortcut_installer=lambda: install_shortcuts(PROJECT_ROOT),
             ),
             controls,
             lifecycle,

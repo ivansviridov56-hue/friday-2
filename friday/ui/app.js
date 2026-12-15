@@ -780,6 +780,9 @@ async function prepareSettings() {
   try {
     settingsData = await api.get_settings();
     renderSettings();
+    if (window.fridaySystemSettings) {
+      await window.fridaySystemSettings.refresh();
+    }
   } catch (error) {
     console.error(error);
   }
@@ -945,6 +948,9 @@ async function openSettings() {
   setWeatherCitiesFeedback("", "");
   if (window.fridayLauncherSettings) {
     window.fridayLauncherSettings.clearFeedback();
+  }
+  if (window.fridaySystemSettings) {
+    window.fridaySystemSettings.clearFeedback();
   }
   await prepareSettings();
   settingsPanel.classList.remove("warm");
