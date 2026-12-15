@@ -6,6 +6,7 @@ import logging
 import re
 
 from friday.translit import latin_to_cyrillic
+from friday.tts_numbers_spans import normalize_bare_years, normalize_from_to
 from friday.tts_numbers_patterns import (
     normalize_ips_and_versions,
     normalize_prefixed_versions,
@@ -37,7 +38,12 @@ from friday.tts_units_format import (
 
 log = logging.getLogger(__name__)
 
-_NON_NOUN_AFTER = frozenset(PREP_CASE) | {"и", "или", "а", "но", "да", "ли", "же"}
+_NON_NOUN_AFTER = frozenset(PREP_CASE) | {
+    "и", "или", "а", "но", "да", "ли", "же",
+    "равно", "равна", "равны", "будет", "будут", "было", "получится", "получается",
+    "выходит", "составит", "составляет", "это", "не", "тоже", "плюс", "минус",
+    "умножить", "разделить", "делить",
+}
 
 _DATE_RANGE_RE = re.compile(
     r"\b(с|со|от)\s+(\d{1,2})\s+(по|до)\s+(\d{1,2})\s+("
@@ -215,7 +221,9 @@ def numbers_to_words(text: str) -> str:
     out = normalize_times(out)
     out = normalize_models_and_acronyms(out)
     out = normalize_spaced_numbers(out)
+    out = normalize_from_to(out)
     out = normalize_years(out)
+    out = normalize_bare_years(out)
     out = normalize_ordinal_suffixes(out)
     out = normalize_roman(out)
     out = _normalize_textual_dates(out)
