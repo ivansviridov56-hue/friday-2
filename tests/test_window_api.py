@@ -79,6 +79,9 @@ def test_public_methods_are_the_whole_page_api():
         "set_launcher_targets",
         "set_launcher_scenes",
         "browse_launcher_exe",
+        "get_system_integration",
+        "set_autostart",
+        "create_desktop_shortcuts",
         "toggle_music",
     }
 

@@ -75,15 +75,16 @@ def default_icon_path(project_root: Path) -> Path:
 def resolve_pythonw(project_root: Path, *, executable: Path | None = None) -> Path:
     """Find pythonw.exe for headless desktop launches, falling back to current Python."""
     exe = Path(executable) if executable is not None else Path(sys.executable)
+    venv_pythonw = project_root / ".venv" / "Scripts" / "pythonw.exe"
     candidates = [
+        venv_pythonw,
         exe.with_name("pythonw.exe"),
-        project_root / ".venv" / "Scripts" / "pythonw.exe",
         exe,
     ]
     for candidate in candidates:
         if candidate.is_file():
             return candidate
-    return candidates[1] if sys.platform == "win32" else exe
+    return venv_pythonw if sys.platform == "win32" else exe
 
 
 def _win32_special_folder(csidl: int) -> Path | None:

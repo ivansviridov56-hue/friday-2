@@ -67,6 +67,14 @@ def test_resolve_pythonw_prefers_sibling_then_venv(tmp_path: Path) -> None:
     other_exe.write_text("", encoding="utf-8")
     assert resolve_pythonw(tmp_path, executable=other_exe) == venv_pythonw
 
+    other_pythonw = other_exe.with_name("pythonw.exe")
+    other_pythonw.write_text("", encoding="utf-8")
+    assert resolve_pythonw(tmp_path, executable=other_exe) == venv_pythonw
+
+    no_venv_root = tmp_path / "no_venv"
+    no_venv_root.mkdir()
+    assert resolve_pythonw(no_venv_root, executable=other_exe) == other_pythonw
+
 
 def test_install_shortcuts_writes_both_and_quotes_launch_script(tmp_path: Path) -> None:
     project = tmp_path / "Friday 2"
