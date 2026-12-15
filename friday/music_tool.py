@@ -151,7 +151,7 @@ def make_music_tools(
     play_spec = ToolSpec(
         name="play_music",
         description=(
-            "Search and start a track, artist, My Wave, or mood wave in Yandex Music. Opens Yandex Music automatically if the app is currently closed."
+            "Search and start a track, artist, My Wave, or mood wave in Yandex Music. Opens Yandex Music automatically if the app is currently closed. Call it only when the user explicitly asks to play or turn on music; never start playback just because the user asks to name, recommend or discuss songs or artists."
         ),
         parameters={
             "type": "object",
