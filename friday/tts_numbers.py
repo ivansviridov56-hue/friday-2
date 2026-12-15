@@ -6,7 +6,7 @@ import logging
 import re
 
 from friday.translit import latin_to_cyrillic
-from friday.tts_acronyms_ru import normalize_cyrillic_acronyms
+from friday.tts_acronyms_ru import normalize_cyrillic_acronyms, normalize_word_dash_numbers
 from friday.tts_numbers_spans import normalize_bare_years, normalize_from_to
 from friday.tts_numbers_patterns import (
     normalize_ips_and_versions,
@@ -67,7 +67,12 @@ _RANGE_RE = re.compile(
 )
 _MATH_SPACED_MINUS_RE = re.compile(r"(?<=\d)\s+-\s+(?=\d)")
 _DECIMAL_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])([+-]?)(\d+)[.,](\d+)(?!\d)")
-_SIGNED_INT_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])([+-])(\d+)")
+_SIGNED_INT_RE = re.compile(
+    r"(?:\b(" + "|".join(sorted(OBLIQUE_SYMBOL_PREPS, key=len, reverse=True)) + r")\s+)?"
+    r"(?<![A-Za-zА-Яа-яЁё0-9])([+-])(\d+)"
+    r"(?=\s+([А-Яа-яЁё][А-Яа-яЁё-]*))?",
+    re.IGNORECASE,
+)
 _CARDINAL_NOUN_RE = re.compile(
     r"(?:\b(" + "|".join(sorted(PREP_CASE, key=len, reverse=True)) + r")\s+)?"
     r"(?<![\d.,+-])(\d{1,12})(?=\s+([А-Яа-яЁё][А-Яа-яЁё-]*))"
@@ -164,11 +169,18 @@ def _normalize_decimals(text: str) -> str:
 
 def _normalize_signed_ints(text: str) -> str:
     def repl(m: re.Match[str]) -> str:
-        val = int(m.group(2))
+        prep, sign, digits, nxt = m.group(1) or "", m.group(2), m.group(3), m.group(4) or ""
+        val = int(digits)
         if val == 0:
-            return "ноль"
-        sign = "плюс" if m.group(1) == "+" else "минус"
-        return f"{sign} {int_to_words(val)}"
+            if prep and nxt and nxt.lower() not in _NON_NOUN_AFTER:
+                return f"{prep} {cardinal(0, case=preposition_case(prep))}"
+            return f"{prep + ' ' if prep else ''}ноль"
+        prefix = "плюс" if sign == "+" else "минус"
+        if prep and nxt and nxt.lower() not in _NON_NOUN_AFTER:
+            gender, _, animate = noun_agreement(nxt, prep)
+            word = cardinal(val, case=preposition_case(prep), gender=gender, animate=animate, bare_thousand=True)
+            return f"{prep} {prefix} {word}"
+        return f"{prep + ' ' if prep else ''}{prefix} {int_to_words(val)}"
 
     return _SIGNED_INT_RE.sub(repl, text)
 
@@ -238,6 +250,7 @@ def numbers_to_words(text: str) -> str:
     out = _normalize_signed_ints(out)
     out = _normalize_contextual_cardinals(out)
     out = _normalize_math(out)
+    out = normalize_word_dash_numbers(out)
     out = _INT_RE.sub(lambda m: cardinal(int(m.group(0)), bare_thousand=True), out)
     return _cleanup_symbols(out)
 

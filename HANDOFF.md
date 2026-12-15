@@ -136,6 +136,10 @@ Stage 51 done (merged into `main` by fast-forward at the user's request, `a5c446
 
 Stage 51f: `launcher_catalog.py` and `launcher_actions.py` were split to stay under 300 lines: validation and parsing moved to `friday/launcher_parse.py`, Windows discovery (registry, Store AUMID, executables) to `friday/launcher_lookup.py`; old names are re-exported.
 
+Stage 51g done (merged into `main` at `43e308f`, checked live, `pytest`: 3887 passed on Windows): fixed TTS cases after math words (`_NON_NOUN_AFTER`), from-to spans and bare years (`friday/tts_numbers_spans.py`), spelled Cyrillic acronyms and `Спутник-1` hyphenated names (`friday/tts_acronyms_ru.py`), local slang `вруби/выруби музыку` (`friday/music_commands.py`), and `get_weather`/`play_music` prompt/tool boundaries.
+
+Stage 51h ready on branch `fix-voice-polish-2` (pending user's `pytest` & merge consent): added signed range/preposition inflection with nouns (`от -5 до -15 градусов`, `до -15 градусов Цельсия`, `До -15 °C`), moved `normalize_word_dash_numbers` after contextual cardinals so `Спутника-1` never picks up gender from the next word, and added `SpaceX`/`Boeing` to `friday/translit.py`.
+
 ## Planned next (ask the user for preferences/edits before starting each)
 
 - **Stage 50**: Smart island behaviour in fullscreen games and videos (suppress hover/overlays when a fullscreen app is active; previously skipped by user before Stage 51).

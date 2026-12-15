@@ -51,7 +51,6 @@ _PHONE_DASHES_RE = re.compile(
 _TIME_RE = re.compile(r"(?<!\d)(\d{1,2}):(\d{2})(?!\d)")
 _MODEL_NUM_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])([A-Za-z]{2,5})[\s\-]?(\d{3,4})\b(?![.,]\d)")
 _ACRONYM_RE = re.compile(r"\b(" + "|".join(sorted(TECH_ACRONYMS, key=len, reverse=True)) + r")\b")
-_LATIN_DASH_NUM_RE = re.compile(r"\b([A-Za-z]{2,})-(\d+)\b")
 _SPACED_THOUSANDS_RE = re.compile(r"(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?![\d])")
 _YEAR_RANGE_RE = re.compile(
     r"(?:\b(до|с|со|по|от|в|во|на|к|ко|около|между)\s+)?"
@@ -183,8 +182,7 @@ def normalize_models_and_acronyms(text: str) -> str:
         return f"{spell_acronym(code)} {digit_words(num_s)}"
 
     out = _MODEL_NUM_RE.sub(repl_model, text)
-    out = _ACRONYM_RE.sub(lambda m: spell_acronym(m.group(1)), out)
-    return _LATIN_DASH_NUM_RE.sub(lambda m: f"{m.group(1)} {m.group(2)}", out)
+    return _ACRONYM_RE.sub(lambda m: spell_acronym(m.group(1)), out)
 
 
 def normalize_spaced_numbers(text: str) -> str:

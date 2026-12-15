@@ -467,4 +467,9 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Music: slang «вруби/выруби музыку» is parsed locally; `play_music` is described as explicit-request only.
 - LLM prompts: `get_weather` and the persona say not to use tools for general-knowledge questions.
 - Known, not fixed: Silero's own stress/«ё» («нёбе», «договора», «бОльшим»); the answer shown before a tool call is replaced by the tool answer.
-- `pytest`: 3885 passed, 1 skipped on Linux. Live re-check on Windows pending.
+- Merged into `main` (`43e308f`); checked live on Windows (`pytest`: 3887 passed).
+
+## Stage 51h: follow-up TTS polish from the live log (branch `fix-voice-polish-2`)
+- Signed spans & prepositions: `friday/tts_numbers_spans.py` handles signed bounds with a following noun (`«от -5 до -15 градусов»` -> `«от минус пяти до минус пятнадцати градусов»`, keeping bare `«от -3 до +1»` unchanged); `friday/tts_numbers.py` (`_normalize_signed_ints`) and `friday/tts_units_format.py` (`normalize_temperatures`, case-insensitive prepositions) inflect signed temperatures after oblique prepositions (`«до -15 градусов Цельсия»`, `«До -15 °C»`).
+- Word-dash-number safety: `normalize_word_dash_numbers` in `friday/tts_acronyms_ru.py` now runs after contextual cardinal agreement (`«У Спутника-1 орбита»`, `«Модель Спутника-1 была»` stay `«один»`, never `«одна»`).
+- Translit dictionary: added `SpaceX` (`спейс-икс`) and `Boeing` (`боинг`) in `friday/translit.py`.

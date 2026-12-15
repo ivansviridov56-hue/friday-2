@@ -20,7 +20,8 @@ OBLIQUE_SYMBOL_PREPS = frozenset(
 _TEMP_RE = re.compile(
     r"(?:\b(до|от|около|к|ко)\s+)?"
     r"(?<![A-Za-zА-Яа-яЁё0-9])([+-]?)(\d+(?:[.,]\d+)?)\s*°\s*([CСFKК])?"
-    r"(?![A-Яа-яЁёA-Za-z])"
+    r"(?![А-Яа-яЁёA-Za-z])",
+    re.IGNORECASE,
 )
 _CURR_PREFIX_RE = re.compile(
     r"(?:\b(до|от|около|без|к|ко)\s+)?"
@@ -59,7 +60,7 @@ def normalize_temperatures(text: str) -> str:
         )
         case = (
             preposition_case(prep)
-            if prep and not sign and prep.lower() in OBLIQUE_SYMBOL_PREPS
+            if prep and prep.lower() in OBLIQUE_SYMBOL_PREPS
             else "n"
         )
         scale_word = {

@@ -81,3 +81,7 @@ def test_english_contractions_do_not_leave_raw_apostrophes():
     assert latin_to_cyrillic("Don't stop") == "Донт стоп"
     assert latin_to_cyrillic("Rock'n'Roll") == "Рок-н-Рол"
     assert latin_to_cyrillic("О'Хара") == "О'Хара"
+
+
+def test_space_brands_dictionary():
+    assert latin_to_cyrillic("SpaceX Dragon и Boeing Starliner") == "Спейс-икс Драгон и Боинг Старлинер"

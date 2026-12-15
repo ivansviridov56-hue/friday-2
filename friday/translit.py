@@ -46,6 +46,8 @@ _DICTIONARY = {
     "gemini": "джемини",
     "llama": "лама",
     "mistral": "мистраль",
+    "spacex": "спейс-икс",
+    "boeing": "боинг",
     "silero": "силеро",
     "whisper": "виспер",
     "covid": "ковид",
