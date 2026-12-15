@@ -477,8 +477,9 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Checked live on Windows (`pytest`: 3899 passed) and merged into `main`.
 
 
-## Stage 53: desktop app launch without VS Code (branch `stage-53-desktop-launch`)
+## Stage 53: desktop app launch without VS Code (done, checked live, merged into `main`)
 
 - **Headless runtime & single instance**: `friday/app_runtime.py` normalizes `cwd`, replaces `None` `stdout`/`stderr` under `pythonw.exe`, installs `sys`/`threading` crash hooks, and configures rotating logging to `data/friday.log` (with `%TEMP%\Friday2\friday.log` fallback). `friday/single_instance.py` guards against duplicate processes via Win32 mutex/event (`Local\Friday2Instance`, `Local\Friday2ShowWindow`) and brings the existing window forward on repeat launch. `friday/launch.py` provides a `cwd`-independent entrypoint, and `friday/tray.py` displays `«Пятница — запускается...»` until the assistant reaches `idle`/`error` (`tests/test_app_runtime.py`, `tests/test_single_instance.py`, `tests/test_launch.py`).
 - **Icon & Windows shortcuts**: `friday/desktop_shortcut.py` renders `data/friday.ico` from `tray_icon.make_tray_icon(size=256)` and creates Desktop + Start Menu `Пятница.lnk` shortcuts launching `.venv\Scripts\pythonw.exe` without a console (`tests/test_desktop_shortcut.py`).
 - **Windows autostart & Settings UI**: `friday/autostart.py` manages `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`Friday2`), exposed through `WindowApi` (`friday/window_api.py`, wired in `friday/voice.py`) to Settings -> **«Ассистент»** (`friday/ui/index.html`, `friday/ui/system_settings.js`, `friday/ui/app.js`) with a «Запускать вместе с Windows» toggle and «Создать ярлык» button (`tests/test_autostart.py`, `tests/test_system_settings.py`).
+- Checked live on Windows (`pytest`: 3940 passed) and merged into `main`.
