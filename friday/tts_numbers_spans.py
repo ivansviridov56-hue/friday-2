@@ -7,7 +7,7 @@ from friday.tts_numbers_ru import cardinal, noun_agreement, ordinal
 from friday.tts_units_data import MONTH_WORDS, PREP_CASE
 
 _FROM_TO_RE = re.compile(
-    r"\b(от|с|со)\s+(?<![\d.,])([+-]?\d{1,6})\s+(до|по)\s+([+-]?\d{1,6})(?![\d.,:])"
+    r"\b(от|с|со)\s+(?<![\d.,])((?:(?:минус|плюс)\s+)?\d{1,6}|[+-]?\d{1,6})\s+(до|по)\s+((?:(?:минус|плюс)\s+)?\d{1,6}|[+-]?\d{1,6})(?![\d.,:])"
     r"(?!\s+(?:" + "|".join(MONTH_WORDS) + r")(?![А-Яа-яЁё]))"
     r"(?:\s+([А-Яа-яЁё][А-Яа-яЁё.-]*))?",
     re.IGNORECASE,
@@ -27,20 +27,30 @@ def _is_year(n: int, noun: str) -> bool:
     return not noun and 1900 <= n <= 2100
 
 
+def _parse_signed(raw: str) -> tuple[int, bool]:
+    low = raw.lower()
+    if low.startswith("минус "):
+        return -int(low.split(maxsplit=1)[1]), False
+    if low.startswith("плюс "):
+        return int(low.split(maxsplit=1)[1]), True
+    return int(raw), raw.startswith("+")
+
+
 def _signed_cardinal(raw: str, *, case: str, gender: str, animate: bool) -> str:
-    val = int(raw)
+    val, has_plus = _parse_signed(raw)
     if val == 0:
         return cardinal(0, case=case, gender=gender, animate=animate)
     word = cardinal(val, case=case, gender=gender, animate=animate)
-    return f"плюс {word}" if raw.startswith("+") else word
+    return f"плюс {word}" if has_plus else word
 
 
 def _from_to(m: re.Match[str]) -> str:
     prep1, s1, prep2, s2, noun = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5) or ""
-    signed = s1.startswith(("+", "-")) or s2.startswith(("+", "-"))
+    signed = s1.lower().startswith(("+", "-", "минус ", "плюс ")) or s2.lower().startswith(("+", "-", "минус ", "плюс "))
     if signed and (not noun or noun.lower() in _NOT_NOUN):
         return m.group(0)
-    a, b = int(s1), int(s2)
+    a, _ = _parse_signed(s1)
+    b, _ = _parse_signed(s2)
     case2 = "n" if prep2.lower() == "по" else "g"
     if not signed and _is_year(a, noun) and _is_year(b, noun):
         first = ordinal(a, case="g")

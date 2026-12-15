@@ -14,11 +14,12 @@ from friday.tts_numbers_ru import (
 from friday.tts_units_data import CURRENCIES, UNITS
 
 OBLIQUE_SYMBOL_PREPS = frozenset(
-    {"до", "от", "около", "без", "кроме", "более", "менее", "свыше", "после", "к", "ко"}
+    {"до", "от", "около", "без", "кроме", "более", "менее", "свыше", "после", "к", "ко", "ниже", "выше"}
 )
 
 _TEMP_RE = re.compile(
-    r"(?:\b(до|от|около|к|ко)\s+)?"
+    r"(?:\b(до|от|около|к|ко|ниже|выше)\s+)?"
+    r"(?:(минус|плюс)\s+)?"
     r"(?<![A-Za-zА-Яа-яЁё0-9])([+-]?)(\d+(?:[.,]\d+)?)\s*°\s*([CСFKК])?"
     r"(?![А-Яа-яЁёA-Za-z])",
     re.IGNORECASE,
@@ -52,12 +53,14 @@ _CURR_LOOKUP = {k.lower(): v for k, v in CURRENCIES.items()}
 
 def normalize_temperatures(text: str) -> str:
     def repl(m: re.Match[str]) -> str:
-        prep, sign, num_s, scale = (
+        prep, word_sign, sym_sign, num_s, scale = (
             m.group(1) or "",
-            m.group(2),
+            (m.group(2) or "").lower(),
             m.group(3),
-            (m.group(4) or "").upper(),
+            m.group(4),
+            (m.group(5) or "").upper(),
         )
+        sign = "-" if word_sign == "минус" else ("+" if word_sign == "плюс" else sym_sign)
         case = (
             preposition_case(prep)
             if prep and prep.lower() in OBLIQUE_SYMBOL_PREPS

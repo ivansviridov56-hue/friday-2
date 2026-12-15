@@ -52,8 +52,14 @@ _DATE_RANGE_RE = re.compile(
     + r")(?![А-Яа-яЁё])",
     re.IGNORECASE,
 )
+_DATE_NOM_PREV = frozenset({
+    "сегодня", "завтра", "послезавтра", "вчера", "позавчера",
+    "понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье",
+    "это", "будет", "было", "станет", "есть", "наступит", "наступило", "пришло",
+    "и", "или", "а", "но", "да", "ли", "же",
+})
 _TEXT_DATE_RE = re.compile(
-    r"(?:\b(до|с|со|по|от|к|ко|на|около)\s+)?\b(\d{1,2})\s+("
+    r"(?:(?:\b(до|с|со|по|от|к|ко|на|около)\s+)|(?:\b([А-Яа-яЁё][А-Яа-яЁё-]*)\s+))?\b(\d{1,2})\s+("
     + "|".join(MONTH_WORDS)
     + r")(?:\s+(\d{4})\s*(?:года|году|год|г\.))?(?![А-Яа-яЁё])",
     re.IGNORECASE,
@@ -69,13 +75,14 @@ _MATH_SPACED_MINUS_RE = re.compile(r"(?<=\d)\s+-\s+(?=\d)")
 _DECIMAL_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])([+-]?)(\d+)[.,](\d+)(?!\d)")
 _SIGNED_INT_RE = re.compile(
     r"(?:\b(" + "|".join(sorted(OBLIQUE_SYMBOL_PREPS, key=len, reverse=True)) + r")\s+)?"
-    r"(?<![A-Za-zА-Яа-яЁё0-9])([+-])(\d+)"
+    r"(?:(минус|плюс)\s+|(?<![A-Za-zА-Яа-яЁё0-9])([+-]))(\d+)"
     r"(?=\s+([А-Яа-яЁё][А-Яа-яЁё-]*))?",
     re.IGNORECASE,
 )
 _CARDINAL_NOUN_RE = re.compile(
     r"(?:\b(" + "|".join(sorted(PREP_CASE, key=len, reverse=True)) + r")\s+)?"
-    r"(?<![\d.,+-])(\d{1,12})(?=\s+([А-Яа-яЁё][А-Яа-яЁё-]*))"
+    r"(?<![\d.,+-])(\d{1,12})(?=\s+([А-Яа-яЁё][А-Яа-яЁё-]*))",
+    re.IGNORECASE,
 )
 _NUMBER_SIGN_RE = re.compile(r"№\s*(\d+)")
 _SLASH_BETWEEN_WORDS_RE = re.compile(r"(?<=[А-Яа-яЁёA-Za-z])\s*/\s*(?=[А-Яа-яЁёA-Za-z])")
@@ -98,15 +105,23 @@ def _normalize_textual_dates(text: str) -> str:
         return f"{p1} {w1} {p2} {w2} {month}"
 
     def repl(m: re.Match[str]) -> str:
-        prep, day, month, year_s = m.group(1) or "", int(m.group(2)), m.group(3), m.group(4)
+        prep, prev = m.group(1) or "", m.group(2) or ""
+        day, month, year_s = int(m.group(3)), m.group(4), m.group(5)
         if not (1 <= day <= 31):
             return m.group(0)
         p_low = prep.lower()
-        case = (
-            "g" if p_low in ("до", "с", "со", "от", "около")
-            else ("d" if p_low in ("к", "ко") else ("a" if p_low in ("по", "на") else "n"))
-        )
-        out = f"{prep + ' ' if prep else ''}{ordinal(day, case=case, gender='n', animate=False)} {month}"
+        if p_low in ("до", "с", "со", "от", "около"):
+            case = "g"
+        elif p_low in ("к", "ко"):
+            case = "d"
+        elif p_low in ("по", "на"):
+            case = "a"
+        elif prev and prev.lower() not in _DATE_NOM_PREV:
+            case = "g"
+        else:
+            case = "n"
+        lead = f"{prep} " if prep else (f"{prev} " if prev else "")
+        out = f"{lead}{ordinal(day, case=case, gender='n', animate=False)} {month}"
         if year_s and 1000 <= int(year_s) <= 2999:
             out += f" {ordinal(int(year_s), case='g', gender='m')} года"
         return out
@@ -169,15 +184,20 @@ def _normalize_decimals(text: str) -> str:
 
 def _normalize_signed_ints(text: str) -> str:
     def repl(m: re.Match[str]) -> str:
-        prep, sign, digits, nxt = m.group(1) or "", m.group(2), m.group(3), m.group(4) or ""
+        prep = m.group(1) or ""
+        word_sign = (m.group(2) or "").lower()
+        sym_sign = m.group(3) or ""
+        digits, nxt = m.group(4), m.group(5) or ""
+        if word_sign and not prep:
+            return m.group(0)
         val = int(digits)
         if val == 0:
-            if prep and nxt and nxt.lower() not in _NON_NOUN_AFTER:
+            if prep and ((nxt and nxt.lower() not in _NON_NOUN_AFTER) or prep.lower() in ("ниже", "выше")):
                 return f"{prep} {cardinal(0, case=preposition_case(prep))}"
             return f"{prep + ' ' if prep else ''}ноль"
-        prefix = "плюс" if sign == "+" else "минус"
-        if prep and nxt and nxt.lower() not in _NON_NOUN_AFTER:
-            gender, _, animate = noun_agreement(nxt, prep)
+        prefix = "плюс" if (word_sign == "плюс" or sym_sign == "+") else "минус"
+        if prep and ((nxt and nxt.lower() not in _NON_NOUN_AFTER) or prep.lower() in ("ниже", "выше")):
+            gender, _, animate = noun_agreement(nxt, prep) if nxt else ("m", "g", False)
             word = cardinal(val, case=preposition_case(prep), gender=gender, animate=animate, bare_thousand=True)
             return f"{prep} {prefix} {word}"
         return f"{prep + ' ' if prep else ''}{prefix} {int_to_words(val)}"
