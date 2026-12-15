@@ -12,7 +12,9 @@ import threading
 
 from pathlib import Path
 
-from friday.tray import Tray
+from friday.app_runtime import prepare_runtime
+from friday.single_instance import SingleInstanceGuard
+from friday.tray import LOADING_TITLE, Tray
 from friday.island_process import IslandProcess
 from friday.island_bridge import IslandBridge
 from friday.eye_groove import DEFAULT_EYE_MUSIC
@@ -119,14 +121,17 @@ MEMORY_FILE = PROJECT_ROOT / "data" / "memory" / "facts.json"
 def _show(turn: Turn | None) -> None:
     if turn is None:
         return
-    print(f"Вы: {turn.heard}")
+    log.info("Вы: %s", turn.heard)
     if turn.local_reply is not None:
-        print(f"Пятница [команда]: {turn.local_reply}")
+        log.info("Пятница [команда]: %s", turn.local_reply)
     elif turn.reply is None:
-        print("Пятница: [нейросеть недоступна]")
+        log.info("Пятница: [нейросеть недоступна]")
     else:
-        print(
-            f"Пятница [{turn.reply.provider}, {turn.reply.latency_ms} мс]: {turn.reply.text}"
+        log.info(
+            "Пятница [%s, %s мс]: %s",
+            turn.reply.provider,
+            turn.reply.latency_ms,
+            turn.reply.text,
         )
 
 
@@ -155,7 +160,7 @@ def _start_assistant(
 
         threading.Thread(target=_warm_up_voice, name="tts-warm-up", daemon=True).start()
         stt = SpeechToText()
-        print("Прогреваю распознавание речи...")
+        log.info("Прогреваю распознавание речи...")
         stt.warm_up_async().join()
         shared_stt = SerializedTranscriber(stt)
 
@@ -318,7 +323,7 @@ def _start_assistant(
                 log_text=env_flag(os.environ.get("WAKE_DEBUG")),
             )
             listener.start()
-            print('Слово-активатор включено: скажи "Пятница, ..."')
+            log.info('Слово-активатор включено: скажи "Пятница, ..."')
 
         def press() -> None:
             indicator.on_press()
@@ -327,7 +332,7 @@ def _start_assistant(
         trigger = SideButtonTrigger(XBUTTON2, press, release)
         trigger.start()
         bus.publish(StateChanged(State.IDLE))
-        print(
+        log.info(
             "Пятница готова. Зажми боковую кнопку мыши X2 и говори. Закрой окно: выход."
         )
         while not stop.wait(0.5):
@@ -353,12 +358,12 @@ def _start_assistant(
 
 
 def main() -> None:
-    from dotenv import load_dotenv
-
-    load_dotenv()
-    logging.basicConfig(level=logging.INFO)
-    logging.getLogger("httpx2").setLevel(logging.WARNING)
-    logging.getLogger("faster_whisper").setLevel(logging.WARNING)
+    prepare_runtime(PROJECT_ROOT)
+    guard = SingleInstanceGuard()
+    if not guard.acquire():
+        guard.notify_existing()
+        log.info("another Friday instance is active, bringing window to front")
+        return
 
     bus = UiEventBus()
     settings = SettingsService(bus, SettingsStore(), os.environ)
@@ -386,8 +391,15 @@ def main() -> None:
     text_input = TextInput()
     controls = WindowControls()
     lifecycle = WindowLifecycle()
-    tray = Tray(lifecycle.show, lifecycle.quit)
+    tray = Tray(lifecycle.show, lifecycle.quit, title=LOADING_TITLE)
     tray.start()
+    guard.start_listener(lifecycle.show)
+
+    def _sync_tray_status(event: UiEvent) -> None:
+        if isinstance(event, StateChanged) and event.state in (State.IDLE, State.ERROR):
+            tray.set_loading(False)
+
+    bus.subscribe(_sync_tray_status)
     island = IslandProcess()
     island_bridge = None
     ym_audio = None
@@ -492,6 +504,7 @@ def main() -> None:
             wait_for_assistant=True,
         )  # blocks until the tray "Выйти"
     finally:
+        bus.unsubscribe(_sync_tray_status)
         if on_edge is not None:
             bus.unsubscribe(on_edge)
         if ym_audio is not None:
@@ -512,6 +525,7 @@ def main() -> None:
             island_bridge.close()
         island.stop()
         tray.close()
+        guard.close()
         stop.set()
         volume_hook.stop()
         bus.unsubscribe(volume_osd_sync.on_event)
