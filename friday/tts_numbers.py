@@ -6,6 +6,7 @@ import logging
 import re
 
 from friday.translit import latin_to_cyrillic
+from friday.tts_acronyms_ru import normalize_cyrillic_acronyms
 from friday.tts_numbers_spans import normalize_bare_years, normalize_from_to
 from friday.tts_numbers_patterns import (
     normalize_ips_and_versions,
@@ -230,6 +231,7 @@ def numbers_to_words(text: str) -> str:
     out = normalize_temperatures(out)
     out = normalize_currencies(out)
     out = normalize_units(out)
+    out = normalize_cyrillic_acronyms(out)
     out = _normalize_fractions(out)
     out = _normalize_ranges(out)
     out = _normalize_decimals(out)
