@@ -98,3 +98,19 @@ def test_switching_from_another_look_to_eyes_tracks_cursor():
     model.set_cursor(1800.0, 500.0, 960.0, 17.0)
     _advance(model, 1.0, now)
     assert sum(s[0] for s in model.icon_shapes) > 5.0
+
+
+def test_eye_outlines_are_independent_and_reset_on_look_change():
+    model = _make_model()
+    model.set_cursor(1500, 90, 960, 17)
+    _advance(model, 0.4, 0)
+    left, right = model.eye_outlines
+    assert left and right and model.gaze_offset[0] > 0
+    left.clear()
+    right.clear()
+    assert all(model.eye_outlines)
+    model.set_look("dot")
+    assert model.eye_outlines == ([], [])
+    model.set_look("eyes")
+    assert model.gaze_offset == (0.0, 0.0)
+    assert all(model.eye_outlines)

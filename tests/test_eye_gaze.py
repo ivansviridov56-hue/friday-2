@@ -164,3 +164,25 @@ def test_non_positive_dt_does_not_change_offset():
     gaze.tick(0.0, 0.0, active=True)
     gaze.tick(-0.5, 1.0, active=True)
     assert gaze.offset == (0.0, 0.0)
+
+
+def test_stationary_cursor_reuses_target_but_follows_moving_origin(monkeypatch):
+    from unittest.mock import Mock
+
+    project = Mock(wraps=cursor_to_gaze)
+    monkeypatch.setattr("friday.eye_gaze.cursor_to_gaze", project)
+    gaze = EyeGaze()
+    for i in range(10):
+        gaze.set_cursor(100, 50, 100, 30)
+        gaze.tick(0.05, i * 0.05)
+    assert project.call_count == 1
+    assert gaze.offset[1] > 0
+    gaze.set_cursor(100, 50, 100, 70)
+    gaze.tick(0.2, 0.5)
+    assert project.call_count == 2
+    assert gaze.offset[1] < 0
+    assert gaze.move_count == 0
+    gaze.reset()
+    gaze.set_cursor(100, 50, 100, 70)
+    gaze.tick(0.05, 1)
+    assert project.call_count == 3

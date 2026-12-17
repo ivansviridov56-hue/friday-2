@@ -510,7 +510,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   body dimensions, wave and EQ phases, spectra, eye outlines and edge geometry.
 - Windows: 3960 passed in 9.25 s. User confirmed live operation.
 
-## Island answer layout (island-frame-refactor, pending live check)
+## Island answer layout (480698e, checked live)
 
 - Extracted answer reveal, word fades, dimensions and scrolling into island_answer.py.
   Measure the visible content instead of using its length as the cache key.
@@ -518,6 +518,18 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Two regression tests cover equal-length replacements, hidden suffixes,
   markup escaping and collapse. Compared 650 text frames and 1200 motion
   frames against 7261588 with matching outputs on unchanged scenarios.
-- Check a long spoken answer on Windows for word timing, two-line scrolling
-  and clean collapse. Keep this branch separate from main until approved.
 - Linux: 3961 passed, 1 skipped (PySide6).
+- Windows: 3963 passed in 9.21 s. User confirmed live operation.
+
+## Island eyes (island-frame-refactor, pending live check)
+
+- Extracted gaze, emotion and groove coordination into island_eyes.py. Use
+  EyeGroove as the single source for the music style and bass mode. Skip
+  scaling fresh eye polygons when the scale is 1.
+- EyeGaze reuses its target while cursor and origin stay fixed. Motion,
+  wake thresholds and the idle timer still advance. Tests cover a moving
+  origin under a stationary cursor, reset and independent polygon lists.
+- Linux: 3964 passed, 1 skipped (PySide6). Matched 3600 eye frames against
+  480698e and repeated the 650 answer and 1200 music frame comparisons.
+- Check on Windows with pytest, cursor tracking and idle return, music,
+  mute, speech, and opening/closing the island panel.

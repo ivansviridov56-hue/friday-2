@@ -48,6 +48,7 @@ class EyeGaze:
         self._last_moved_at: float | None = None
         self._wake_pos: tuple[float, float] | None = None
         self._move_count = 0
+        self._target: tuple[float, float] | None = None
 
     @property
     def offset(self) -> tuple[float, float]:
@@ -62,6 +63,7 @@ class EyeGaze:
         self._gx = 0.0
         self._gy = 0.0
         self._cursor = None
+        self._target = None
         self._last_pos = None
         self._last_moved_at = None
         self._wake_pos = None
@@ -73,7 +75,11 @@ class EyeGaze:
         origin_x: float,
         origin_y: float,
     ) -> None:
-        self._cursor = (cursor_x, cursor_y, origin_x, origin_y)
+        # The eye origin can move while the pointer stays still.
+        coords = (cursor_x, cursor_y, origin_x, origin_y)
+        if coords != self._cursor:
+            self._cursor = coords
+            self._target = None
 
     def tick(self, dt: float, now: float, active: bool = True) -> None:
         tx = ty = 0.0
@@ -103,7 +109,9 @@ class EyeGaze:
                 or (now - self._last_moved_at) >= IDLE_RETURN_SECONDS
             )
             if active and not timed_out:
-                tx, ty = cursor_to_gaze(cx, cy, ox, oy)
+                if self._target is None:
+                    self._target = cursor_to_gaze(cx, cy, ox, oy)
+                tx, ty = self._target
 
         if dt <= 0:
             return

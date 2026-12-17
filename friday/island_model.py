@@ -33,17 +33,9 @@ from friday.island_glass import (
     gloss_sheen_opacity,
     veil_color_for,
 )
-from friday.eye_emotions import EyeEmotionEngine, compose_eye_expression
-from friday.eye_gaze import EyeGaze
 from friday.eye_geometry import EyeExpression, Point
-from friday.eye_groove import (
-    DEFAULT_EYE_BASS,
-    DEFAULT_EYE_MUSIC,
-    EyeGroove,
-    GroovePose,
-    eye_bass_or_default,
-    eye_music_or_default,
-)
+from friday.eye_groove import EyeGroove
+from friday.island_eyes import IslandEyes
 from friday.eye_sleep import EyeSleep
 from friday.island_expand import (
     DEFAULT_MODE,
@@ -161,13 +153,8 @@ class IslandModel:
         self._now = 0.0
         self._look = DEFAULT_LOOK
         self._icon_t = 0.0
-        self._emotions = EyeEmotionEngine(seed=eye_seed, sleep=eye_sleep)
-        self._gaze = EyeGaze()
-        self._last_gaze_move = 0
-        self._eye_expr_cache: EyeExpression | None = None
-        self._eye_music = DEFAULT_EYE_MUSIC
-        self._eye_bass = DEFAULT_EYE_BASS
         self._groove = EyeGroove()
+        self._eyes = IslandEyes(self._groove, eye_seed, eye_sleep)
         self._edge = DEFAULT_EDGE
         self._edge_sensitivity = DEFAULT_EDGE_SENSITIVITY
         self._transparency = DEFAULT_ISLAND_TRANSPARENCY
@@ -217,7 +204,7 @@ class IslandModel:
 
     @property
     def gaze_offset(self) -> tuple[float, float]:
-        return self._gaze.offset
+        return self._eyes.gaze.offset
 
     @property
     def icon_scale(self) -> float:
@@ -256,37 +243,7 @@ class IslandModel:
         return mix_hex(self._color_from, self._color_to, smoothstep(self._color_t))
 
     def _composed_eye_expression(self) -> EyeExpression:
-        if self._eye_expr_cache is not None:
-            return self._eye_expr_cache
-        groove = self._groove.pose if self._state == "idle" else GroovePose()
-        expr = compose_eye_expression(
-            self._emotions.expression,
-            self._state,
-            self.pulse,
-            self._gaze.offset,
-            groove,
-            allow_gaze=self._emotions.allow_gaze,
-        )
-        mute_k = self._volume.mute_blend
-        if mute_k > 0.0:
-            w_scale = 1.0 + 0.14 * mute_k
-            top_min = 0.68 * mute_k
-            bot_min = 0.12 * mute_k
-            expr = expr._replace(
-                left=expr.left._replace(
-                    w_mul=expr.left.w_mul * w_scale,
-                    top_lid=max(expr.left.top_lid, top_min),
-                    bottom_lid=max(expr.left.bottom_lid, bot_min),
-                ),
-                right=expr.right._replace(
-                    w_mul=expr.right.w_mul * w_scale,
-                    top_lid=max(expr.right.top_lid, top_min),
-                    bottom_lid=max(expr.right.bottom_lid, bot_min),
-                ),
-                dy=expr.dy + 0.6 * mute_k,
-            )
-        self._eye_expr_cache = expr
-        return expr
+        return self._eyes.expression(self._state, self.pulse, self._volume.mute_blend)
 
     @property
     def dot_color(self) -> str:
@@ -378,11 +335,11 @@ class IslandModel:
 
     @property
     def eye_music(self) -> str:
-        return self._eye_music
+        return self._groove.style
 
     @property
     def eye_bass(self) -> str:
-        return self._eye_bass
+        return self._groove.mode
 
     @property
     def eye_sensitivity(self) -> int:
@@ -406,15 +363,17 @@ class IslandModel:
             return [], []
         k = self.icon_scale
         left, right = eye_polygons_from_expression(self._composed_eye_expression())
+        if k == 1.0:
+            return left, right
         return [(x * k, y * k) for x, y in left], [(x * k, y * k) for x, y in right]
 
     @property
     def active_emotion(self) -> str | None:
-        return self._emotions.active_emotion if self._look == "eyes" else None
+        return self._eyes.emotions.active_emotion if self._look == "eyes" else None
 
     @property
     def eye_sleepiness(self) -> float:
-        return self._emotions.sleepiness if self._look == "eyes" else 0.0
+        return self._eyes.emotions.sleepiness if self._look == "eyes" else 0.0
 
     @property
     def edge(self) -> str:
@@ -459,10 +418,10 @@ class IslandModel:
         self._color_to = color_for(state, self._theme, self._accent)
         self._color_t = 0.0
         self._state = state
-        self._emotions.set_state(state)
+        self._eyes.emotions.set_state(state)
         if state in PULSING and not was_pulsing:
             self._pulse_t = 0.0
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     def set_theme(self, theme: str) -> None:
         self._theme = theme
@@ -481,29 +440,23 @@ class IslandModel:
         new_look = look_or_default(name)
         if new_look != self._look:
             self._look = new_look
-            self._gaze.reset()
-            self._groove.reset()
-            self._emotions.reset()
-            self._emotions.set_state(self._state)
-        self._eye_expr_cache = None
+            self._eyes.reset(self._state)
 
     def set_mic_level(self, level: float) -> None:
-        self._emotions.set_mic_level(level)
-        self._eye_expr_cache = None
+        self._eyes.emotions.set_mic_level(level)
+        self._eyes.invalidate()
 
     def set_eye_music(self, name: str) -> None:
-        self._eye_music = eye_music_or_default(name)
-        self._groove.set_style(self._eye_music)
-        self._eye_expr_cache = None
+        self._groove.set_style(name)
+        self._eyes.invalidate()
 
     def set_eye_bass(self, name: str) -> None:
-        self._eye_bass = eye_bass_or_default(name)
-        self._groove.set_mode(self._eye_bass)
-        self._eye_expr_cache = None
+        self._groove.set_mode(name)
+        self._eyes.invalidate()
 
     def set_eye_sensitivity(self, percent: object) -> None:
         self._groove.set_sensitivity(percent)
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     def set_cursor(
         self,
@@ -514,8 +467,8 @@ class IslandModel:
     ) -> None:
         if self._panel.active or self._notif.active:  # the eyes slide down with panel or notif
             origin_y += self.eye_y - CAP_H / 2
-        self._gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
-        self._eye_expr_cache = None
+        self._eyes.gaze.set_cursor(cursor_x, cursor_y, origin_x, origin_y)
+        self._eyes.invalidate()
 
     @property
     def eye_y(self) -> float:
@@ -605,7 +558,7 @@ class IslandModel:
 
     def set_panel(self, is_open: bool) -> None:
         self._panel.set_open(is_open)
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     @property
     def hover_enabled(self) -> bool:
@@ -771,50 +724,49 @@ class IslandModel:
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
         self._motion.target = frame
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     def set_audio_silent(self, silent: bool) -> None:
         self._motion.silent = bool(silent)
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     def show_text(self, text: str) -> None:
         self._answer.show(text)
         self._expand_target = 1.0
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     def clear_text(self) -> None:
         self._expand_target = 0.0
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     def update_reveal_text(self, text: str) -> None:
         if not self._answer.revealing:
             return
         self._answer.update_text(text)
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     def start_reveal(self, text: str) -> None:
         self._answer.start(text)
         self._expand_target = 1.0
-        self._eye_expr_cache = None
+        self._eyes.invalidate()
 
     def reveal_chunk(self, start: int, end: int, seconds: float, now: float) -> None:
         self._now = now
         if not self._answer.revealing:
             return
         self._answer.chunk(start, end, seconds, now)
-        self._emotions.on_speech_chunk(seconds)
-        self._eye_expr_cache = None
+        self._eyes.emotions.on_speech_chunk(seconds)
+        self._eyes.invalidate()
 
     def finish_reveal(self) -> None:
         if not self._answer.revealing:
             return
         self._answer.finish(self._now)
         if self._look == "eyes":
-            self._emotions.trigger_event("speaking_done")
-        self._eye_expr_cache = None
+            self._eyes.emotions.trigger_event("speaking_done")
+        self._eyes.invalidate()
 
     def tick(self, dt: float, now: float) -> None:
-        self._eye_expr_cache = None
         dt = min(max(dt, 0.0), MAX_TICK)
         self._now = now
         self._motion.tick(dt, self._state, self._edge, self._expand)
@@ -878,29 +830,14 @@ class IslandModel:
         )
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._answer.tick(dt, now)
-        can_gaze = self._gaze_active()
-        can_groove = self._groove_active()
-        self._gaze.tick(dt, now, active=can_gaze)
-        move_seq = self._gaze.move_count
-        if move_seq != self._last_gaze_move:
-            self._last_gaze_move = move_seq
-            if can_gaze:
-                self._emotions.interrupt_idle()
-        self._groove.tick(dt, self._motion.spectrum, active=can_groove)
-        gaze_active = can_gaze and (
-            abs(self._gaze.offset[0]) > 0.02 or abs(self._gaze.offset[1]) > 0.02
-        )
-        music_active = can_groove and (
-            self._motion.target.active or self._groove.blend > 0.05
-        )
-        expanded = self._expand > 0.05 or self._expand_target > 0.0
         self._veil.tick(dt, now, self._veil_enabled())
-        self._emotions.tick(
-            dt,
-            now,
-            gaze_active=gaze_active,
-            music_active=music_active or self._lyrics.active,
-            expanded=expanded,
+        self._eyes.tick(
+            dt, now, self._motion.spectrum,
+            can_gaze=self._gaze_active(),
+            can_groove=self._groove_active(),
+            music_playing=self._motion.target.active,
+            lyrics_active=self._lyrics.active,
+            expanded=self._expand > 0.05 or self._expand_target > 0.0,
         )
 
     # ---- inside ----
@@ -924,7 +861,7 @@ class IslandModel:
 
     def _groove_active(self) -> bool:
         return (
-            self._eye_music != "off"
+            self._groove.style != "off"
             and self._calm_eyes()
             and not self._notif.active
             and not self._motion.silent
