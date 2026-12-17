@@ -558,6 +558,10 @@ class IslandModel:
 
     def set_panel(self, is_open: bool) -> None:
         self._panel.set_open(is_open)
+        if not is_open:
+            # A hotkey can close the panel between press and release.
+            self._buttons.point(None)
+            self._seek.point(None)
         self._eyes.invalidate()
 
     @property
@@ -651,7 +655,9 @@ class IslandModel:
 
     def press_notif(self, down: bool) -> tuple[str, int] | None:
         if not self.notif_shown:
-            self._notif.press(False)
+            # Remember held buttons without arming a future notification.
+            self._notif.point(None, None)
+            self._notif.press(down)
             return None
         return self._notif.press(down)
 

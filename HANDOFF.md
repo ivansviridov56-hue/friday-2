@@ -7,10 +7,10 @@
 
 ## Current state
 
-**Working branch: island-frame-refactor**. The user verified 480698e on
-Windows (3963 passed in 9.21 s). The latest eye animation extraction needs a
-live check with gaze, idle return, music, mute, speech and panel transitions.
-Keep the branch separate from main until approved. See PROGRESS.md.
+**Working branch: island-frame-refactor**. The user verified 10859dc on
+Windows (3966 passed in 9.27 s). The latest pointer change needs a live
+check with panel buttons, seeking, outside clicks and notification handling.
+Keep this branch separate from main until approved. See PROGRESS.md.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,

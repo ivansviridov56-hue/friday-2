@@ -8,33 +8,36 @@ from __future__ import annotations
 
 import ctypes
 import sys
+from collections.abc import Callable
+from functools import cache
 
 _VK_LBUTTON = 0x01
 _VK_RBUTTON = 0x02
 _DOWN = 0x8000
 
 
-def buttons_down() -> bool:
-    """Is the left or the right mouse button held down right now? False off Windows.
-
-    GetAsyncKeyState reports the physical buttons, so swapped buttons do not matter
-    (both are watched anyway)."""
-    if sys.platform != "win32":
-        return False
+@cache
+def _key_state() -> Callable[[int], int]:
+    """Bind the Windows API once. Button values are always read live."""
     get_state = ctypes.WinDLL("user32").GetAsyncKeyState
     get_state.argtypes = [ctypes.c_int]
     get_state.restype = ctypes.c_short
-    return any(get_state(vk) & _DOWN for vk in (_VK_LBUTTON, _VK_RBUTTON))
+    return get_state
 
 
 def left_down() -> bool:
-    """Is the left mouse button held down right now? False off Windows."""
-    if sys.platform != "win32":
-        return False
-    get_state = ctypes.WinDLL("user32").GetAsyncKeyState
-    get_state.argtypes = [ctypes.c_int]
-    get_state.restype = ctypes.c_short
-    return bool(get_state(_VK_LBUTTON) & _DOWN)
+    """Is the physical left mouse button held down?"""
+    return sys.platform == "win32" and bool(_key_state()(_VK_LBUTTON) & _DOWN)
+
+
+def right_down() -> bool:
+    """Is the physical right mouse button held down?"""
+    return sys.platform == "win32" and bool(_key_state()(_VK_RBUTTON) & _DOWN)
+
+
+def buttons_down() -> bool:
+    """Is either mouse button held down? False off Windows."""
+    return left_down() or right_down()
 
 
 class ClickWatcher:

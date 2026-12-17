@@ -314,6 +314,8 @@ class IslandNotif:
         return clicked
 
     def _advance_or_close(self) -> None:
+        # Never transfer an unfinished press to the next notification.
+        self._armed = None
         if self._queue:
             self._outgoing = self._current
             self._current = self._queue.popleft()
@@ -354,7 +356,6 @@ class IslandNotif:
             self._remaining = 0.0
             self._hovering = False
             self._close_hover = False
-            self._down = False
             self._armed = None
             self._p = step_toward(self._p, 0.0, step, CLOSE_S)
             return

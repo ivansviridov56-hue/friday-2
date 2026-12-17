@@ -521,7 +521,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Linux: 3961 passed, 1 skipped (PySide6).
 - Windows: 3963 passed in 9.21 s. User confirmed live operation.
 
-## Island eyes (island-frame-refactor, pending live check)
+## Island eyes (10859dc, checked live)
 
 - Extracted gaze, emotion and groove coordination into island_eyes.py. Use
   EyeGroove as the single source for the music style and bass mode. Skip
@@ -531,5 +531,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   origin under a stationary cursor, reset and independent polygon lists.
 - Linux: 3964 passed, 1 skipped (PySide6). Matched 3600 eye frames against
   480698e and repeated the 650 answer and 1200 music frame comparisons.
-- Check on Windows with pytest, cursor tracking and idle return, music,
-  mute, speech, and opening/closing the island panel.
+- Windows: 3966 passed in 9.27 s. User confirmed live operation.
+
+## Island mouse handling (island-frame-refactor, pending live check)
+
+- island_pointer.py routes a single cursor sample to gaze, hover, panel
+  buttons, seek, click-through and notifications. Read each mouse button
+  at most once per frame. Cache the Win32 binding, never the button state.
+- Closing the panel clears button and seek targets before release. Held
+  presses cannot open newly displayed notifications or transfer to the next one.
+- Nine pointer tests cover the three controls, seeking, outside right click,
+  held presses, replacement notifications and Win32 binding reuse.
+- Linux: 3974 passed, 1 skipped (PySide6). The previous 5450 model frames
+  matched for eyes, text and music. Check the real Windows panel and mouse.

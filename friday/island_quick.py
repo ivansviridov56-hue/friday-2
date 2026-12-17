@@ -71,7 +71,6 @@ from friday.island_volume import (
 from friday.island_notif import (
     STYLE_COMPACT,
     NotifItem,
-    format_notif_action_line,
 )
 from friday.notif_icon import safe_notif_icon_path
 from friday.island_panel import panel_window_height
@@ -85,7 +84,6 @@ from friday.island_buttons import (
     HOVER_ALPHA,
     PRESS_ALPHA,
     PRESS_SCALE,
-    format_button_line,
 )
 from friday.island_expand import (
     format_hotkey_result,
@@ -118,8 +116,7 @@ from friday.island_player import (
 from friday.island_track import TrackInfo
 from friday.track_swap import TrackSwap
 from friday.panel_cover import cache_folder, safe_cover_path
-from friday.island_mouse import ClickWatcher, buttons_down, left_down
-from friday.island_seek import format_seek_line
+from friday.island_pointer import IslandPointer
 from friday.music_spectrum import SpectrumFrame
 from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
 
@@ -141,6 +138,11 @@ def pick_family() -> str:
         if name in installed:
             return name
     return "Segoe UI"
+
+
+def _cursor_position() -> tuple[float, float]:
+    pos = QCursor.pos()
+    return float(pos.x()), float(pos.y())
 
 
 class IslandBackend(QObject):
@@ -190,7 +192,7 @@ class IslandBackend(QObject):
         self._raw_outline: list[tuple[float, float]] = []
         self._backdrop: IslandBackdrop | None = None
         self._backdrop_lag = OutlineLag(lag_from_env(os.environ))
-        self._clicks = ClickWatcher()
+        self._pointer = IslandPointer(_cursor_position)
         self._input_gate: InputGate | None = None
         self._hotkey = HotkeyListener(self._hotkey_pressed.emit, _report_hotkey)
         self._hotkey_pressed.connect(
@@ -285,60 +287,15 @@ class IslandBackend(QObject):
     # ---- called by the page ----
     @Slot(float)
     def frame(self, dt: float) -> None:
-        gaze = self._model.look == "eyes"
-        if self._origin is not None and (gaze or self._model.hover_enabled or self._model.notif_shown):
-            pos = QCursor.pos()
-            cx, cy = float(pos.x()), float(pos.y())
-            ox, oy = self._origin
-            self._model.set_pointer(cx, cy, ox, oy)
-            self._model.set_notif_pointer(cx, cy, ox, oy)
-            if gaze:
-                self._model.set_cursor(cx, cy, ox, oy)
-        else:
-            self._model.set_notif_pointer(-1.0, -1.0, 0.0, 0.0)
-        if self._origin is not None and self._model.keys_enabled:
-            if self._clicks.update(buttons_down()) and self._model.key_panel_open:
-                pos = QCursor.pos()
-                self._model.click_at(
-                    float(pos.x()), float(pos.y()), self._origin[0], self._origin[1]
-                )
-        self._update_panel_input()
         self._update_buttons()
         self._swap.tick(time.monotonic())
         self._apply_swap()
         self._model.tick(dt, time.monotonic())
         self._publish()
 
-    def _update_panel_input(self) -> None:
-        """Solid over the shown panel (clicks stay in it), click-through everywhere else."""
-        gate = self._input_gate
-        if gate is None or self._origin is None:
-            return
-        solid = False
-        if self._model.panel_shown or self._model.notif_shown:
-            pos = QCursor.pos()
-            ox, oy = self._origin
-            solid = self._model.solid_at(float(pos.x()), float(pos.y()), ox, oy)
-        gate.update(solid)
-
     def _update_buttons(self) -> None:
-        if self._origin is None:
-            return
-        if self._model.panel_shown:  # else the model drops the hover itself
-            pos = QCursor.pos()
-            ox, oy = self._origin
-            self._model.point_buttons(float(pos.x()), float(pos.y()), ox, oy)
-        # asked every frame, so a button already held is never taken for a new press
-        down = left_down()
-        name = self._model.press_buttons(down)
-        if name is not None:
-            print(format_button_line(name), flush=True)
-        seconds = self._model.press_seek(down)
-        if seconds is not None:
-            print(format_seek_line(seconds), flush=True)
-        notif_action = self._model.press_notif(down)
-        if notif_action is not None:
-            print(format_notif_action_line(*notif_action), flush=True)
+        for line in self._pointer.update(self._model, self._origin, self._input_gate):
+            print(line, flush=True)
 
     # ---- commands from stdin ----
     def set_state(self, state: str) -> None:
