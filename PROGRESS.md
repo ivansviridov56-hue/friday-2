@@ -562,7 +562,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   These measurements exclude Qt painting and GPU work.
 - Windows: 3986 passed in 9.14 s. User confirmed live operation.
 
-## Windows resource probe (island-frame-refactor, pending local measurements)
+## Windows resource probe (a003d76, checked live)
 
 - Start Friday via the desktop shortcut or python -m friday.voice. Run
   python -m friday.resource_probe in another terminal. No new dependencies.
@@ -573,6 +573,21 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   more than once. GPU is the busiest observed engine, with missing counters
   reported as unavailable. Sampled peaks can miss short spikes.
 - Only aggregate results go into data/probes/resources_*.txt (gitignored).
-  No instrumentation runs during normal use. Compare the user's measurements
-  before choosing the next optimization.
+  No instrumentation runs during normal use.
 - Linux: 3991 passed, 2 skipped (PySide6 and Windows CIM integration).
+- Windows: 3994 tests passed in 18.03 s. The four scenarios confirmed that
+  the island is the largest idle CPU and GPU contributor. WebView2 also
+  becomes active during playback. The original report stays local.
+
+## Island player bindings (island-frame-refactor, pending live check)
+
+- Split controls, progress and clocks out of the per-frame wave signal.
+  Skip these updates while hidden, refresh before the first visible frame
+  and keep updating through the closing fade. Title and cover signals,
+  QML and frame rate are unchanged.
+- Linux: 3996 passed, 2 skipped (PySide6 and Windows CIM). A 1200-frame
+  hidden playback simulation produced no control, progress or clock signals.
+  Visible values matched the model through opening and closing.
+- Restart Friday and check playback position after reopening, button hover,
+  pause/resume, seeking and changing tracks. Repeat the four resource
+  scenarios with the same settings to measure the effect on Windows.

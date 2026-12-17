@@ -540,8 +540,12 @@ class IslandModel:
         return self._buttons.blends
 
     @property
+    def pause_blend(self) -> float:
+        return self._buttons.pause_blend
+
+    @property
     def button_icons(self) -> list[str]:
-        return button_icons(self._buttons.pause_blend)
+        return button_icons(self.pause_blend)
 
     @property
     def track(self) -> TrackInfo:

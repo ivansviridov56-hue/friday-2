@@ -111,11 +111,11 @@ from friday.island_player import (
     TIME_PX,
     TIME_Y,
     TITLE_PX,
-    progress_view,
 )
 from friday.island_track import TrackInfo
 from friday.track_swap import TrackSwap
 from friday.panel_cover import cache_folder, safe_cover_path
+from friday.island_player_updates import PlayerUpdates
 from friday.island_pointer import IslandPointer
 from friday.music_spectrum import SpectrumFrame
 from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
@@ -149,6 +149,9 @@ class IslandBackend(QObject):
     """Holds the model; the page reads its properties after every frame."""
 
     changed = Signal()
+    controlsChanged = Signal()  # noqa: N815
+    progressChanged = Signal()  # noqa: N815
+    clockChanged = Signal()  # noqa: N815
     iconCountChanged = Signal()  # noqa: N815
     trackChanged = Signal()  # noqa: N815  (only when the title or the artist changes)
     coverChanged = Signal()  # noqa: N815  (only when the cover file changes, not per frame)
@@ -174,7 +177,7 @@ class IslandBackend(QObject):
         self._swap = TrackSwap()
         self._applied = (self._swap.track, self._swap.received_at)
         self._track_texts = ("", "")
-        self._track_view = (-1.0, "0:00", "")
+        self._player = PlayerUpdates()
         self._noise_canvas = (WINDOW_W, 1.0, 1.0)  # width, height, device pixel ratio
         self._noise_count = 0
         rows = max(MAX_LINES, 2 * LINE_ROWS)  # two wrapped lyric lines are the tallest
@@ -273,9 +276,14 @@ class IslandBackend(QObject):
             if len(shapes) != self._icon_n:
                 self._icon_n = len(shapes)
                 self.iconCountChanged.emit()
-        self._track_view = progress_view(
-            m.track, m.track_position(time.monotonic())
-        )
+        updates = self._player.refresh(m, time.monotonic())
+        if updates is not None:
+            if updates.controls:
+                self.controlsChanged.emit()
+            if updates.progress:
+                self.progressChanged.emit()
+            if updates.clock:
+                self.clockChanged.emit()
         delayed = self._backdrop_lag.push(self._raw_outline)
         if self._backdrop is not None:
             kind = m.backdrop_brush_kind
@@ -491,17 +499,17 @@ class IslandBackend(QObject):
     def trackArtist(self) -> str:  # noqa: N802
         return self._track_texts[1]
 
-    @Property(float, notify=changed)
+    @Property(float, notify=progressChanged)
     def trackProgress(self) -> float:  # noqa: N802
-        return self._track_view[0]
+        return self._player.view[0]
 
-    @Property(str, notify=changed)
+    @Property(str, notify=clockChanged)
     def trackElapsed(self) -> str:  # noqa: N802
-        return self._track_view[1]
+        return self._player.view[1]
 
-    @Property(str, notify=changed)
+    @Property(str, notify=clockChanged)
     def trackTotal(self) -> str:  # noqa: N802
-        return self._track_view[2]
+        return self._player.view[2]
 
     @Property(int, constant=True)
     def textColumnLeft(self) -> int:  # noqa: N802
@@ -528,26 +536,26 @@ class IslandBackend(QObject):
             BUTTON_D, BUTTON_SPACING, BUTTON_CY, HOVER_ALPHA, PRESS_ALPHA, PRESS_SCALE,
         ]  # fmt: skip
 
-    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    @Property("QVariantList", notify=controlsChanged)  # type: ignore[arg-type]
     def buttonPress(self) -> list:  # noqa: N802
-        return self._model.button_press
+        return self._player.controls.press
 
-    @Property(float, notify=changed)
+    @Property(float, notify=controlsChanged)
     def buttonOpacity(self) -> float:  # noqa: N802
-        return self._model.button_opacity
+        return self._player.controls.opacity
 
-    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    @Property("QVariantList", notify=controlsChanged)  # type: ignore[arg-type]
     def buttonIcons(self) -> list:  # noqa: N802
-        return self._model.button_icons
+        return self._player.icons
 
-    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    @Property("QVariantList", notify=controlsChanged)  # type: ignore[arg-type]
     def seekBar(self) -> list:  # noqa: N802
         """Shift of the progress bar's top edge and its height (thicker on hover)."""
-        return self._model.seek_bar
+        return self._player.controls.seek
 
-    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    @Property("QVariantList", notify=controlsChanged)  # type: ignore[arg-type]
     def buttonHover(self) -> list:  # noqa: N802
-        return self._model.button_hover
+        return self._player.controls.hover
 
     @Property(float, notify=changed)
     def dotX(self) -> float:  # noqa: N802

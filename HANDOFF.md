@@ -7,10 +7,11 @@
 
 ## Current state
 
-**Working branch: island-frame-refactor**. The user verified 2f76ec9 on
-Windows (3986 passed in 9.14 s). For the next check, start Friday normally
-and run python -m friday.resource_probe in a separate terminal. Review the
-four scenarios before deciding where to optimize. No merge without approval.
+**Working branch: island-frame-refactor**. Windows probe verified on
+a003d76 (3994 tests in 18.03 s). The island dominated idle CPU and GPU.
+Player updates are now independent of wave frames. Check live playback,
+hover, seeking and reopening, then repeat python -m friday.resource_probe
+before drawing conclusions. Keep the branch separate until approved.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,
