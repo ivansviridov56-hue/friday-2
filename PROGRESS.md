@@ -546,7 +546,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   matched for eyes, text and music.
 - Windows: 3976 passed in 9.74 s. User confirmed live operation.
 
-## Island edge geometry (island-frame-refactor, pending live check)
+## Island edge geometry (2f76ec9, checked live)
 
 - Reuse immutable caps and normalized samples for up to eight sizes per cache.
   The outline and its delayed light line share the spectrum level at each x.
@@ -560,4 +560,19 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   per call before/after: wave 81.96/33.01, smooth 315.30/148.20,
   contour 217.57/101.28, pulse 80.94/33.69, bars 44.24/32.11.
   These measurements exclude Qt painting and GPU work.
-- Check all five modes, pause/resume and resizing during playback on Windows.
+- Windows: 3986 passed in 9.14 s. User confirmed live operation.
+
+## Windows resource probe (island-frame-refactor, pending local measurements)
+
+- Start Friday via the desktop shortcut or python -m friday.voice. Run
+  python -m friday.resource_probe in another terminal. No new dependencies.
+  Press Enter for each stage: idle, music, expanded player and a voice turn.
+- The standalone probe uses Windows CIM via PowerShell. It groups the main
+  Python process, Qt island and descendant WebView2 processes. CPU is a
+  fraction of machine capacity. Summed working sets may count shared pages
+  more than once. GPU is the busiest observed engine, with missing counters
+  reported as unavailable. Sampled peaks can miss short spikes.
+- Only aggregate results go into data/probes/resources_*.txt (gitignored).
+  No instrumentation runs during normal use. Compare the user's measurements
+  before choosing the next optimization.
+- Linux: 3991 passed, 2 skipped (PySide6 and Windows CIM integration).
