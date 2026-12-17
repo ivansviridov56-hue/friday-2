@@ -7,10 +7,9 @@
 
 ## Current state
 
-**Working branch: island-frame-refactor** (pending Windows live check).
-Desktop dialogue privacy was checked live (3953 Windows tests) and merged at
-1be5d92. The new branch extracts island motion and stdin decoding. Verify music,
-mute/resume, gaze, voice text and panel controls before proceeding. See PROGRESS.md.
+**Working branch: island-frame-refactor**. The user verified 7261588 on
+Windows (3960 passed in 9.25 s). The answer layout extraction on top of it
+needs a live check with a long spoken answer, scrolling and collapse. See PROGRESS.md.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,

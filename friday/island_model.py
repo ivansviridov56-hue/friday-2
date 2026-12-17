@@ -7,19 +7,14 @@ measure(text) -> (width, height) of the text wrapped at WRAP_W.
 from __future__ import annotations
 
 import math
-from typing import Callable
 
 from friday.island_logic import (
     DEFAULT_THEME,
     body_for,
     color_for,
-    ease_width,
-    scroll_for,
     smoothstep,
     step_toward,
-    target_body_width,
     text_color_for,
-    visible_lines_height,
     with_alpha,
 )
 from friday.island_matte import (
@@ -83,27 +78,19 @@ from friday.island_edges import (
 )
 from friday.island_motion import IslandMotion
 from friday.music_spectrum import SpectrumFrame
-from friday.text_reveal import progress_at, reveal_end
-from friday.word_fade import Span, add_span, build_markup, live_spans
+from friday.island_answer import (
+    CAP_W, EXP_W, MAX_LINES, SCROLL_EASE_RATE, TEXT_LEFT, TEXT_RIGHT,
+    WIDTH_EASE_RATE, WRAP_W, IslandAnswer, Measure,
+)
 from friday.island_transparency import (
     DEFAULT_PERCENT as DEFAULT_ISLAND_TRANSPARENCY,
     opacity_for,
 )
 from friday.transparency import parse_percent
 
-Measure = Callable[[str], tuple[float, float]]
-
-CAP_W = 150  # body width when collapsed
 CAP_H = 34  # body height when collapsed
-EXP_W = 440  # the widest the body gets
 PAD_V = 9
-TEXT_LEFT = 40
-TEXT_RIGHT = 18
-MAX_LINES = 2
-WRAP_W = EXP_W - TEXT_LEFT - TEXT_RIGHT  # text is always wrapped at this width
 EXPAND_SECONDS = 0.45
-WIDTH_EASE_RATE = 14.0
-SCROLL_EASE_RATE = 10.0
 COLOR_SECONDS = 0.35
 PULSE_SECONDS = 1.3
 PULSING = frozenset({"listening", "speaking"})
@@ -141,8 +128,7 @@ class IslandModel:
     ) -> None:
         if line_height <= 0:
             raise ValueError("line_height must be positive")
-        self._measure = measure
-        self._line_h = float(line_height)
+        self._answer = IslandAnswer(measure, line_height)
         self._lyrics = IslandLyrics(lyric_measure or measure, line_height)
         self._indicator = IslandIndicator()
         self._volume = IslandVolume()
@@ -169,22 +155,9 @@ class IslandModel:
         self._text_color = text_color_for(DEFAULT_THEME)
         self._motion = IslandMotion()
         self._pulse_t = 0.0
-        self._text = ""
-        self._reveal = False
-        self._shown = 0
-        self._base = 0
-        self._active: tuple[int, int, float, float] | None = None
         self._expand_p = 0.0
         self._expand_target = 0.0
         self._expand = 0.0
-        self._open_w = float(CAP_W)
-        self._target_w = float(CAP_W)
-        self._open_lines_h = self._line_h
-        self._target_lines_h = self._line_h
-        self._scroll = 0.0
-        self._target_scroll = 0.0
-        self._width_key = -1
-        self._spans: list[Span] = []
         self._now = 0.0
         self._look = DEFAULT_LOOK
         self._icon_t = 0.0
@@ -209,7 +182,7 @@ class IslandModel:
 
     @property
     def body_w(self) -> float:
-        base = _lerp(CAP_W, self._open_w, self._expand)
+        base = _lerp(CAP_W, self._answer.width, self._expand)
         return self._panel.body_w(
             self._notif.body_w(
                 self._volume.body_w(self._indicator.body_w(self._lyrics.body_w(base)))
@@ -218,7 +191,7 @@ class IslandModel:
 
     @property
     def body_h(self) -> float:
-        open_h = max(CAP_H, self._open_lines_h + 2 * PAD_V)
+        open_h = max(CAP_H, self._answer.lines_h + 2 * PAD_V)
         base = _lerp(CAP_H, open_h, self._expand)
         return self._panel.body_h(self._notif.body_h(self._lyrics.body_h(base)))
 
@@ -255,11 +228,11 @@ class IslandModel:
 
     @property
     def lines_h(self) -> float:
-        return self._open_lines_h
+        return self._answer.lines_h
 
     @property
     def scroll(self) -> float:
-        return self._scroll
+        return self._answer.scroll
 
     @property
     def phase(self) -> float:
@@ -384,17 +357,17 @@ class IslandModel:
 
     @property
     def visible_text(self) -> str:
-        return self._text[: self._shown] if self._reveal else self._text
+        return self._answer.visible_text
 
     @property
     def text_alpha(self) -> float:
-        if not self._text:
+        if not self._answer.text:
             return 0.0
         return min(1.0, max(0.0, (self._expand - 0.5) * 2))
 
     @property
     def markup(self) -> str:
-        return build_markup(self.visible_text, self._spans, self._now, self._fade_color)
+        return self._answer.markup(self._now, self._fade_color)
 
     def _fade_color(self, alpha: float) -> str:
         return with_alpha(self._text_color, alpha)
@@ -805,14 +778,7 @@ class IslandModel:
         self._eye_expr_cache = None
 
     def show_text(self, text: str) -> None:
-        self._spans = []
-        self._reveal = False
-        self._text = text
-        self._width_key = -1
-        self._update_targets()
-        self._open_w = self._target_w
-        self._open_lines_h = self._target_lines_h
-        self._scroll = self._target_scroll
+        self._answer.show(text)
         self._expand_target = 1.0
         self._eye_expr_cache = None
 
@@ -821,53 +787,28 @@ class IslandModel:
         self._eye_expr_cache = None
 
     def update_reveal_text(self, text: str) -> None:
-        if not self._reveal:
+        if not self._answer.revealing:
             return
-        self._text = text
-        limit = len(text)
-        self._shown = min(self._shown, limit)
-        self._base = min(self._base, limit)
-        if self._active is not None:
-            start, end, seconds, t0 = self._active
-            self._active = (min(start, limit), min(end, limit), seconds, t0)
+        self._answer.update_text(text)
         self._eye_expr_cache = None
 
     def start_reveal(self, text: str) -> None:
-        self._spans = []
-        self._text = text
-        self._reveal = True
-        self._shown = 0
-        self._base = 0
-        self._active = None
-        self._width_key = -1
-        self._open_w = float(CAP_W)
-        self._target_w = float(CAP_W)
-        self._open_lines_h = self._line_h
-        self._target_lines_h = self._line_h
-        self._scroll = 0.0
-        self._target_scroll = 0.0
+        self._answer.start(text)
         self._expand_target = 1.0
         self._eye_expr_cache = None
 
     def reveal_chunk(self, start: int, end: int, seconds: float, now: float) -> None:
         self._now = now
-        if not self._reveal:
+        if not self._answer.revealing:
             return
-        if self._active is not None:
-            self._base = max(self._base, self._active[1])
-        self._base = max(self._base, min(start, len(self._text)))
-        self._active = (start, end, seconds, now)
-        self._update_reveal(now)
+        self._answer.chunk(start, end, seconds, now)
         self._emotions.on_speech_chunk(seconds)
         self._eye_expr_cache = None
 
     def finish_reveal(self) -> None:
-        if not self._reveal:
+        if not self._answer.revealing:
             return
-        self._reveal = False
-        self._active = None
-        self._spans = add_span(self._spans, self._shown, len(self._text), self._now)
-        self._shown = len(self._text)
+        self._answer.finish(self._now)
         if self._look == "eyes":
             self._emotions.trigger_event("speaking_done")
         self._eye_expr_cache = None
@@ -936,16 +877,7 @@ class IslandModel:
             and not self._motion.silent
         )
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
-        self._update_reveal(now)
-        self._spans = live_spans(self._spans, now)
-        self._update_targets()
-        self._open_w = ease_width(self._open_w, self._target_w, dt, WIDTH_EASE_RATE)
-        self._open_lines_h = ease_width(
-            self._open_lines_h, self._target_lines_h, dt, WIDTH_EASE_RATE
-        )
-        self._scroll = ease_width(
-            self._scroll, self._target_scroll, dt, SCROLL_EASE_RATE
-        )
+        self._answer.tick(dt, now)
         can_gaze = self._gaze_active()
         can_groove = self._groove_active()
         self._gaze.tick(dt, now, active=can_gaze)
@@ -1006,42 +938,4 @@ class IslandModel:
         )
         self._expand = smoothstep(self._expand_p)
         if self._expand_p == self._expand_target and self._expand <= 0.0:
-            self._forget_text()
-
-    def _forget_text(self) -> None:
-        self._spans = []
-        self._text = ""
-        self._reveal = False
-        self._active = None
-        self._shown = 0
-        self._open_w = float(CAP_W)
-        self._target_w = float(CAP_W)
-        self._open_lines_h = self._line_h
-        self._target_lines_h = self._line_h
-        self._scroll = 0.0
-        self._target_scroll = 0.0
-        self._width_key = -1
-
-    def _update_reveal(self, now: float) -> None:
-        if not self._reveal:
-            return
-        shown = self._base
-        if self._active is not None:
-            start, end, seconds, t0 = self._active
-            progress = progress_at(now - t0, seconds)
-            shown = max(shown, reveal_end(self._text, start, end, progress))
-        if shown > self._shown:
-            self._spans = add_span(self._spans, self._shown, shown, now)
-        self._shown = shown
-
-    def _update_targets(self) -> None:
-        text = self.visible_text
-        if len(text) == self._width_key:
-            return
-        self._width_key = len(text)
-        width, height = self._measure(text) if text else (0.0, 0.0)
-        self._target_w = target_body_width(width, CAP_W, EXP_W, TEXT_LEFT, TEXT_RIGHT)
-        self._target_lines_h = max(
-            self._line_h, visible_lines_height(height, self._line_h, MAX_LINES)
-        )
-        self._target_scroll = scroll_for(height, self._line_h, MAX_LINES)
+            self._answer.reset()

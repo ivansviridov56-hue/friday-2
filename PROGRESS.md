@@ -499,7 +499,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Windows: 3953 passed in 17.11 s, user confirmed live operation. Merged by
   fast-forward with permission and removed the branch.
 
-## Island frame refactor (island-frame-refactor, pending live check)
+## Island frame refactor (7261588, checked live)
 
 - Extracted wave and EQ motion into friday/island_motion.py. Skip smoothing
   identical frames and reuse the eye activation decisions within one tick.
@@ -508,5 +508,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Linux: 3958 passed, 1 skipped (PySide6). Compared 1200 deterministic frames
   against main across five edge modes, with mute, speech and recovery. Identical
   body dimensions, wave and EQ phases, spectra, eye outlines and edge geometry.
-- Check on Windows with pytest and a live voice turn, music pause/resume,
-  gaze and panel controls before proceeding with additional extractions.
+- Windows: 3960 passed in 9.25 s. User confirmed live operation.
+
+## Island answer layout (island-frame-refactor, pending live check)
+
+- Extracted answer reveal, word fades, dimensions and scrolling into island_answer.py.
+  Measure the visible content instead of using its length as the cache key.
+  Reuse markup after fades end and skip easing when layout has settled.
+- Two regression tests cover equal-length replacements, hidden suffixes,
+  markup escaping and collapse. Compared 650 text frames and 1200 motion
+  frames against 7261588 with matching outputs on unchanged scenarios.
+- Check a long spoken answer on Windows for word timing, two-line scrolling
+  and clean collapse. Keep this branch separate from main until approved.
+- Linux: 3961 passed, 1 skipped (PySide6).
