@@ -7,9 +7,9 @@
 
 ## Current state
 
-**Working branch: island-frame-refactor**. The user verified 10859dc on
-Windows (3966 passed in 9.27 s). The latest pointer change needs a live
-check with panel buttons, seeking, outside clicks and notification handling.
+**Working branch: island-frame-refactor**. The user verified 21620c7 on
+Windows (3976 passed in 9.74 s). The edge geometry change needs a Windows
+live check with all five edge modes, music pause/resume and panel resizing.
 Keep this branch separate from main until approved. See PROGRESS.md.
 The entries below are historical.
 

@@ -175,7 +175,13 @@ def wave_offset(
     if width <= 0:
         raise ValueError("width must be positive")
     u = min(max(x / width, 0.0), 1.0)
-    taper = math.sin(math.pi * u)
+    return sampled_wave(u, math.sin(math.pi * u), phase, amplitude, spatial)
+
+
+def sampled_wave(
+    u: float, taper: float, phase: float, amplitude: float, spatial: float
+) -> float:
+    """Evaluate the wave at a normalized position with its precomputed taper."""
     main = math.sin(2 * math.pi * spatial * u + phase)
     side = math.sin(2 * math.pi * spatial * 1.7 * u - phase * 0.7 + 1.3)
     return amplitude * taper * (0.65 * main + 0.35 * side)

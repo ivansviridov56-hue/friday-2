@@ -6,16 +6,18 @@ The window only draws these points; the rules of the shape live here, so tests c
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
+from functools import lru_cache
 
 from friday.island_edges import (
     BAR_MIN_DROP,
     bar_specs,
     contour_shift,
     pulse_wave,
-    smooth_shift,
+    smooth_level,
+    smooth_offset,
 )
-from friday.island_logic import edge_gap, wave_offset
+from friday.island_logic import LINE_GAP, sampled_wave, wave_offset
 from friday.music_spectrum import SpectrumFrame
 
 FLARE = 10  # the concave curve that joins the island to the top edge of the screen
@@ -46,9 +48,17 @@ def _bezier(p0: Point, p1: Point, p2: Point, steps: int) -> list[Point]:
     return points
 
 
-def _edge_segments(edge_w: float) -> int:
+@lru_cache(maxsize=8)
+def _samples(edge_w: float) -> tuple[tuple[float, float, float], ...]:
+    """Local x, normalized x and taper. Bound the cache during animated resizes."""
     n = max(2, math.ceil(edge_w / WAVE_STEP))
-    return n + (n % 2)  # an even count keeps the middle point and the symmetry
+    n += n % 2  # an even count keeps the middle point and the symmetry
+    points = []
+    for i in range(n + 1):
+        u = edge_w * i / n
+        p = min(max(u / edge_w, 0.0), 1.0)
+        points.append((u, p, math.sin(math.pi * p)))
+    return tuple(points)
 
 
 def body_outline(
@@ -61,30 +71,12 @@ def body_outline(
 ) -> list[Point]:
     """Closed outline of the island body, from the left flare round to the right flare."""
     _check(window_w, body_w)
-    x0 = (window_w - (body_w + 2 * FLARE)) / 2
-    left = x0 + FLARE
-    right = left + body_w
-    corner_y = body_h - RADIUS
-    edge_x0, edge_w = left + RADIUS, body_w - 2 * RADIUS
-
-    points = _bezier((x0, 0.0), (left, 0.0), (left, float(FLARE)), FLARE_STEPS)
-    for k in range(ARC_STEPS + 1):
-        a = math.pi - (math.pi / 2) * k / ARC_STEPS
-        points.append((edge_x0 + RADIUS * math.cos(a), corner_y + RADIUS * math.sin(a)))
-    n = _edge_segments(edge_w)
-    for i in range(1, n):
-        u = edge_w * i / n
-        points.append(
-            (edge_x0 + u, body_h + wave_offset(u, edge_w, phase, amplitude, spatial))
-        )
-    for m in range(ARC_STEPS + 1):
-        b = (math.pi / 2) - (math.pi / 2) * m / ARC_STEPS
-        points.append(
-            (right - RADIUS + RADIUS * math.cos(b), corner_y + RADIUS * math.sin(b))
-        )
-    points += _bezier(
-        (right, float(FLARE)), (right, 0.0), (right + FLARE, 0.0), FLARE_STEPS
-    )
+    head, tail, edge_x0, edge_w = _caps(window_w, body_w, body_h)
+    points = list(head)
+    for u, p, taper in _samples(edge_w)[1:-1]:
+        shift = sampled_wave(p, taper, phase, amplitude, spatial)
+        points.append((edge_x0 + u, body_h + shift))
+    points.extend(tail)
     return points
 
 
@@ -100,18 +92,18 @@ def light_line(
     _check(window_w, body_w)
     left = (window_w - (body_w + 2 * FLARE)) / 2 + FLARE
     edge_x0, edge_w = left + RADIUS, body_w - 2 * RADIUS
-    n = _edge_segments(edge_w)
+    lagged = phase - WAVE_LAG
     points = []
-    for i in range(n + 1):
-        u = edge_w * i / n
-        shift = wave_offset(u, edge_w, phase - WAVE_LAG, amplitude, spatial)
-        points.append((edge_x0 + u, body_h + shift - edge_gap(u, edge_w)))
+    for u, p, taper in _samples(edge_w):
+        shift = sampled_wave(p, taper, lagged, amplitude, spatial)
+        points.append((edge_x0 + u, body_h + shift - LINE_GAP * taper))
     return points
 
 
+@lru_cache(maxsize=8)
 def _caps(
     window_w: float, body_w: float, body_h: float
-) -> tuple[list[Point], list[Point], float, float]:
+) -> tuple[tuple[Point, ...], tuple[Point, ...], float, float]:
     x0 = (window_w - (body_w + 2 * FLARE)) / 2
     left = x0 + FLARE
     right = left + body_w
@@ -130,7 +122,7 @@ def _caps(
     tail += _bezier(
         (right, float(FLARE)), (right, 0.0), (right + FLARE, 0.0), FLARE_STEPS
     )
-    return head, tail, edge_x0, edge_w
+    return tuple(head), tuple(tail), edge_x0, edge_w
 
 
 def _curve_geometry(
@@ -138,26 +130,37 @@ def _curve_geometry(
     body_w: float,
     body_h: float,
     calm: tuple[float, float, float],
-    shift_fn: Callable[[float, float, float], float],
+    edge: str,
+    bands: tuple[float, ...],
+    eq_phase: float,
     blend: float,
+    scale: float,
 ) -> tuple[list[Point], list[Point]]:
-    amp, spatial, calm_phase = calm
+    amp, spatial, phase = calm
     head, tail, edge_x0, edge_w = _caps(window_w, body_w, body_h)
-    n = _edge_segments(edge_w)
-    mid: list[Point] = []
-    for i in range(1, n):
-        u = edge_w * i / n
-        c_sh = wave_offset(u, edge_w, calm_phase, amp, spatial)
-        e_sh = shift_fn(u, edge_w, 0.0)
-        mid.append((edge_x0 + u, body_h + c_sh + (e_sh - c_sh) * blend))
+    samples = _samples(edge_w)
+    last = len(samples) - 1
+    outline = list(head)
     line: list[Point] = []
-    for i in range(n + 1):
-        u = edge_w * i / n
-        c_sh = wave_offset(u, edge_w, calm_phase - WAVE_LAG, amp, spatial)
-        e_sh = shift_fn(u, edge_w, WAVE_LAG)
-        sh = c_sh + (e_sh - c_sh) * blend
-        line.append((edge_x0 + u, body_h + sh - edge_gap(u, edge_w)))
-    return head + mid + tail, line
+    for i, (u, p, taper) in enumerate(samples):
+        x = edge_x0 + u
+        # Both curves share the band level. Only the ripple and wave lag.
+        if not bands:
+            body_eq = line_eq = 0.0
+        elif edge == "smooth":
+            level = smooth_level(p, bands)
+            body_eq = smooth_offset(p, taper, level, eq_phase, scale)
+            line_eq = smooth_offset(p, taper, level, eq_phase - WAVE_LAG, scale)
+        else:
+            body_eq = line_eq = contour_shift(u, edge_w, bands, scale)
+        if 0 < i < last:
+            base = sampled_wave(p, taper, phase, amp, spatial)
+            outline.append((x, body_h + base + (body_eq - base) * blend))
+        base = sampled_wave(p, taper, phase - WAVE_LAG, amp, spatial)
+        shift = base + (line_eq - base) * blend
+        line.append((x, body_h + shift - LINE_GAP * taper))
+    outline.extend(tail)
+    return outline, line
 
 
 def _bars_geometry(
@@ -207,7 +210,7 @@ def _bars_geometry(
             mid.extend([(x0, base0), (x1, base1)])
             line.extend([(x0, base0 - bar.gap), (x1, base1 - bar.gap)])
     line.append((edge_x0 + edge_w, body_h))
-    return head + mid + tail, line
+    return [*head, *mid, *tail], line
 
 
 def edge_geometry(
@@ -236,23 +239,9 @@ def edge_geometry(
         return body_outline(
             window_w, body_w, body_h, amp, spatial, calm[2]
         ), light_line(window_w, body_w, body_h, amp, spatial, calm[2])
-    if edge == "smooth":
+    if edge in ("smooth", "contour"):
         return _curve_geometry(
-            window_w,
-            body_w,
-            body_h,
-            calm,
-            lambda u, ew, lag: smooth_shift(u, ew, spectrum.bands, eq_phase - lag, s),
-            k,
-        )
-    if edge == "contour":
-        return _curve_geometry(
-            window_w,
-            body_w,
-            body_h,
-            calm,
-            lambda u, ew, _lag: contour_shift(u, ew, spectrum.bands, s),
-            k,
+            window_w, body_w, body_h, calm, edge, spectrum.bands, eq_phase, k, s
         )
     if edge == "bars":
         return _bars_geometry(window_w, body_w, body_h, calm, spectrum.bands, k, s)

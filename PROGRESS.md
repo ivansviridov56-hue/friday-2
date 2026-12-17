@@ -533,7 +533,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   480698e and repeated the 650 answer and 1200 music frame comparisons.
 - Windows: 3966 passed in 9.27 s. User confirmed live operation.
 
-## Island mouse handling (island-frame-refactor, pending live check)
+## Island mouse handling (21620c7, checked live)
 
 - island_pointer.py routes a single cursor sample to gaze, hover, panel
   buttons, seek, click-through and notifications. Read each mouse button
@@ -543,4 +543,21 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Nine pointer tests cover the three controls, seeking, outside right click,
   held presses, replacement notifications and Win32 binding reuse.
 - Linux: 3974 passed, 1 skipped (PySide6). The previous 5450 model frames
-  matched for eyes, text and music. Check the real Windows panel and mouse.
+  matched for eyes, text and music.
+- Windows: 3976 passed in 9.74 s. User confirmed live operation.
+
+## Island edge geometry (island-frame-refactor, pending live check)
+
+- Reuse immutable caps and normalized samples for up to eight sizes per cache.
+  The outline and its delayed light line share the spectrum level at each x.
+  Each result still owns its mutable point lists. No QML or frame rate changes.
+- Ten regression cases cover scalar reference geometry, fractional sizes,
+  phase lag, cap reuse and mutable output isolation. Linux: 3984 passed,
+  1 skipped (PySide6). Exact match with 21620c7 for 5000 varied geometry
+  inputs and 1200 model frames.
+- Local Linux CPU microbenchmark of edge_geometry, 150 x 34 px, 10 bands,
+  8 alternating runs of 450 frames per version per mode. Median microseconds
+  per call before/after: wave 81.96/33.01, smooth 315.30/148.20,
+  contour 217.57/101.28, pulse 80.94/33.69, bars 44.24/32.11.
+  These measurements exclude Qt painting and GPU work.
+- Check all five modes, pause/resume and resizing during playback on Windows.

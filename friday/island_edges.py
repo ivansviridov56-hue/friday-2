@@ -99,7 +99,15 @@ def smooth_shift(
     if not bands:
         return 0.0
     p = min(max(u / edge_w, 0.0), 1.0)
+    level = smooth_level(p, bands)
+    return smooth_offset(p, math.sin(math.pi * p), level, phase, max(0.0, scale))
+
+
+def smooth_level(p: float, bands: tuple[float, ...]) -> float:
+    """Weighted spectrum at normalized p, independent of ripple phase."""
     m = len(bands)
+    if not m:
+        return 0.0
     radius = SMOOTH_RADIUS_FACTOR / m
     total_w = 0.0
     weighted = 0.0
@@ -110,10 +118,15 @@ def smooth_shift(
             w = 0.5 * (1.0 + math.cos(math.pi * dist))
             total_w += w
             weighted += w * min(max(val, 0.0), 1.0)
-    spec_val = weighted / total_w if total_w > 0.0 else 0.0
-    taper = math.sin(math.pi * p)
+    return weighted / total_w if total_w > 0.0 else 0.0
+
+
+def smooth_offset(
+    p: float, taper: float, level: float, phase: float, scale: float
+) -> float:
+    """Add the phase-specific ripple to a sampled level at nonnegative scale."""
     ripple = SMOOTH_RIPPLE * math.sin(2.0 * math.pi * 1.8 * p + phase)
-    return taper * (SMOOTH_MAX_DROP * spec_val + ripple) * max(0.0, scale)
+    return taper * (SMOOTH_MAX_DROP * level + ripple) * scale
 
 
 def _contour_value(u: float, bands: tuple[float, ...]) -> float:
