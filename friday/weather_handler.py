@@ -79,7 +79,7 @@ def _fetch_outcomes(
         except WeatherError as exc:
             outcomes.append(CityFetchOutcome(target, error=exc))
         except Exception as exc:
-            log.exception("unexpected weather error for %s", target)
+            log.error("unexpected weather error: %s", type(exc).__name__)
             outcomes.append(CityFetchOutcome(target, error=WeatherError(str(exc))))
     return outcomes
 
@@ -154,7 +154,7 @@ def _answer_weather(
         return CommandReply(text, spoken=True)
     for o in outcomes:
         if o.error is not None:
-            log.warning("weather failed for %s: %s", o.target, o.error)
+            log.warning("weather failed: %s", type(o.error).__name__)
     return CommandReply(_error_reply(outcomes, targets), spoken=True)
 
 

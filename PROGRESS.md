@@ -376,6 +376,9 @@ Reason: `cover_source.py` takes the system thumbnail and `cover_data.py` sent it
 Reported by the user (an old, rare bug): after a click on a circles look the option is highlighted but the picture behind the window stays the same; it can also start with the classic circles that cannot be changed. The Python side (`set_circles` publishes `CirclesStyleChanged` and saves) and the page side (`fridayCircles.use`) both work when checked alone, so the event was lost on the way: `UiBridge._run` only logs a failed `evaluate_js` and drops the event. Fix: `renderSettings()` in `friday/ui/app.js` applies `settingsData.current.circles` itself (at start through `prepareSettings`, and after every click); `use` is idempotent. Tests: `tests/test_ui_circles_sync.py`. Not found: why the event is lost. If it happens again, look in the terminal for `could not update the window`. Checked live by the user and merged into `main` by fast-forward at the user's request (5867c1c); the branch `fix-circles-sync` can be deleted. The bug is rare, so it may come back: the fix removes only the lost-event cause, not other possible ones.
 
 ## Next
+- Check privacy-dialogue-logs on Windows before choosing another stage. See the latest entry below.
+
+### Earlier ideas and checks
 Ideas backlog (nothing chosen yet, ask the user): see IDEAS.md.
 Candidates (ask the user): Stage 43 is merged into main; ask the user what is next. Ideas / follow-ups: the soft inner rim idea (see 42f). Postponed: the empty taskbar thumbnail (stage 34). Stage 32 follow-ups: speed up the wave cards, 32d (search fallback). Island: settings for the island (text on/off, attachment style), a second colour for the blobs look (now one colour, like the other looks), then 19b and the rest. Also decide what the minimize button does once the island exists. tune each circles look one by one (size, position, brightness, speed, reaction to the voice; the blobs in the black theme are too bright); Stage 19b: merged into `main` (click, hover jerk fix, pure-GPU tooltip without equalizer, zero-gray cross-fade, vinyl cover spin, circles load guard, startup centering, live CSS transparency preview); open point: minor stutter at the very start of window launch; next ideas discussed: more options in the settings panel (wake word on / off, voice, and others); optional animations of the island and settings panel; circles reacting to her own voice while she speaks; a window or area screenshot instead of the whole screen; shorter spoken answers (screen descriptions and "tell me about ..." take 17-45 s to speak; the user left it as is for now). X2 push-to-talk stays in any case.
 - 19c-10 (the user: the stall at the appearance of the circle IS visible): an opacity 0 subtree is not drawn, so every layer of the hidden orb (spin, covers, sheen, rounded clip) was created at the moment it appeared. `#music-orb.hidden` now rests at `opacity: 0.01` (invisible, `pointer-events: none` stays), so the layers are drawn at start under the window fade-in. Test: `tests/test_music_orb_cheap_layer.py`. Waiting for the live check: the `frame-gap` after `orb-class playing` should be gone and hover must stay clean. The same run (with the 19c-9 focus logs) shows whether the first click activates the window. Not merged into `main`.
@@ -483,3 +486,14 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - **Icon & Windows shortcuts**: `friday/desktop_shortcut.py` renders `data/friday.ico` from `tray_icon.make_tray_icon(size=256)` and creates Desktop + Start Menu `Пятница.lnk` shortcuts launching `.venv\Scripts\pythonw.exe` without a console (`tests/test_desktop_shortcut.py`).
 - **Windows autostart & Settings UI**: `friday/autostart.py` manages `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`Friday2`), exposed through `WindowApi` (`friday/window_api.py`, wired in `friday/voice.py`) to Settings -> **«Ассистент»** (`friday/ui/index.html`, `friday/ui/system_settings.js`, `friday/ui/app.js`) with a «Запускать вместе с Windows» toggle and «Создать ярлык» button (`tests/test_autostart.py`, `tests/test_system_settings.py`).
 - Checked live on Windows (`pytest`: 3940 passed) and merged into `main`.
+
+## Desktop dialogue logging (privacy-dialogue-logs, pending Windows verification)
+
+- Both voice and keyboard turns use friday/turn_log.py. The default log keeps
+  outcome, provider and latency. Set LOG_DIALOGUE=1 in .env and restart only
+  for troubleshooting. This writes input and replies to disk and console.
+- Removed raw phrases from local command matches, music search details, weather
+  failure targets and speech synthesis error excerpts. WAKE_DEBUG=1 still logs
+  nearby speech independently. Existing logs, memory and chat are unchanged.
+- Local check on Linux without PySide6: 3951 passed, 1 skipped. Run pytest on
+  Windows and verify new entries in data/friday.log after a voice and text turn.

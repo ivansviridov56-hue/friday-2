@@ -67,7 +67,7 @@ def is_wave_request(text: str) -> bool:
         has_verb = any(word.startswith(_VERBS) for word in words)
         matched = has_verb and len(words) <= _MAX_WORDS_WITH_VERB
     if matched:
-        log.info("wave request from %r", text)
+        log.info("wave request matched")
     return matched
 
 
@@ -85,5 +85,5 @@ def parse_wave_mood(text: str) -> str | None:
     if len(moods) != 1:
         return None
     mood = next(iter(moods))
-    log.info("wave mood request %r from %r", mood, text)
+    log.info("wave mood request %r", mood)
     return mood

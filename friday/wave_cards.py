@@ -144,7 +144,7 @@ def parse_wave_card_request(text: str) -> str | None:
     if not query:
         return None
     result = " ".join(query)
-    log.info("wave card request from %r", text)
+    log.info("wave card request matched")
     return result
 
 

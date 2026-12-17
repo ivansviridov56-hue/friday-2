@@ -89,7 +89,7 @@ class TrackLauncher:
             return LaunchResult(LaunchStatus.ERROR)
 
         if normalize(found) != normalize(title):
-            logger.info("panel shows %r, expected %r", found, title)
+            logger.info("panel title mismatch")
             return LaunchResult(LaunchStatus.WRONG_TRACK, found)
 
         if self._safe_playing(title):

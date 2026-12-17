@@ -163,5 +163,5 @@ def parse_music_command(text: str) -> MusicCommand | None:
     if command is None and len(words) == 1:
         command = _match_glued(words[0])
     if command is not None:
-        log.info("music command %s from %r", command.name, text)
+        log.info("music command %s", command.name)
     return command

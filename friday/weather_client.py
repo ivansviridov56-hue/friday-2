@@ -251,7 +251,7 @@ class WeatherClient:
                 return self._get_json(url, params, self._timeout)
             except (NetworkWeatherError, RateLimitError) as exc:
                 if attempt == 0:
-                    log.warning("weather retry after %s", exc)
+                    log.warning("weather retry after %s", type(exc).__name__)
                     if self._retry_delay_s > 0:
                         self._sleep(self._retry_delay_s)
                     continue
@@ -260,7 +260,7 @@ class WeatherClient:
                 raise
             except Exception as exc:
                 if attempt == 0:
-                    log.warning("weather retry after unexpected error: %s", exc)
+                    log.warning("weather retry after unexpected error: %s", type(exc).__name__)
                     if self._retry_delay_s > 0:
                         self._sleep(self._retry_delay_s)
                     continue

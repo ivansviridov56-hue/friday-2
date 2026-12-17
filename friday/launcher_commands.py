@@ -135,7 +135,7 @@ def parse_launcher_command(
             req = LauncherCommandRequest(
                 LauncherCommandKind.RUN_SCENE, custom_scene.key, custom_scene.label
             )
-            log.info("launcher command custom_scene=%s from %r", custom_scene.key, text)
+            log.info("launcher command custom_scene")
             return req
 
     if len(words) >= 2 and words[0] in _SCENE_PREFIX_NOUNS:
@@ -146,7 +146,7 @@ def parse_launcher_command(
             req = LauncherCommandRequest(
                 LauncherCommandKind.RUN_SCENE, prefixed_scene.key, prefixed_scene.label
             )
-            log.info("launcher command scene=%s from %r", prefixed_scene.key, text)
+            log.info("launcher command scene")
             return req
 
     if len(words) < 2:
@@ -166,7 +166,7 @@ def parse_launcher_command(
     scene = catalog.resolve_scene(phrase)
     if scene is not None:
         req = LauncherCommandRequest(LauncherCommandKind.RUN_SCENE, scene.key, scene.label)
-        log.info("launcher command scene=%s from %r", scene.key, text)
+        log.info("launcher command scene")
         return req
 
     if verb not in _TARGET_VERBS:
@@ -177,7 +177,7 @@ def parse_launcher_command(
     target = _resolve_target_tokens(rest, catalog)
     if target is not None:
         req = LauncherCommandRequest(LauncherCommandKind.OPEN_TARGET, target.key, target.label)
-        log.info("launcher command target=%s from %r", target.key, text)
+        log.info("launcher command target")
         return req
     return None
 

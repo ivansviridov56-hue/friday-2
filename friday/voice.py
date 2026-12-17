@@ -59,7 +59,7 @@ from friday.history import ConversationHistory
 from friday.memory_prompt import with_facts
 from friday.memory_handler import make_memory_handler
 from friday.memory_store import MemoryStore
-from friday.assistant import Assistant, Turn
+from friday.assistant import Assistant
 from friday.audio import PygamePlayer
 from friday.listening_indicator import ListeningIndicator
 from friday.cover_publisher import CoverPublisher
@@ -84,6 +84,7 @@ from friday.tts import speak_text
 from friday.tts_stream import speak_stream
 from friday.speech_events import make_chunk_publisher
 from friday.tts_choice import choose_tts
+from friday.turn_log import log_turn
 from friday.turn_runner import TurnRunner
 from friday.ui_events import (
     EyeMusicChanged,
@@ -118,23 +119,6 @@ log = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MEMORY_FILE = PROJECT_ROOT / "data" / "memory" / "facts.json"
-
-
-def _show(turn: Turn | None) -> None:
-    if turn is None:
-        return
-    log.info("Вы: %s", turn.heard)
-    if turn.local_reply is not None:
-        log.info("Пятница [команда]: %s", turn.local_reply)
-    elif turn.reply is None:
-        log.info("Пятница: [нейросеть недоступна]")
-    else:
-        log.info(
-            "Пятница [%s, %s мс]: %s",
-            turn.reply.provider,
-            turn.reply.latency_ms,
-            turn.reply.text,
-        )
 
 
 def _start_assistant(
@@ -289,9 +273,9 @@ def _start_assistant(
             if isinstance(
                 item, str
             ):  # a phrase already recognized by the wake listener
-                _show(assistant.handle_text(item))
+                log_turn(assistant.handle_text(item))
             else:
-                _show(assistant.handle_audio(item))
+                log_turn(assistant.handle_audio(item))
 
         runner = TurnRunner(run_turn)
         text_input.set_handler(runner.submit)

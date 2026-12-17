@@ -120,6 +120,7 @@ def test_handles_partial_errors_rate_limit_network_and_over_limit(caplog) -> Non
 
     h_nf = make_weather_handler(client, lambda: ())
     assert h_nf("погода в Атлантиде") == CommandReply("Не нашла город Атлантиде.", spoken=True)
+    assert "Атлантиде" not in caplog.text
 
     # > 7 days answers without calling API.
     before = len(client.calls)

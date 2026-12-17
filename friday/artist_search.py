@@ -63,6 +63,6 @@ class ArtistSearch:
         for raw in results:
             artist = _to_artist(raw)
             if artist is not None:
-                logger.info("artist search %r -> %s", query, artist.name)
+                logger.info("artist search matched")
                 return ArtistResult(SearchStatus.FOUND, artist)
         return ArtistResult(SearchStatus.NOT_FOUND)

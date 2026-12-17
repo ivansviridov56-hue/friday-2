@@ -130,5 +130,5 @@ class TrackSearch:
         track = pick_track(tracks, query)
         if track is None:
             return SearchResult(SearchStatus.NOT_FOUND)
-        logger.info("music search %r -> %s", query, track.display_name)
+        logger.info("music search matched")
         return SearchResult(SearchStatus.FOUND, track)

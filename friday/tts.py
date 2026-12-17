@@ -119,10 +119,10 @@ async def synthesize_with_retry(
             if attempt == attempts:
                 raise
             log.warning(
-                "tts attempt %d/%d failed for %r: %s",
+                "tts attempt %d/%d failed (%d chars): %s",
                 attempt,
                 attempts,
-                text[:30],
+                len(text),
                 type(exc).__name__,
             )
             await asyncio.sleep(RETRY_DELAY * attempt)
@@ -144,8 +144,8 @@ async def synthesize_with_fallback(
         if local is None:
             raise
         log.warning(
-            "tts: Edge failed for %r (%s), using the local voice",
-            text[:30],
+            "tts: Edge failed (%d chars) (%s), using the local voice",
+            len(text),
             type(exc).__name__,
         )
     return await asyncio.to_thread(local, text)
@@ -183,7 +183,7 @@ async def speak_async(
             try:
                 audio = await task
             except Exception as exc:  # one bad piece must not silence the rest
-                log.warning("tts failed for %r: %s", chunk[:30], type(exc).__name__)
+                log.warning("tts failed (%d chars): %s", len(chunk), type(exc).__name__)
                 continue
             log.info(
                 "chunk %d/%d ready at %d ms",

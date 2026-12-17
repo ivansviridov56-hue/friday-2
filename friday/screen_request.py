@@ -45,5 +45,5 @@ def is_screen_request(text: str) -> bool:
     else:
         matched = first.startswith(_START_VERBS)
     if matched:
-        log.info("screen request from %r", text)
+        log.info("screen request matched")
     return matched

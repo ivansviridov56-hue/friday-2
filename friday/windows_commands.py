@@ -266,6 +266,6 @@ def parse_windows_command(text: str) -> WindowsCommandRequest | None:
     ):
         request = matcher(words)
         if request is not None:
-            log.info("windows command %s from %r", request.command.name, text)
+            log.info("windows command %s", request.command.name)
             return request
     return None
