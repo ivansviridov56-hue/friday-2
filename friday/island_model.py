@@ -11,11 +11,8 @@ from typing import Callable
 
 from friday.island_logic import (
     DEFAULT_THEME,
-    WAVE_EASE_RATE,
-    blend_factor,
     body_for,
     color_for,
-    ease_params,
     ease_width,
     scroll_for,
     smoothstep,
@@ -23,7 +20,6 @@ from friday.island_logic import (
     target_body_width,
     text_color_for,
     visible_lines_height,
-    wave_params,
     with_alpha,
 )
 from friday.island_matte import (
@@ -81,16 +77,11 @@ from friday.island_looks import (
 from friday.island_edges import (
     DEFAULT_EDGE,
     DEFAULT_EDGE_SENSITIVITY,
-    EQ_PHASE_BASE,
-    EQ_PHASE_ENERGY,
-    ease_blend,
-    ease_spectrum,
     edge_or_default,
     edge_scale,
     edge_sensitivity_or_default,
-    pulse_wave,
-    should_show_music,
 )
+from friday.island_motion import IslandMotion
 from friday.music_spectrum import SpectrumFrame
 from friday.text_reveal import progress_at, reveal_end
 from friday.word_fade import Span, add_span, build_markup, live_spans
@@ -176,8 +167,7 @@ class IslandModel:
         self._color_t = 1.0
         self._body = body_for(DEFAULT_THEME)
         self._text_color = text_color_for(DEFAULT_THEME)
-        self._wave = wave_params("idle")
-        self._phase = 0.0
+        self._motion = IslandMotion()
         self._pulse_t = 0.0
         self._text = ""
         self._reveal = False
@@ -211,12 +201,6 @@ class IslandModel:
         self._glass_mode = DEFAULT_GLASS_MODE
         self._veil_color = veil_color_for(DEFAULT_THEME)
         self._veil = WallpaperVeil()
-        self._target_spectrum = SpectrumFrame((0.0,) * 10, 0.0, 0.0, 0.0, False)
-        self._spectrum = self._target_spectrum
-        self._silent_spectrum = self._target_spectrum
-        self._audio_silent = False
-        self._eq_blend = 0.0
-        self._eq_phase = 0.0
 
     # ---- what the window draws ----
     @property
@@ -279,15 +263,15 @@ class IslandModel:
 
     @property
     def phase(self) -> float:
-        return self._phase
+        return self._motion.phase
 
     @property
     def wave_amplitude(self) -> float:
-        return self._wave.amplitude
+        return self._motion.wave.amplitude
 
     @property
     def wave_spatial(self) -> float:
-        return self._wave.spatial
+        return self._motion.wave.spatial
 
     @property
     def pulse(self) -> float:
@@ -482,15 +466,15 @@ class IslandModel:
 
     @property
     def spectrum(self) -> SpectrumFrame:
-        return self._spectrum
+        return self._motion.spectrum
 
     @property
     def eq_blend(self) -> float:
-        return self._eq_blend
+        return self._motion.eq_blend
 
     @property
     def eq_phase(self) -> float:
-        return self._eq_phase
+        return self._motion.eq_phase
 
     # ---- commands ----
     def set_state(self, state: str) -> None:
@@ -813,11 +797,11 @@ class IslandModel:
         self._veil.trigger(self._now, self._veil_enabled())
 
     def set_spectrum(self, frame: SpectrumFrame) -> None:
-        self._target_spectrum = frame
+        self._motion.target = frame
         self._eye_expr_cache = None
 
     def set_audio_silent(self, silent: bool) -> None:
-        self._audio_silent = bool(silent)
+        self._motion.silent = bool(silent)
         self._eye_expr_cache = None
 
     def show_text(self, text: str) -> None:
@@ -892,31 +876,7 @@ class IslandModel:
         self._eye_expr_cache = None
         dt = min(max(dt, 0.0), MAX_TICK)
         self._now = now
-        self._wave = ease_params(
-            self._wave, wave_params(self._state), blend_factor(dt, WAVE_EASE_RATE)
-        )
-        target_spec = self._silent_spectrum if self._audio_silent else self._target_spectrum
-        self._spectrum = ease_spectrum(self._spectrum, target_spec, dt)
-        want_eq = should_show_music(
-            self._edge,
-            self._state,
-            self._expand,
-            self._target_spectrum.active and not self._audio_silent,
-        )
-        self._eq_blend = ease_blend(self._eq_blend, want_eq, dt)
-        phase_speed = self._wave.speed
-        if self._edge == "pulse" and self._eq_blend > 0.0:
-            _, _, beat_speed = pulse_wave(
-                self._wave.amplitude,
-                self._wave.spatial,
-                self._spectrum.bass,
-                self._spectrum.energy,
-                self._spectrum.treble,
-                self._eq_blend,
-            )
-            phase_speed += (beat_speed - phase_speed) * self._eq_blend
-        self._phase += dt * phase_speed
-        self._eq_phase += dt * (EQ_PHASE_BASE + EQ_PHASE_ENERGY * self._spectrum.energy)
+        self._motion.tick(dt, self._state, self._edge, self._expand)
         self._pulse_t += dt
         self._icon_t += dt
         self._color_t = min(1.0, self._color_t + dt / COLOR_SECONDS)
@@ -945,7 +905,7 @@ class IslandModel:
             if (
                 self._lyrics.has_text
                 and not self._panel.wanted_open
-                and not self._audio_silent
+                and not self._motion.silent
             )
             else None
         )
@@ -973,7 +933,7 @@ class IslandModel:
             and not self._indicator.wanted
             and not self._volume.wanted
             and not self._notif.wanted
-            and not self._audio_silent
+            and not self._motion.silent
         )
         self._lyrics.tick(dt, lyrics_allowed and not self._panel.wanted_open)
         self._update_reveal(now)
@@ -986,18 +946,20 @@ class IslandModel:
         self._scroll = ease_width(
             self._scroll, self._target_scroll, dt, SCROLL_EASE_RATE
         )
-        self._gaze.tick(dt, now, active=self._gaze_active())
+        can_gaze = self._gaze_active()
+        can_groove = self._groove_active()
+        self._gaze.tick(dt, now, active=can_gaze)
         move_seq = self._gaze.move_count
         if move_seq != self._last_gaze_move:
             self._last_gaze_move = move_seq
-            if self._gaze_active():
+            if can_gaze:
                 self._emotions.interrupt_idle()
-        self._groove.tick(dt, self._spectrum, active=self._groove_active())
-        gaze_active = self._gaze_active() and (
+        self._groove.tick(dt, self._motion.spectrum, active=can_groove)
+        gaze_active = can_gaze and (
             abs(self._gaze.offset[0]) > 0.02 or abs(self._gaze.offset[1]) > 0.02
         )
-        music_active = self._groove_active() and (
-            self._target_spectrum.active or self._groove.blend > 0.05
+        music_active = can_groove and (
+            self._motion.target.active or self._groove.blend > 0.05
         )
         expanded = self._expand > 0.05 or self._expand_target > 0.0
         self._veil.tick(dt, now, self._veil_enabled())
@@ -1033,7 +995,7 @@ class IslandModel:
             self._eye_music != "off"
             and self._calm_eyes()
             and not self._notif.active
-            and not self._audio_silent
+            and not self._motion.silent
         )
 
     def _step_expand(self, dt: float) -> None:

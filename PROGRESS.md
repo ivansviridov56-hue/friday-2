@@ -376,7 +376,7 @@ Reason: `cover_source.py` takes the system thumbnail and `cover_data.py` sent it
 Reported by the user (an old, rare bug): after a click on a circles look the option is highlighted but the picture behind the window stays the same; it can also start with the classic circles that cannot be changed. The Python side (`set_circles` publishes `CirclesStyleChanged` and saves) and the page side (`fridayCircles.use`) both work when checked alone, so the event was lost on the way: `UiBridge._run` only logs a failed `evaluate_js` and drops the event. Fix: `renderSettings()` in `friday/ui/app.js` applies `settingsData.current.circles` itself (at start through `prepareSettings`, and after every click); `use` is idempotent. Tests: `tests/test_ui_circles_sync.py`. Not found: why the event is lost. If it happens again, look in the terminal for `could not update the window`. Checked live by the user and merged into `main` by fast-forward at the user's request (5867c1c); the branch `fix-circles-sync` can be deleted. The bug is rare, so it may come back: the fix removes only the lost-event cause, not other possible ones.
 
 ## Next
-- Check privacy-dialogue-logs on Windows before choosing another stage. See the latest entry below.
+- Check island-frame-refactor on Windows before further changes. See the latest entry below.
 
 ### Earlier ideas and checks
 Ideas backlog (nothing chosen yet, ask the user): see IDEAS.md.
@@ -487,7 +487,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - **Windows autostart & Settings UI**: `friday/autostart.py` manages `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`Friday2`), exposed through `WindowApi` (`friday/window_api.py`, wired in `friday/voice.py`) to Settings -> **«Ассистент»** (`friday/ui/index.html`, `friday/ui/system_settings.js`, `friday/ui/app.js`) with a «Запускать вместе с Windows» toggle and «Создать ярлык» button (`tests/test_autostart.py`, `tests/test_system_settings.py`).
 - Checked live on Windows (`pytest`: 3940 passed) and merged into `main`.
 
-## Desktop dialogue logging (privacy-dialogue-logs, pending Windows verification)
+## Desktop dialogue logging (merged into main at 1be5d92)
 
 - Both voice and keyboard turns use friday/turn_log.py. The default log keeps
   outcome, provider and latency. Set LOG_DIALOGUE=1 in .env and restart only
@@ -495,5 +495,18 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Removed raw phrases from local command matches, music search details, weather
   failure targets and speech synthesis error excerpts. WAKE_DEBUG=1 still logs
   nearby speech independently. Existing logs, memory and chat are unchanged.
-- Local check on Linux without PySide6: 3951 passed, 1 skipped. Run pytest on
-  Windows and verify new entries in data/friday.log after a voice and text turn.
+- Local check on Linux without PySide6: 3951 passed, 1 skipped.
+- Windows: 3953 passed in 17.11 s, user confirmed live operation. Merged by
+  fast-forward with permission and removed the branch.
+
+## Island frame refactor (island-frame-refactor, pending live check)
+
+- Extracted wave and EQ motion into friday/island_motion.py. Skip smoothing
+  identical frames and reuse the eye activation decisions within one tick.
+- Moved stdin command decoding to friday/island_stdin.py. Qt still owns the
+  signals and reader thread. QML and the wire format are unchanged.
+- Linux: 3958 passed, 1 skipped (PySide6). Compared 1200 deterministic frames
+  against main across five edge modes, with mute, speech and recovery. Identical
+  body dimensions, wave and EQ phases, spectra, eye outlines and edge geometry.
+- Check on Windows with pytest and a live voice turn, music pause/resume,
+  gaze and panel controls before proceeding with additional extractions.

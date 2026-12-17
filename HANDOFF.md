@@ -1,17 +1,18 @@
 # Handoff (read this first in a new chat)
 
 1. Read CLAUDE.md, then PROGRESS.md (old stages are in PROGRESS_ARCHIVE.md). Get push access to the repo and work as in CLAUDE.md rule 10.
-2. Check the latest test baseline in PROGRESS.md. Stage 53 on main passed 3940 tests on Windows. Verify the working branch on Windows before merging.
+2. Check the latest test baseline in PROGRESS.md. Verify the working branch on Windows before merging.
 3. Continue from the "Next" section of PROGRESS.md. Unchosen ideas are in IDEAS.md (the user picked none on 2026-12-06).
 4. At the end of the session, update PROGRESS.md and this file.
 
 ## Current state
 
-**Working branch: privacy-dialogue-logs** (pending Windows tests and live check).
-Desktop turn transcripts are off by default. Keep LOG_DIALOGUE and WAKE_DEBUG off
-for the privacy check. Speak a unique phrase and type another, then check only
-new log lines for both phrases and answers. Confirm that chat and speech still work.
-See PROGRESS.md for details. The entries below are historical.
+**Working branch: island-frame-refactor** (pending Windows live check).
+Desktop dialogue privacy was checked live (3953 Windows tests) and merged at
+1be5d92. The new branch extracts island motion and stdin decoding. Verify music,
+mute/resume, gaze, voice text and panel controls before proceeding. See PROGRESS.md.
+The entries below are historical.
+
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,
 microphone capture, push-to-talk on mouse side button X2, dialogue memory,
 conversation loop, desktop window (PyWebView, dark theme, chat + state indicator
