@@ -11,6 +11,8 @@
 4004 passed in 23.43 s. The user ran the probe with the main window
 minimized throughout on a 165 Hz screen. Keep the existing frame rate.
 Only the island player expands in step 3. No merge without approval.
+Compact Canvas and Shape surfaces are pending Windows verification. Check
+expansion, collapse and music edges. Fractional scaling keeps full surfaces.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,

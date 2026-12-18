@@ -4,6 +4,10 @@ import QtQuick.Shapes
 Item {
     id: root
 
+    // Fractional scaling can change edge sampling when the texture height changes.
+    readonly property real surfaceH: Screen.devicePixelRatio % 1 === 0
+                                     ? backend.paintH : root.height
+
     FrameAnimation {
         running: true
         onTriggered: backend.frame(frameTime)
@@ -18,7 +22,8 @@ Item {
 
     Canvas {
         id: bodyCanvas
-        anchors.fill: parent
+        width: parent.width
+        height: root.surfaceH
         readonly property real gradientHeight: Math.max(1, backend.bodyH)
         readonly property real gloss: backend.glossOpacity
         readonly property color cTop: backend.bodyTop
@@ -79,7 +84,8 @@ Item {
     }
 
     Shape {
-        anchors.fill: parent
+        width: parent.width
+        height: root.surfaceH
         visible: backend.noiseOn
         preferredRendererType: Shape.GeometryRenderer
         layer.enabled: true
@@ -93,7 +99,8 @@ Item {
     }
 
     Shape {
-        anchors.fill: parent
+        width: parent.width
+        height: root.surfaceH
         preferredRendererType: Shape.GeometryRenderer
         layer.enabled: true
         layer.samples: 4

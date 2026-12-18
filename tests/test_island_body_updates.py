@@ -75,3 +75,35 @@ def test_live_qt_signals_during_idle_resize_and_style_changes(monkeypatch, tmp_p
     backend.frame(1 / 165)
     assert not size.called and style.call_count == 1
     assert app is not None
+
+
+def test_only_body_surfaces_use_compact_height():
+    assert QML.count("height: root.surfaceH") == 3
+    assert "Screen.devicePixelRatio % 1 === 0" in QML
+    assert "? backend.paintH : root.height" in QML
+    assert QML.count("layer.samples: 4") >= 2
+
+
+def test_paint_height_reserves_music_edge_and_switches_once_each_way(monkeypatch, tmp_path):
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from friday import island_quick as quick
+    from friday.island_edges import max_edge_reach
+
+    monkeypatch.setattr(quick, "ROOT", tmp_path)
+    app = quick.QGuiApplication.instance() or quick.QGuiApplication([])
+    backend = quick.IslandBackend(quick.QFont())
+    compact = backend.paintH
+    assert compact < backend.windowH
+    sizes = [compact]
+    backend.show_text("Long answer for a multi-line expansion. " * 12)
+    for step in range(330):
+        if step == 165:
+            backend.clear_text()
+        backend.frame(1 / 165)
+        if backend.paintH != sizes[-1]:
+            sizes.append(backend.paintH)
+        if backend.paintH == compact:
+            assert backend.bodyH + max_edge_reach() + 3 <= compact
+    assert sizes == [compact, backend.windowH, compact]
+    assert app is not None

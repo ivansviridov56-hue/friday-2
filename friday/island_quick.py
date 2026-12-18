@@ -74,7 +74,7 @@ from friday.island_notif import (
     NotifItem,
 )
 from friday.notif_icon import safe_notif_icon_path
-from friday.island_panel import panel_window_height
+from friday.island_panel import EDGE_ROOM, panel_window_height
 from friday.island_shape import FLARE, edge_geometry
 from friday.backdrop_lag import LAGGED_KINDS, OutlineLag, lag_from_env
 from friday.island_buttons import (
@@ -127,6 +127,7 @@ ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
 FPS_LOG = ROOT / "data" / "island_fps.txt"
 WINDOW_W = max(EXP_W, LYRIC_MAX_W) + 2 * FLARE
+COMPACT_PAINT_H = 64  # Fixed surface height to avoid reallocating on each animation frame.
 EYE_BOX_W = 96
 EYE_BOX_H = 56
 DOT_LEFT = 22  # dot position (from the body's left edge) when expanded
@@ -431,6 +432,13 @@ class IslandBackend(QObject):
 
     @Property(int, constant=True)
     def windowH(self) -> int:  # noqa: N802
+        return self._height
+
+    @Property(int, notify=bodySizeChanged)
+    def paintH(self) -> int:  # noqa: N802
+        # Reserve the deepest music edge, the round rim and antialiasing.
+        if self._body_size[1] + EDGE_ROOM + 3 <= COMPACT_PAINT_H:
+            return min(COMPACT_PAINT_H, self._height)
         return self._height
 
     @Property(str, constant=True)

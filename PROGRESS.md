@@ -610,3 +610,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Clarified that the main window stays minimized across all four stages.
   Only the island player panel expands for the third stage. Close that panel
   before the voice turn. No changes to sampling or the assistant runtime.
+
+## Compact island rendering surfaces
+
+- Use two fixed heights for the body Canvas and both multisampled Shape layers
+  at integer display scales. Keep 64 logical pixels while the body, music edge
+  and rim fit, otherwise use the full height. Keep the native window, frame
+  clock, geometry and 4x sampling unchanged.
+- Fractional scaling changed edge pixels in software rendering, so retain
+  full surfaces there. Compared 247 paired frames per scale (100%, 125%,
+  150%, 175%, 200%) including expansion and collapse with the animation clock
+  stepped manually. All final pairs matched in Qt offscreen software rendering.
+- Linux: 4006 passed, 1 Windows CIM test skipped. Windows visual check and
+  resource probe pending. Reduced surface area does not measure GPU savings.
