@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import re
-import threading
 from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from typing import Any
 
-import pymorphy3
+from friday.russian_morph import russian_analyzer as _morph
 
 from friday.weather_morph_data import (
     BUILT_IN_ALIASES,
@@ -17,21 +16,9 @@ from friday.weather_morph_data import (
     PREP_OVERRIDES,
 )
 
-_MORPH_LOCK = threading.Lock()
-_MORPH: pymorphy3.MorphAnalyzer | None = None
-
 _PUNCT_RE = re.compile(r"[^\w\s-]+", re.UNICODE)
 _SPACE_RE = re.compile(r"\s+")
 _IN_PREFIX_RE = re.compile(r"^(?:во|в)\s+", re.IGNORECASE)
-
-
-def _morph() -> pymorphy3.MorphAnalyzer:
-    global _MORPH
-    if _MORPH is None:
-        with _MORPH_LOCK:
-            if _MORPH is None:
-                _MORPH = pymorphy3.MorphAnalyzer()
-    return _MORPH
 
 
 def _fold(text: str) -> str:

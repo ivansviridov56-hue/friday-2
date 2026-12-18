@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from num2words import num2words
 
+from friday.russian_morph import russian_analyzer as _morph
 from friday.tts_units_data import (
     LETTER_SPELLING,
     PREP_CASE,
@@ -23,13 +24,6 @@ _CYR_TO_NW_CASE = {
 }
 _NW_TO_CYR_CASE = {v: k for k, v in _CYR_TO_NW_CASE.items()}
 _GENDER_MAP = {"masc": "m", "femn": "f", "neut": "n"}
-
-
-@lru_cache(maxsize=1)
-def _morph():
-    import pymorphy3
-
-    return pymorphy3.MorphAnalyzer(lang="ru")
 
 
 @lru_cache(maxsize=4096)

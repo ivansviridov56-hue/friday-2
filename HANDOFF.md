@@ -14,7 +14,9 @@ Only the island player expands in step 3. No merge without approval.
 Windows on c6b46b9: 4007 passed in 12.29 s and live check OK at 125%.
 Windows on f52e716: 4009 passed in 13.26 s and live check OK.
 Windows on 189e6cf: 4010 passed in 12.98 s and live check OK.
-Silero WAV conversion needs Windows voice verification on short and long replies.
+Live check on 16baa21 OK. Verify shared Russian morphology with weather
+and spoken numbers on Windows. Local isolated RSS savings are about 20 MiB
+only after both consumers have used the dictionary.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,

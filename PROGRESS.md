@@ -662,3 +662,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   1.23 MiB excluding the input. This measures neither model memory nor idle RSS.
 - Linux: 4012 passed, one Windows CIM test skipped. CPU tensor interface
   tested with a double, no local torch. Check real Silero playback on Windows.
+
+## Shared Russian morphology
+
+- User confirmed live playback on 16baa21. No local Windows test count reported.
+- Weather and speech now use one lazily initialized Russian MorphAnalyzer
+  per process. Keep the existing parse caches and inflection rules. A failed
+  initialization can be retried. No changes to the voice model warm-up.
+- Three fresh Linux processes per version, pymorphy3 2.0.6, weather parse
+  followed by a speech noun parse. Final isolated RSS fell from 58.73-58.74
+  to 38.76-38.92 MiB. This is not a full Windows app measurement. Both
+  consumers must have used the analyzer for the duplicate savings to apply.
+- Linux: 4015 passed, one Windows CIM test skipped. Check weather and spoken
+  counts on Windows, then measure idle memory after those commands.
