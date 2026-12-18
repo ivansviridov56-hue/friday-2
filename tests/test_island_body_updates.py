@@ -107,3 +107,35 @@ def test_paint_height_reserves_music_edge_and_switches_once_each_way(monkeypatch
             assert backend.bodyH + max_edge_reach() + 3 <= compact
     assert sizes == [compact, backend.windowH, compact]
     assert app is not None
+
+
+def test_compact_width_keeps_flares_and_rim_inside_aligned_surface(monkeypatch, tmp_path):
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from friday import island_quick as quick
+
+    monkeypatch.setattr(quick, "ROOT", tmp_path)
+    app = quick.QGuiApplication.instance() or quick.QGuiApplication([])
+    backend = quick.IslandBackend(quick.QFont())
+    inset = backend.paintInset
+    assert inset > 0 and (inset * 1.25).is_integer()
+    offsets = [inset]
+    backend.show_text("Expanding island " * 12)
+    for step in range(330):
+        if step == 165:
+            backend.clear_text()
+        backend.frame(1 / 165)
+        offset = backend.paintInset
+        if offset != offsets[-1]:
+            offsets.append(offset)
+        if offset:
+            assert backend.bodyW + 2 * (quick.FLARE + 3) <= backend.windowW - 2 * offset
+    assert offsets == [inset, 0, inset]
+    assert app is not None
+
+
+def test_horizontal_crop_only_at_verified_scale():
+    assert "Screen.devicePixelRatio === 1.25 ? backend.paintInset : 0" in QML
+    assert QML.count("x: root.inset") == 3
+    assert QML.count("x: -root.inset") == 2
+    assert QML.count(".x - bodyCanvas.x") == 2

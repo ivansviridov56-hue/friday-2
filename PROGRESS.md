@@ -623,3 +623,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   stepped manually. All final pairs matched in Qt offscreen software rendering.
 - Linux: 4006 passed, 1 Windows CIM test skipped. Windows visual check and
   resource probe pending. Reduced surface area does not measure GPU savings.
+
+## Compact island width at 125% scaling
+
+- Windows on c6b46b9: 4007 passed in 12.29 s, live check OK at 125%.
+  Baseline average island CPU/GPU percentages in probe order were
+  2.38/12.6, 2.56/12.8, 3.56/5.8 and 2.53/8.8.
+- At 125% trim 224 logical pixels per side (280 physical) while the body
+  fits with both flares and rim. Keep full height and preserve noise coordinates.
+  Surface width switches between 212 and 660. Frame clock and MSAA unchanged.
+- Linux: 4008 passed, one Windows CIM test skipped. Qt software rendering
+  matched c6b46b9 for 247 frame pairs at each of 100/125/150/175/200% and
+  300 more at 125% with matte noise and all five edge modes. Windows GPU
+  performance and visual behavior still need a live check.

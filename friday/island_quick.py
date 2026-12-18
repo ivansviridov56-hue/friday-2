@@ -128,6 +128,7 @@ QML_PATH = ROOT / "friday" / "ui" / "island.qml"
 FPS_LOG = ROOT / "data" / "island_fps.txt"
 WINDOW_W = max(EXP_W, LYRIC_MAX_W) + 2 * FLARE
 COMPACT_PAINT_H = 64  # Fixed surface height to avoid reallocating on each animation frame.
+COMPACT_INSET = 224  # 280 physical pixels per side at 125% scaling.
 EYE_BOX_W = 96
 EYE_BOX_H = 56
 DOT_LEFT = 22  # dot position (from the body's left edge) when expanded
@@ -433,6 +434,13 @@ class IslandBackend(QObject):
     @Property(int, constant=True)
     def windowH(self) -> int:  # noqa: N802
         return self._height
+
+    @Property(int, notify=bodySizeChanged)
+    def paintInset(self) -> int:  # noqa: N802
+        # Keep both flares, the rim and antialiasing inside the compact surface.
+        if self._body_size[0] + 2 * (FLARE + 3) <= WINDOW_W - 2 * COMPACT_INSET:
+            return COMPACT_INSET
+        return 0
 
     @Property(int, notify=bodySizeChanged)
     def paintH(self) -> int:  # noqa: N802

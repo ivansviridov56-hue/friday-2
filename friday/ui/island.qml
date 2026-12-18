@@ -8,6 +8,9 @@ Item {
     readonly property real surfaceH: Screen.devicePixelRatio % 1 === 0
                                      ? backend.paintH : root.height
 
+    // Keep the original height at 125% and trim only whole physical pixels.
+    readonly property int inset: Screen.devicePixelRatio === 1.25 ? backend.paintInset : 0
+
     FrameAnimation {
         running: true
         onTriggered: backend.frame(frameTime)
@@ -22,7 +25,8 @@ Item {
 
     Canvas {
         id: bodyCanvas
-        width: parent.width
+        x: root.inset
+        width: parent.width - 2 * x
         height: root.surfaceH
         readonly property real gradientHeight: Math.max(1, backend.bodyH)
         readonly property real gloss: backend.glossOpacity
@@ -56,8 +60,8 @@ Item {
             var pts = backend.outline;
             if (!pts || pts.length < 3) return;
             ctx.beginPath();
-            ctx.moveTo(pts[0].x, pts[0].y);
-            for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.moveTo(pts[0].x - bodyCanvas.x, pts[0].y);
+            for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x - bodyCanvas.x, pts[i].y);
             ctx.closePath();
 
             if (bodyCanvas.cTop.a > 0 || bodyCanvas.cBot.a > 0) {
@@ -83,42 +87,56 @@ Item {
         }
     }
 
-    Shape {
-        width: parent.width
+    Item {
+        x: root.inset
+        width: parent.width - 2 * x
         height: root.surfaceH
         visible: backend.noiseOn
-        preferredRendererType: Shape.GeometryRenderer
         layer.enabled: true
         layer.samples: 4
 
-        ShapePath {
-            fillItem: noiseTile
-            strokeColor: "transparent"
-            PathPolyline { path: backend.outline }
+        Shape {
+            x: -root.inset
+            width: root.width
+            height: parent.height
+            preferredRendererType: Shape.GeometryRenderer
+
+            ShapePath {
+                fillItem: noiseTile
+                strokeColor: "transparent"
+                PathPolyline { path: backend.outline }
+            }
         }
     }
 
-    Shape {
-        width: parent.width
+    Item {
+        x: root.inset
+        width: parent.width - 2 * x
         height: root.surfaceH
-        preferredRendererType: Shape.GeometryRenderer
         layer.enabled: true
         layer.samples: 4
 
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: backend.rimColor
-            strokeWidth: 3.5
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-            PathPolyline { path: backend.lightLine }
-        }
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: backend.lineColor
-            strokeWidth: 1.2
-            capStyle: ShapePath.RoundCap
-            PathPolyline { path: backend.lightLine }
+        Shape {
+            x: -root.inset
+            width: root.width
+            height: parent.height
+            preferredRendererType: Shape.GeometryRenderer
+
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: backend.rimColor
+                strokeWidth: 3.5
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathPolyline { path: backend.lightLine }
+            }
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: backend.lineColor
+                strokeWidth: 1.2
+                capStyle: ShapePath.RoundCap
+                PathPolyline { path: backend.lightLine }
+            }
         }
     }
 
