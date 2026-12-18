@@ -12,7 +12,8 @@
 minimized throughout on a 165 Hz screen. Keep the existing frame rate.
 Only the island player expands in step 3. No merge without approval.
 Windows on c6b46b9: 4007 passed in 12.29 s and live check OK at 125%.
-Horizontal trimming at 125% now needs a Windows visual check and probe.
+Windows on f52e716: 4009 passed in 13.26 s and live check OK.
+Canvas gradient reuse needs a Windows check across theme and view changes.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,

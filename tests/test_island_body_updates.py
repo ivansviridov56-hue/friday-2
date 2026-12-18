@@ -139,3 +139,14 @@ def test_horizontal_crop_only_at_verified_scale():
     assert QML.count("x: root.inset") == 3
     assert QML.count("x: -root.inset") == 2
     assert QML.count(".x - bodyCanvas.x") == 2
+
+
+def test_canvas_reuses_gradients_and_reads_each_outline_point_once():
+    canvas = QML.split("id: bodyCanvas", 1)[1].split("    Item {", 1)[0]
+    bindings, paint = canvas.split("onPaint:", 1)
+    assert bindings.count("context.createLinearGradient(") == 2
+    assert "createLinearGradient" not in paint
+    assert "ctx.fillStyle = bodyCanvas.bodyGradient" in paint
+    assert "ctx.fillStyle = bodyCanvas.glossGradient" in paint
+    assert paint.count("pts[i]") == 1
+    assert "backend.veilAlpha" in paint

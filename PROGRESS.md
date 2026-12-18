@@ -636,3 +636,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   matched c6b46b9 for 247 frame pairs at each of 100/125/150/175/200% and
   300 more at 125% with matte noise and all five edge modes. Windows GPU
   performance and visual behavior still need a live check.
+
+## Canvas gradient reuse
+
+- Windows on f52e716: 4009 passed in 13.26 s, live check OK. Average
+  island CPU/GPU percentages in probe order: 2.08/10.3, 2.44/9.3,
+  3.69/5.3 and 2.51/7.5. Short samples are not a controlled benchmark.
+- Bind body and gloss gradients to the Canvas context, height and appearance.
+  Read each outline point once. Keep the animated path and veil on every paint.
+- Linux: 4009 passed, one Windows CIM test skipped. Software rendering matched
+  f52e716 for 1235 paired frames across five scales and 300 music frames.
+  In a separate instrumented 125% run all 344 pairs matched. Over 165 steady
+  paints each, gradient creations fell from 165 to zero for matte and 330
+  to zero for glossy glass after warm-up. Windows performance pending.

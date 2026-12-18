@@ -34,6 +34,24 @@ Item {
         readonly property color cBot: backend.bodyBottom
         readonly property color cVeil: backend.veilColor
 
+        // Rebuild brushes only when their inputs or the Canvas context change.
+        contextType: "2d"
+        readonly property var bodyGradient: {
+            if (!context || (cTop.a <= 0 && cBot.a <= 0)) return null;
+            var g = context.createLinearGradient(0, 0, 0, gradientHeight);
+            g.addColorStop(0.0, rgba(cTop));
+            g.addColorStop(1.0, rgba(cBot));
+            return g;
+        }
+        readonly property var glossGradient: {
+            if (!context || gloss <= 0) return null;
+            var g = context.createLinearGradient(0, 0, 0, gradientHeight);
+            g.addColorStop(0.0, "rgba(255,255,255," + (0.09 * gloss) + ")");
+            g.addColorStop(0.38, "rgba(255,255,255," + (0.01 * gloss) + ")");
+            g.addColorStop(1.0, "rgba(255,255,255," + (0.04 * gloss) + ")");
+            return g;
+        }
+
         function rgba(c, a) {
             var alpha = (a === undefined) ? c.a : a;
             return (
@@ -60,23 +78,20 @@ Item {
             var pts = backend.outline;
             if (!pts || pts.length < 3) return;
             ctx.beginPath();
-            ctx.moveTo(pts[0].x - bodyCanvas.x, pts[0].y);
-            for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x - bodyCanvas.x, pts[i].y);
+            var pt = pts[0];
+            ctx.moveTo(pt.x - bodyCanvas.x, pt.y);
+            for (var i = 1, n = pts.length; i < n; i++) {
+                pt = pts[i];
+                ctx.lineTo(pt.x - bodyCanvas.x, pt.y);
+            }
             ctx.closePath();
 
-            if (bodyCanvas.cTop.a > 0 || bodyCanvas.cBot.a > 0) {
-                var gb = ctx.createLinearGradient(0, 0, 0, bodyCanvas.gradientHeight);
-                gb.addColorStop(0.0, bodyCanvas.rgba(bodyCanvas.cTop));
-                gb.addColorStop(1.0, bodyCanvas.rgba(bodyCanvas.cBot));
-                ctx.fillStyle = gb;
+            if (bodyCanvas.bodyGradient) {
+                ctx.fillStyle = bodyCanvas.bodyGradient;
                 ctx.fill();
             }
-            if (bodyCanvas.gloss > 0) {
-                var gg = ctx.createLinearGradient(0, 0, 0, bodyCanvas.gradientHeight);
-                gg.addColorStop(0.0, "rgba(255,255,255," + (0.09 * bodyCanvas.gloss) + ")");
-                gg.addColorStop(0.38, "rgba(255,255,255," + (0.01 * bodyCanvas.gloss) + ")");
-                gg.addColorStop(1.0, "rgba(255,255,255," + (0.04 * bodyCanvas.gloss) + ")");
-                ctx.fillStyle = gg;
+            if (bodyCanvas.glossGradient) {
+                ctx.fillStyle = bodyCanvas.glossGradient;
                 ctx.fill();
             }
             var veil = backend.veilAlpha;
