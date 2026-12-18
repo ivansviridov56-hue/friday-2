@@ -74,6 +74,7 @@ def run_window(
     from friday.win_fade import FormOpacity
     from friday.win_focus import WindowFocus
     from friday.win_minimize import WindowMotion
+    from friday.webview_memory import WebViewMemory
 
     window = webview.create_window(
         TITLE,
@@ -184,6 +185,8 @@ def run_window(
     backdrop = Backdrop(window, TITLE, on_ready=reveal.ready, opacity=0.0)
     window.events.loaded += bridge.mark_ready
     window.events.loaded += backdrop.start
+    memory = WebViewMemory(window)
+    window.events.loaded += memory.start
     try:
         webview.start()
     finally:

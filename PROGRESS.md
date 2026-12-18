@@ -675,3 +675,15 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   consumers must have used the analyzer for the duplicate savings to apply.
 - Linux: 4015 passed, one Windows CIM test skipped. Check weather and spoken
   counts on Windows, then measure idle memory after those commands.
+
+## WebView2 memory target
+
+- Windows on 7d66105: 4016 passed in 13.79 s, live check OK. Minimized
+  idle working sets: main 1501.67 MiB, island 147.58 MiB, WebView2 392.13 MiB.
+- On the WinForms thread switch CoreWebView2.MemoryUsageTargetLevel to Low
+  while minimized or hidden and Normal when visible again. Keep the page,
+  JS bridge, island and voice running. Unsupported runtimes retain defaults.
+  Check data/friday.log for WebView2 memory target transitions.
+- Linux: 4018 passed, one Windows CIM test skipped. Form events tested with
+  doubles. Real WebView2 support, memory effect and restore latency need a
+  desktop check. This policy does not guarantee a smaller working set.

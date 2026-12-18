@@ -14,9 +14,9 @@ Only the island player expands in step 3. No merge without approval.
 Windows on c6b46b9: 4007 passed in 12.29 s and live check OK at 125%.
 Windows on f52e716: 4009 passed in 13.26 s and live check OK.
 Windows on 189e6cf: 4010 passed in 12.98 s and live check OK.
-Live check on 16baa21 OK. Verify shared Russian morphology with weather
-and spoken numbers on Windows. Local isolated RSS savings are about 20 MiB
-only after both consumers have used the dictionary.
+Live check on 16baa21 OK. Windows on 7d66105: 4016 passed in 13.79 s,
+live check OK. Verify WebView2 memory targets on minimize, tray hide and
+restore, then compare the minimized resource probe.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,
