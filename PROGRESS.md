@@ -701,3 +701,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   neither VRAM nor exact model sizes. No WebView2 child processes are included.
 - Linux: 4022 passed, two Windows tests skipped. Windows counters covered
   by CI. Real model load and attribution require the user's desktop report.
+
+## Repeat voice memory measurements
+
+- Windows on 9d982c6: 4024 passed in 13.65 s. Serial diagnostic finished
+  at 1501.43 MiB working set and 4990.62 MiB private commit after Whisper.
+- With Friday closed run python -m friday.startup_memory --repeat 6.
+  Reuse the loaded models. Repeat a fixed phrase, decode the last WAV once
+  in memory and transcribe it repeatedly. Edge mode uses silence instead.
+  Check after Python GC and a 10 s pause per series. Optional dedicated GPU
+  counter covers only this process. Missing data stays unavailable. Snapshots
+  are not peaks. Python GC does not force native model caches to unload.
+- Linux: 4027 passed, two Windows tests skipped. Real GPU counter availability
+  and model stability need a Windows report. Normal startup unchanged.
