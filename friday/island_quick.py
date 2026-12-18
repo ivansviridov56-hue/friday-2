@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
     Property,
@@ -76,7 +77,6 @@ from friday.notif_icon import safe_notif_icon_path
 from friday.island_panel import panel_window_height
 from friday.island_shape import FLARE, edge_geometry
 from friday.backdrop_lag import LAGGED_KINDS, OutlineLag, lag_from_env
-from friday.island_backdrop import IslandBackdrop
 from friday.island_buttons import (
     BUTTON_CY,
     BUTTON_D,
@@ -120,6 +120,9 @@ from friday.island_pointer import IslandPointer
 from friday.music_spectrum import SpectrumFrame
 from friday.island_noise import make_noise_png, noise_level_or_none, tile_size
 
+if TYPE_CHECKING:
+    from friday.island_backdrop import IslandBackdrop
+
 ROOT = Path(__file__).resolve().parent.parent
 QML_PATH = ROOT / "friday" / "ui" / "island.qml"
 FPS_LOG = ROOT / "data" / "island_fps.txt"
@@ -149,6 +152,8 @@ class IslandBackend(QObject):
     """Holds the model; the page reads its properties after every frame."""
 
     changed = Signal()
+    bodySizeChanged = Signal()  # noqa: N815
+    appearanceChanged = Signal()  # noqa: N815
     controlsChanged = Signal()  # noqa: N815
     progressChanged = Signal()  # noqa: N815
     clockChanged = Signal()  # noqa: N815
@@ -171,6 +176,8 @@ class IslandBackend(QObject):
         self._model = IslandModel(
             measure, line_h, lyric_measure=lambda text: measure(text, LYRIC_WRAP_W)
         )
+        self._body_size = (self._model.body_w, self._model.body_h)
+        self._appearance_dirty = False
         self._noise_url = ""
         self._cover_url = ""
         self._notif_folder = cache_folder(ROOT)
@@ -243,11 +250,13 @@ class IslandBackend(QObject):
 
     def _publish(self) -> None:
         m = self._model
+        size = (m.body_w, m.body_h)
+        resized = size != self._body_size
+        self._body_size = size
         calm = (m.wave_amplitude, m.wave_spatial, m.phase)
         out, line = edge_geometry(
             WINDOW_W,
-            m.body_w,
-            m.body_h,
+            *size,
             m.edge,
             calm,
             m.spectrum,
@@ -290,6 +299,12 @@ class IslandBackend(QObject):
             self._backdrop.update(
                 kind, delayed if kind in LAGGED_KINDS else self._raw_outline
             )
+        # Publish one coherent frame, including the last step of a resize.
+        if resized:
+            self.bodySizeChanged.emit()
+        if self._appearance_dirty:
+            self._appearance_dirty = False
+            self.appearanceChanged.emit()
         self.changed.emit()
 
     # ---- called by the page ----
@@ -311,6 +326,7 @@ class IslandBackend(QObject):
 
     def set_theme(self, theme: str) -> None:
         self._model.set_theme(theme)
+        self._appearance_dirty = True
 
     def set_accent(self, accent: str) -> None:
         self._model.set_accent(accent)
@@ -335,9 +351,11 @@ class IslandBackend(QObject):
 
     def set_island_transparency(self, percent: int) -> None:
         self._model.set_transparency(percent)
+        self._appearance_dirty = True
 
     def set_glass_mode(self, mode: str) -> None:
         self._model.set_glass_mode(mode)
+        self._appearance_dirty = True
 
     def wallpaper_changing(self) -> None:
         self._model.wallpaper_changing()
@@ -439,13 +457,13 @@ class IslandBackend(QObject):
     def lightLine(self) -> list:  # noqa: N802
         return self._line
 
-    @Property(float, notify=changed)
+    @Property(float, notify=bodySizeChanged)
     def bodyW(self) -> float:  # noqa: N802
-        return self._model.body_w
+        return self._body_size[0]
 
-    @Property(float, notify=changed)
+    @Property(float, notify=bodySizeChanged)
     def bodyH(self) -> float:  # noqa: N802
-        return self._model.body_h
+        return self._body_size[1]
 
     @Property(float, notify=changed)
     def linesH(self) -> float:  # noqa: N802
@@ -560,7 +578,7 @@ class IslandBackend(QObject):
     @Property(float, notify=changed)
     def dotX(self) -> float:  # noqa: N802
         m = self._model
-        left = (WINDOW_W - m.body_w) / 2
+        left = (WINDOW_W - self._body_size[0]) / 2
         x = WINDOW_W / 2 + (left + DOT_LEFT - WINDOW_W / 2) * m.expand
         ind_blend = max(m.indicator.blend, m.volume.blend)
         side_x = left + LYRIC_ICON_X + (INDICATOR_ICON_X - LYRIC_ICON_X) * ind_blend
@@ -735,15 +753,15 @@ class IslandBackend(QObject):
     def dotColor(self) -> str:  # noqa: N802
         return self._model.dot_color
 
-    @Property(str, notify=changed)
+    @Property(str, notify=appearanceChanged)
     def bodyColor(self) -> str:  # noqa: N802
         return self._model.body_color
 
-    @Property(float, notify=changed)
+    @Property(float, notify=appearanceChanged)
     def glossOpacity(self) -> float:  # noqa: N802
         return self._model.gloss_opacity
 
-    @Property(str, notify=changed)
+    @Property(str, notify=appearanceChanged)
     def veilColor(self) -> str:  # noqa: N802
         return self._model.veil_color
 
@@ -751,11 +769,11 @@ class IslandBackend(QObject):
     def veilAlpha(self) -> float:  # noqa: N802
         return self._model.veil_alpha
 
-    @Property(str, notify=changed)
+    @Property(str, notify=appearanceChanged)
     def bodyFill(self) -> str:  # noqa: N802
         return self._model.body_fill
 
-    @Property(str, notify=changed)
+    @Property(str, notify=appearanceChanged)
     def bodyTop(self) -> str:  # noqa: N802
         return self._model.body_top
 
@@ -766,6 +784,7 @@ class IslandBackend(QObject):
     def set_island_view(self, view: str, edge_look: str, noise: str) -> None:
         """Apply the view; the noise tile is rebuilt only for the matte view."""
         self._model.set_view(view, edge_look)
+        self._appearance_dirty = True
         level = noise_level_or_none(noise) if view == "matte" else None
         folder = ROOT / "data"
         if level is None:
@@ -787,23 +806,23 @@ class IslandBackend(QObject):
             except OSError:
                 pass
 
-    @Property(str, notify=changed)
+    @Property(str, notify=appearanceChanged)
     def noiseSource(self) -> str:  # noqa: N802
         return self._noise_url
 
-    @Property(bool, notify=changed)
+    @Property(bool, notify=appearanceChanged)
     def noiseOn(self) -> bool:  # noqa: N802
         return bool(self._noise_url)
 
-    @Property(str, notify=changed)
+    @Property(str, notify=appearanceChanged)
     def bodyBottom(self) -> str:  # noqa: N802
         return self._model.body_bottom
 
-    @Property(str, notify=changed)
+    @Property(str, notify=appearanceChanged)
     def rimColor(self) -> str:  # noqa: N802
         return self._model.rim_color
 
-    @Property(str, notify=changed)
+    @Property(str, notify=appearanceChanged)
     def textColor(self) -> str:  # noqa: N802
         return self._model.text_color
 
@@ -890,6 +909,9 @@ def _count_frames(view: QQuickView) -> QTimer | None:
 
 
 def main() -> None:
+    # Native backdrop setup requires Win32. The Qt backend can run offscreen.
+    from friday import island_backdrop
+
     fmt = QSurfaceFormat()
     fmt.setAlphaBufferSize(8)
     fmt.setSamples(4)
@@ -930,7 +952,7 @@ def main() -> None:
     view.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
     view.show()
     backend.set_input_window(int(view.winId()))
-    backdrop = IslandBackdrop(int(view.winId()), WINDOW_W)
+    backdrop = island_backdrop.IslandBackdrop(int(view.winId()), WINDOW_W)
     if backdrop.start():
         backend.set_backdrop_controller(backdrop)
     fps_timer = _count_frames(view)

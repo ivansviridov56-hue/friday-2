@@ -579,7 +579,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   the island is the largest idle CPU and GPU contributor. WebView2 also
   becomes active during playback. The original report stays local.
 
-## Island player bindings (island-frame-refactor, pending live check)
+## Island player bindings (14ff043, checked live)
 
 - Split controls, progress and clocks out of the per-frame wave signal.
   Skip these updates while hidden, refresh before the first visible frame
@@ -588,6 +588,18 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Linux: 3996 passed, 2 skipped (PySide6 and Windows CIM). A 1200-frame
   hidden playback simulation produced no control, progress or clock signals.
   Visible values matched the model through opening and closing.
-- Restart Friday and check playback position after reopening, button hover,
-  pause/resume, seeking and changing tracks. Repeat the four resource
-  scenarios with the same settings to measure the effect on Windows.
+- Windows: 3999 passed in 28.38 s. The user confirmed live operation.
+  With the window minimized throughout, WebView2 was nearly idle. Island
+  CPU was slightly lower in all four cases, but idle GPU readings varied.
+
+## Island body bindings (island-frame-refactor, pending live check)
+
+- Separate size and appearance signals from the wave clock. Coalesce style
+  commands within a frame. Keep fades, animated contours, antialiasing and
+  frame timing intact. Defer native backdrop import to the window entry point.
+- Linux with Qt offscreen: 4003 passed, Windows CIM skipped. Over 165 idle
+  frames with QML loaded, combined model reads of body_w, body_h, text_color,
+  gloss_opacity, rim_color, body_top, body_bottom and veil_color dropped
+  from 6435 to 825. This does not measure Windows CPU or GPU savings.
+- Verify theme, matte, glass, transparency, panel resizing and spoken answers
+  on Windows. Compare resource reports with the same settings, minimized.

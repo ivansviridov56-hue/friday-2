@@ -19,6 +19,8 @@ Item {
     Canvas {
         id: bodyCanvas
         anchors.fill: parent
+        readonly property real gradientHeight: Math.max(1, backend.bodyH)
+        readonly property real gloss: backend.glossOpacity
         readonly property color cTop: backend.bodyTop
         readonly property color cBot: backend.bodyBottom
         readonly property color cVeil: backend.veilColor
@@ -54,22 +56,23 @@ Item {
             ctx.closePath();
 
             if (bodyCanvas.cTop.a > 0 || bodyCanvas.cBot.a > 0) {
-                var gb = ctx.createLinearGradient(0, 0, 0, Math.max(1, backend.bodyH));
+                var gb = ctx.createLinearGradient(0, 0, 0, bodyCanvas.gradientHeight);
                 gb.addColorStop(0.0, bodyCanvas.rgba(bodyCanvas.cTop));
                 gb.addColorStop(1.0, bodyCanvas.rgba(bodyCanvas.cBot));
                 ctx.fillStyle = gb;
                 ctx.fill();
             }
-            if (backend.glossOpacity > 0) {
-                var gg = ctx.createLinearGradient(0, 0, 0, Math.max(1, backend.bodyH));
-                gg.addColorStop(0.0, "rgba(255,255,255," + (0.09 * backend.glossOpacity) + ")");
-                gg.addColorStop(0.38, "rgba(255,255,255," + (0.01 * backend.glossOpacity) + ")");
-                gg.addColorStop(1.0, "rgba(255,255,255," + (0.04 * backend.glossOpacity) + ")");
+            if (bodyCanvas.gloss > 0) {
+                var gg = ctx.createLinearGradient(0, 0, 0, bodyCanvas.gradientHeight);
+                gg.addColorStop(0.0, "rgba(255,255,255," + (0.09 * bodyCanvas.gloss) + ")");
+                gg.addColorStop(0.38, "rgba(255,255,255," + (0.01 * bodyCanvas.gloss) + ")");
+                gg.addColorStop(1.0, "rgba(255,255,255," + (0.04 * bodyCanvas.gloss) + ")");
                 ctx.fillStyle = gg;
                 ctx.fill();
             }
-            if (backend.veilAlpha > 0) {
-                ctx.fillStyle = bodyCanvas.rgba(bodyCanvas.cVeil, backend.veilAlpha);
+            var veil = backend.veilAlpha;
+            if (veil > 0) {
+                ctx.fillStyle = bodyCanvas.rgba(bodyCanvas.cVeil, veil);
                 ctx.fill();
             }
         }

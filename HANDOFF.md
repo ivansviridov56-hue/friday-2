@@ -7,11 +7,10 @@
 
 ## Current state
 
-**Working branch: island-frame-refactor**. Windows probe verified on
-a003d76 (3994 tests in 18.03 s). The island dominated idle CPU and GPU.
-Player updates are now independent of wave frames. Check live playback,
-hover, seeking and reopening, then repeat python -m friday.resource_probe
-before drawing conclusions. Keep the branch separate until approved.
+**Working branch: island-frame-refactor**. The user verified 14ff043 on
+Windows (3999 passed) and uses a 165 Hz screen. Keep the existing frame rate.
+Check the latest size and appearance signal changes live, then repeat the
+probe with the main window minimized throughout. No merge without approval.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,
