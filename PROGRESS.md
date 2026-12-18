@@ -714,3 +714,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   are not peaks. Python GC does not force native model caches to unload.
 - Linux: 4027 passed, two Windows tests skipped. Real GPU counter availability
   and model stability need a Windows report. Normal startup unchanged.
+
+## Isolated CPU Silero comparison
+
+- Windows on 820038a: 4029 passed in 12.62 s. Working set plateaued at
+  1528.80 MiB after six syntheses and 1556.09 MiB after six transcriptions.
+  Dedicated GPU usage stayed at 2231.54 MiB after Whisper warm-up.
+- With Friday closed run python -m friday.silero_memory. Each child loads
+  Silero alone. Compare default, inference mode, requested oneDNN cache
+  limit 32, both, then repeat default. Compare nine WAV outputs by digest,
+  median series time and working set after 10 s. No audio saved. The cache
+  setting may be ignored by some builds. Do not infer equality from timing.
+- Linux: 4032 passed, two Windows tests skipped. No real torch or Silero
+  here. Await Windows data before changing any production setting.
