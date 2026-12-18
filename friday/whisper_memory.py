@@ -1,6 +1,7 @@
 """Isolated Windows Whisper trials. Run python -m friday.whisper_memory."""
 from __future__ import annotations
 
+import io
 import json
 import logging
 import re
@@ -106,7 +107,7 @@ def precision_error(requested: str, supported: set[str]) -> str | None:
     return None
 
 
-def _trial(path: Path, precision: str, warm: str) -> dict:
+def _trial(path: Path | io.BytesIO, precision: str, warm: str) -> dict:
     from friday.cuda_dlls import add_cuda_dll_dirs
 
     add_cuda_dll_dirs()
@@ -124,11 +125,12 @@ def _trial(path: Path, precision: str, warm: str) -> dict:
     return benchmark(stt, clips, warm)
 
 
-def worker(*args: str) -> dict:
+def worker(*args: str, audio: bytes | None = None) -> dict:
+    """Input for microphone trials stays in memory and travels through a pipe."""
     try:
         process = subprocess.run(
             [sys.executable, "-m", "friday.whisper_memory", "--worker", *args],
-            cwd=ROOT, timeout=300, capture_output=True, check=True,
+            cwd=ROOT, timeout=300, capture_output=True, check=True, input=audio,
         )
         return json.loads(process.stdout.splitlines()[-1])
     except (OSError, ValueError, IndexError, subprocess.SubprocessError) as exc:
@@ -185,8 +187,12 @@ def main() -> int:
         return 1
     if sys.argv[1:2] == ["--worker"]:
         try:
-            path = Path(sys.argv[2])
-            result = _prepare(path) if len(sys.argv) == 3 else _trial(path, *sys.argv[3:])
+            if len(sys.argv) == 5 and sys.argv[2] == "-":
+                with io.BytesIO(sys.stdin.buffer.read()) as stream:
+                    result = _trial(stream, *sys.argv[3:])
+            else:
+                path = Path(sys.argv[2])
+                result = _prepare(path) if len(sys.argv) == 3 else _trial(path, *sys.argv[3:])
         except Exception as exc:
             result = {"error": type(exc).__name__}
         sys.stdout.write("\n" + json.dumps(result) + "\n")

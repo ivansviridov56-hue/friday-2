@@ -743,3 +743,18 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Linux: 4043 passed, two Windows tests skipped. Trial pipeline tested with
   model doubles. Real timings, memory and synthetic accuracy pending Windows.
   Confirm real microphone behavior separately before changing STT defaults.
+
+## Whisper microphone comparison
+
+- Windows on cac2fb6: 4045 passed in 13.16 s. All synthetic trials had
+  21/24 exact and 1.75% WER, with misses on prompt 5. Dedicated GPU
+  readings after warm-up were 2231.54 MiB for float16 and 1175.53 MiB
+  for int8_float16. The latter used more host RAM. Defaults unchanged.
+- Close Friday and run python -m friday.whisper_mic. Enter starts a timed
+  take, Enter accepts, 1 then Enter repeats. Record one speech primer,
+  one first command and eight test phrases. Feed identical accepted clips
+  through stdin to separate CUDA workers. No recordings or transcripts saved.
+  Compare float16/silence and int8_float16/speech. Three repeats of each
+  clip are not independent utterances. Check paired misses and first command.
+- Linux: 4052 passed, two Windows tests skipped. Simulated microphone and
+  model with real child pipes. Await the Windows whisper_mic_*.txt report.
