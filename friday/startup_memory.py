@@ -32,8 +32,8 @@ class _Counters(ct.Structure):
     ]
 
 
-def memory() -> tuple[float, float]:
-    """Current process working set and private commit in MiB."""
+def memory_with_peak() -> tuple[float, float, float]:
+    """Current working set, private commit and lifetime peak working set in MiB."""
     get_info = ct.WinDLL("psapi", use_last_error=True).GetProcessMemoryInfo
     get_info.argtypes = [ct.c_void_p, ct.POINTER(_Counters), ct.c_uint32]
     get_info.restype = ct.c_int
@@ -41,7 +41,12 @@ def memory() -> tuple[float, float]:
     # Windows defines -1 as the current process pseudo-handle.
     if not get_info(-1, ct.byref(counters), counters.cb):
         raise ct.WinError(ct.get_last_error())
-    return counters.working / 2**20, counters.private / 2**20
+    return counters.working / 2**20, counters.private / 2**20, counters.peak_working / 2**20
+
+
+def memory() -> tuple[float, float]:
+    """Current process working set and private commit in MiB."""
+    return memory_with_peak()[:2]
 
 
 def load_config() -> str:

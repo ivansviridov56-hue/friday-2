@@ -727,3 +727,19 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   setting may be ignored by some builds. Do not infer equality from timing.
 - Linux: 4032 passed, two Windows tests skipped. No real torch or Silero
   here. Await Windows data before changing any production setting.
+
+## Whisper precision and warm-up comparison
+
+- Windows on 4d403d2: 4034 passed in 12.33 s. All Silero variants matched
+  9/9 test WAVs. Idle working sets within the control range (696.8 to
+  700.07 MiB). Keep existing Silero defaults.
+- With Friday closed run python -m friday.whisper_memory. Generate fixed
+  synthetic clips once in a separate process, then reuse the temporary
+  archive across six CUDA trials, including two float16 silence controls.
+  Report first latency, short and long medians, normalized word errors and
+  exact matches. Current VAD path used for all commands. Unsupported compute
+  types are skipped. Compare memory snapshots, process peak working set and
+  post-idle usage. GPU readings are point samples. No production changes.
+- Linux: 4043 passed, two Windows tests skipped. Trial pipeline tested with
+  model doubles. Real timings, memory and synthetic accuracy pending Windows.
+  Confirm real microphone behavior separately before changing STT defaults.

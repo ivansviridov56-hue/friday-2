@@ -18,7 +18,8 @@ Live check on 16baa21 OK. Windows on 7d66105: 4016 passed in 13.79 s,
 live check OK. Windows on aaca7d7: 4019 passed in 12.13 s, Low and Normal
 confirmed, restore OK. Windows on 9d982c6: 4024 passed in 13.65 s.
 Windows on 820038a: 4029 passed in 12.62 s. Repeated voice memory stabilized.
-Next review python -m friday.silero_memory with Friday closed. No runtime changes.
+Windows on 4d403d2: 4034 passed in 12.33 s. Keep default Silero settings.
+Next review python -m friday.whisper_memory with Friday closed. No runtime changes.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,
