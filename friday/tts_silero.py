@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import io
 import logging
-import struct
 import threading
 import time
 import wave
 from collections.abc import Callable, Iterable
 from typing import Any
+
+import numpy as np
 
 from friday.tts_numbers import safe_normalize_for_speech
 
@@ -20,6 +21,7 @@ MODEL_ID = "v5_ru"
 DEFAULT_SPEAKER = "kseniya"
 DEFAULT_SAMPLE_RATE = 48000
 CPU_THREADS = 4
+PCM_BLOCK = 16384
 WARM_UP_TEXT = "Прогрев."
 
 
@@ -29,13 +31,22 @@ class SileroError(Exception):
 
 def samples_to_wav(samples: Iterable[float], sample_rate: int) -> bytes:
     """Float samples in [-1, 1] -> mono 16-bit WAV bytes."""
-    values = [int(max(-1.0, min(1.0, float(s))) * 32767) for s in samples]
+    if not isinstance(samples, np.ndarray):
+        samples = np.fromiter(samples, dtype=np.float64)
+    if samples.ndim != 1:
+        raise ValueError("expected mono samples")
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as out:
         out.setnchannels(1)
         out.setsampwidth(2)
         out.setframerate(sample_rate)
-        out.writeframes(struct.pack(f"<{len(values)}h", *values))
+        out.setnframes(len(samples))
+        for start in range(0, len(samples), PCM_BLOCK):
+            # Match Python float rounding and min(1.0, NaN) without changing the tensor.
+            block = np.fmin(samples[start:start + PCM_BLOCK], 1.0, dtype=np.float64)
+            np.maximum(block, -1.0, out=block)
+            block *= 32767
+            out.writeframesraw(block.astype(np.int16).tobytes())
     return buffer.getvalue()
 
 
@@ -108,7 +119,8 @@ class SileroVoice:
                     speaker=self._speaker,
                     sample_rate=self._sample_rate,
                 )
-            samples = audio.tolist()
+            # Silero runs on CPU. Share tensor storage until the WAV is encoded.
+            samples = audio.detach().numpy() if hasattr(audio, "detach") else audio.tolist()
         except Exception as exc:
             raise SileroError(f"synthesis failed: {type(exc).__name__}") from exc
         log.info(

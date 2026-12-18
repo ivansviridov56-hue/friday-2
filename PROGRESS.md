@@ -649,3 +649,16 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   In a separate instrumented 125% run all 344 pairs matched. Over 165 steady
   paints each, gradient creations fell from 165 to zero for matte and 330
   to zero for glossy glass after warm-up. Windows performance pending.
+
+## Silero WAV conversion
+
+- Windows on 189e6cf: 4010 passed in 12.98 s and live check OK. Idle
+  working sets: main 1612 MiB, WebView2 421 MiB, island 144 MiB.
+- Voice startup shares one STT instance and one selected TTS engine.
+  Keep both warm. Read the CPU tensor via a detached NumPy view and convert
+  to PCM in blocks of 16384 samples without full Python float and int lists.
+- Synthetic mono float32 at 48 kHz: byte-identical WAV at 1, 5 and 10 seconds.
+  For 10 seconds, tracemalloc peak during conversion dropped from 40.54 to
+  1.23 MiB excluding the input. This measures neither model memory nor idle RSS.
+- Linux: 4012 passed, one Windows CIM test skipped. CPU tensor interface
+  tested with a double, no local torch. Check real Silero playback on Windows.

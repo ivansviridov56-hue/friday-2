@@ -4,6 +4,7 @@ import struct
 import threading
 import wave
 
+import numpy as np
 import pytest
 
 from friday.text_reveal import locate_chunk
@@ -235,3 +236,32 @@ def test_markdown_and_ampersand_are_cleaned_for_silero():
     assert model.calls[0][0] == "Проверь Эдж и Эксель, Фрайдэй!"
     voice.synthesize("3 * 4 = 12")
     assert model.calls[1][0] == "три умножить на четыре равно двенадцать"
+
+
+def test_silero_reads_cpu_tensor_without_building_python_lists():
+    class Audio:
+        def detach(self):
+            return self
+
+        def numpy(self):
+            return np.array([0.5, -0.5], dtype=np.float32)
+
+    class Model:
+        def apply_tts(self, **kwargs):
+            return Audio()
+
+    wav = SileroVoice(loader=Model).synthesize("Привет.")
+    assert read_wav(wav) == (1, 2, 48000, (16383, -16383))
+
+
+def test_wav_matches_scalar_rounding_across_blocks_without_mutating_input():
+    samples = np.random.default_rng(42).uniform(-1.1, 1.1, 100003).astype(np.float32)[::2]
+    samples[:3] = [np.nan, np.inf, -np.inf]
+    samples.flags.writeable = False
+    expected = tuple(int(max(-1.0, min(1.0, float(x))) * 32767) for x in samples)
+    assert read_wav(samples_to_wav(samples, 48000))[3] == expected
+
+
+def test_wav_accepts_empty_and_single_pass_iterators():
+    assert read_wav(samples_to_wav(iter(()), 24000)) == (1, 2, 24000, ())
+    assert read_wav(samples_to_wav(iter([1.0, -1.0]), 24000))[3] == (32767, -32767)
