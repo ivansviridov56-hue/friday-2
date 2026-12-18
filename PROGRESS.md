@@ -687,3 +687,17 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Linux: 4018 passed, one Windows CIM test skipped. Form events tested with
   doubles. Real WebView2 support, memory effect and restore latency need a
   desktop check. This policy does not guarantee a smaller working set.
+
+## Sequential startup memory diagnostic
+
+- Windows on aaca7d7: 4019 passed in 12.13 s. Low/Normal confirmed and
+  restore responsive. Minimized idle WebView2 working set 111.13 MiB vs
+  392.13 MiB previously. Main process idle working set 1610.45 MiB.
+- Close Friday before running python -m friday.startup_memory. The probe
+  imports the main modules and loads voice components serially, keeping both
+  models alive. No window, live microphone, playback or changes to normal startup.
+  Reports in data/probes/startup_*.txt include process working set and private
+  commit. Deltas depend on import order and shared dependencies. They are
+  neither VRAM nor exact model sizes. No WebView2 child processes are included.
+- Linux: 4022 passed, two Windows tests skipped. Windows counters covered
+  by CI. Real model load and attribution require the user's desktop report.

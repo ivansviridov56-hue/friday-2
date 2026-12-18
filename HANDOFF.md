@@ -15,8 +15,9 @@ Windows on c6b46b9: 4007 passed in 12.29 s and live check OK at 125%.
 Windows on f52e716: 4009 passed in 13.26 s and live check OK.
 Windows on 189e6cf: 4010 passed in 12.98 s and live check OK.
 Live check on 16baa21 OK. Windows on 7d66105: 4016 passed in 13.79 s,
-live check OK. Verify WebView2 memory targets on minimize, tray hide and
-restore, then compare the minimized resource probe.
+live check OK. Windows on aaca7d7: 4019 passed in 12.13 s, Low and Normal
+confirmed, restore OK. Next review the standalone startup memory report
+from python -m friday.startup_memory with the assistant closed.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,
