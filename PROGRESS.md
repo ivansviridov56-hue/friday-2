@@ -592,7 +592,7 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   With the window minimized throughout, WebView2 was nearly idle. Island
   CPU was slightly lower in all four cases, but idle GPU readings varied.
 
-## Island body bindings (island-frame-refactor, pending live check)
+## Island body bindings (1d4552e, Windows tests and probe)
 
 - Separate size and appearance signals from the wave clock. Coalesce style
   commands within a frame. Keep fades, animated contours, antialiasing and
@@ -601,5 +601,12 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   frames with QML loaded, combined model reads of body_w, body_h, text_color,
   gloss_opacity, rim_color, body_top, body_bottom and veil_color dropped
   from 6435 to 825. This does not measure Windows CPU or GPU savings.
-- Verify theme, matte, glass, transparency, panel resizing and spoken answers
-  on Windows. Compare resource reports with the same settings, minimized.
+- Windows: 4004 passed in 23.43 s. With the main window minimized,
+  island CPU fell in the player scenario. GPU results were mixed. A single
+  pair of short runs cannot establish a consistent performance gain.
+
+## Resource probe instructions
+
+- Clarified that the main window stays minimized across all four stages.
+  Only the island player panel expands for the third stage. Close that panel
+  before the voice turn. No changes to sampling or the assistant runtime.

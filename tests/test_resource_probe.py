@@ -102,3 +102,13 @@ def test_interactive_report_keeps_only_aggregates(tmp_path, monkeypatch):
     assert all(title in text for title, _ in probe.STEPS)
     assert "secret-engine" not in text and "973452" not in text
     assert text.count("GPU % 13.00/13.00") == 8
+
+
+def test_steps_distinguish_main_window_from_island_player():
+    from friday.resource_probe import STEPS
+
+    idle, music, player, voice = (instruction.lower() for _, instruction in STEPS)
+    assert "главное окно" in idle and "все четыре" in idle
+    assert "остров" in music
+    assert "панель плеера на острове" in player and "не разворачивай" in player
+    assert "закрой панель" in voice

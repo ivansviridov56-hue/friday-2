@@ -7,10 +7,10 @@
 
 ## Current state
 
-**Working branch: island-frame-refactor**. The user verified 14ff043 on
-Windows (3999 passed) and uses a 165 Hz screen. Keep the existing frame rate.
-Check the latest size and appearance signal changes live, then repeat the
-probe with the main window minimized throughout. No merge without approval.
+**Working branch: island-frame-refactor**. Windows tests on 1d4552e:
+4004 passed in 23.43 s. The user ran the probe with the main window
+minimized throughout on a 165 Hz screen. Keep the existing frame rate.
+Only the island player expands in step 3. No merge without approval.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,
