@@ -22,7 +22,9 @@ Windows on 4d403d2: 4034 passed in 12.33 s. Keep default Silero settings.
 Windows on cac2fb6: 4045 passed in 13.16 s. Synthetic probe complete.
 Windows on 039ed62: 4054 passed in 12.74 s. Keep Whisper float16 and
 current warm-up. User declined recognition tuning and a precision switch.
-Next review python -m friday.silero_listen with Friday closed. Default voice unchanged.
+Two Windows listening runs on ee60e85 failed with RuntimeError on v5_6_ru.
+Retry python -m friday.silero_listen after the verified loader update.
+Check the stage and cause if it fails. Default voice unchanged.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,

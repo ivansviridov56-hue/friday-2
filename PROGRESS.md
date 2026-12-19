@@ -772,3 +772,17 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   PyTorch 2.8 CPU rendered both versions twice in opposite order. Sums of
   per-phrase median times for v5_ru were 575 and 561 ms, vs 1766 and 664 ms
   for v5_6_ru. Timings varied. No Windows playback test here.
+
+## Diagnose candidate Silero loading
+
+- On Windows v5_ru rendered twice, v5_6_ru returned RuntimeError twice.
+  The original reports lost the cause. Cache corruption is unconfirmed.
+- Only the listening probe uses the verified candidate package. Reuse an
+  exact SHA-256 match or fetch a separate official copy under data/probes.
+  Leave the installed cache and application settings alone. Open the model
+  through a binary stream, use UTF-8 workers and record versions, stage,
+  underlying exception type and a short redacted diagnostic on failure.
+- Linux: 4065 passed, two Windows tests skipped. Real PyTorch 2.15.0+cpu
+  rendered all eight phrases using the existing package and again after
+  simulating a truncated cache and downloading a separate verified copy.
+  Native Windows reproduction and listening results pending.

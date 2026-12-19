@@ -81,3 +81,69 @@ def test_failed_candidate_never_plays_a_fake_comparison(tmp_path, monkeypatch):
     assert probe.compare(tmp_path, report, play) == 1
     play.assert_not_called()
     assert "ConnectionError" in report.getvalue()
+
+
+def test_good_candidate_cache_does_not_download(tmp_path, monkeypatch):
+    import hashlib
+
+    package = tmp_path / "v5_6_ru.pt"
+    package.write_bytes(b"valid")
+    monkeypatch.setattr(probe, "CANDIDATE_SHA", hashlib.sha256(b"valid").hexdigest())
+    download = Mock()
+    assert probe.candidate_file(package, tmp_path / "cache", download) == package
+    download.assert_not_called()
+
+
+def test_incomplete_cache_gets_separate_verified_copy(tmp_path, monkeypatch):
+    import hashlib
+
+    package = tmp_path / "v5_6_ru.pt"
+    package.write_bytes(b"partial")
+    monkeypatch.setattr(probe, "CANDIDATE_SHA", hashlib.sha256(b"valid").hexdigest())
+
+    def download(url, path, **kwargs):
+        assert url.endswith("/v5_6_ru.pt")
+        assert kwargs["hash_prefix"] == probe.CANDIDATE_SHA
+        path.write_bytes(b"valid")
+
+    cached = probe.candidate_file(package, tmp_path / "cache", download)
+    assert cached.read_bytes() == b"valid"
+    assert package.read_bytes() == b"partial"
+    assert probe.candidate_file(package, tmp_path / "cache", None) == cached
+
+
+def test_bad_download_never_reaches_loader(tmp_path):
+    with pytest.raises(ValueError):
+        probe.candidate_file(tmp_path / "missing", tmp_path / "cache",
+                             lambda url, path, **kwargs: path.write_bytes(b"truncated"))
+
+
+def test_error_has_stage_and_original_cause_without_local_path(tmp_path):
+    try:
+        try:
+            raise RuntimeError(f"PyTorchStreamReader failed reading zip archive: {tmp_path}")
+        except RuntimeError as err:
+            raise ValueError("wrapper") from err
+    except ValueError as exc:
+        data = probe.failure("прогрев", exc)
+    assert data["stage"] == "прогрев"
+    assert data["error"] == "RuntimeError"
+    assert "PyTorchStreamReader" in data["detail"]
+    assert str(tmp_path) not in data["detail"]
+
+
+def test_failed_phrase_has_index_and_pass(tmp_path):
+    voice = Mock()
+    voice.synthesize.side_effect = [b"warm", samples_to_wav([1], 48000), RuntimeError("fail")]
+    with pytest.raises(RuntimeError, match="фраза 2, проход 1"):
+        probe.render(voice, tmp_path)
+
+
+def test_report_includes_runtime_and_failure_context(tmp_path, monkeypatch):
+    result = dict(runtime="PyTorch test", error="RuntimeError",
+                  stage="прогрев", detail="unsupported operation")
+    monkeypatch.setattr(probe, "worker", Mock(return_value=result))
+    report = io.StringIO()
+    assert probe.compare(tmp_path, report, Mock()) == 1
+    for value in result.values():
+        assert value in report.getvalue()

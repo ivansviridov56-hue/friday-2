@@ -1,11 +1,12 @@
 """Blind listening test for the current and candidate Russian Silero models."""
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import logging
-import os
 import random
+import re
 import subprocess
 import sys
 import wave
@@ -19,11 +20,14 @@ from typing import TextIO
 
 from friday.startup_memory import ROOT, memory
 from friday.tts_silero import (
-    DEFAULT_SAMPLE_RATE, DEFAULT_SPEAKER, MODEL_ID, WARM_UP_TEXT, SileroVoice, _load_model,
+    CPU_THREADS, DEFAULT_SAMPLE_RATE, DEFAULT_SPEAKER, MODEL_ID, WARM_UP_TEXT, SileroVoice, _load_model,
 )
 
 log = logging.getLogger(__name__)
 MODELS = (MODEL_ID, "v5_6_ru")
+# Pin the official test package. Never replace the installed Silero cache.
+CANDIDATE_SHA = "04cc9b1d08ce38bcaa9d02c488d80d3e6806d17f7eaa7c95982f36a3cbf50b2e"
+CANDIDATE_URL = "https://models.silero.ai/models/tts/ru/v5_6_ru.pt"
 TEXTS = (
     "Добрый вечер. Я на связи.",
     "Хочешь, я включу твою любимую музыку?",
@@ -38,13 +42,19 @@ TEXTS = (
 
 def render(voice: SileroVoice, folder: Path) -> dict:
     """Save one take per phrase and time three identical passes after warm-up."""
-    voice.synthesize(WARM_UP_TEXT)
+    try:
+        voice.synthesize(WARM_UP_TEXT)
+    except Exception as exc:
+        raise _Stage("прогрев") from exc
     times = [[] for _ in TEXTS]
     seconds = 0.0
     for run in range(3):
         for index, text in enumerate(TEXTS):
             start = perf_counter()
-            wav = voice.synthesize(text)
+            try:
+                wav = voice.synthesize(text)
+            except Exception as exc:
+                raise _Stage(f"фраза {index + 1}, проход {run + 1}") from exc
             times[index].append((perf_counter() - start) * 1000)
             if run == 0:
                 with wave.open(io.BytesIO(wav), "rb") as audio:
@@ -59,7 +69,7 @@ def render(voice: SileroVoice, folder: Path) -> dict:
 def worker(model: str, folder: Path) -> dict:
     try:
         proc = subprocess.run(
-            [sys.executable, "-m", "friday.silero_listen", "--render", model, str(folder)],
+            [sys.executable, "-X", "utf8", "-m", "friday.silero_listen", "--render", model, str(folder)],
             cwd=ROOT, capture_output=True, check=True, timeout=420,
         )
         return json.loads(proc.stdout.splitlines()[-1])
@@ -103,8 +113,12 @@ def compare(folder: Path, report: TextIO, play: Callable[[Path], None]) -> int:
         target = folder / model
         target.mkdir()
         data = worker(model, target)
+        if "runtime" in data:
+            report.write(f"{model} | {data['runtime']}\n")
         if "error" in data:
-            message = f"Ошибка загрузки или синтеза {model} — {data['error']}"
+            message = f"{model} — {data.get('stage', 'запуск процесса')} — {data['error']}"
+            if data.get("detail"):
+                message += f"\n{data['detail']}"
             log.error("%s", message)
             report.write(message + "\n")
             return 1
@@ -120,11 +134,84 @@ def compare(folder: Path, report: TextIO, play: Callable[[Path], None]) -> int:
     return 0
 
 
+class _Stage(RuntimeError):
+    """Location of a synthesis failure, with the original exception chained."""
+
+
+def _verified(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == CANDIDATE_SHA
+
+
+def candidate_file(installed: Path, cache: Path, download: Callable) -> Path:
+    """Reuse a verified package or obtain an independent copy atomically."""
+    target = cache / "v5_6_ru.pt"
+    for path in (installed, target):
+        if _verified(path):
+            return path
+    cache.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=cache) as temp:
+        path = Path(temp) / target.name
+        download(CANDIDATE_URL, path, hash_prefix=CANDIDATE_SHA, progress=False)
+        if not _verified(path):
+            raise ValueError("SHA-256 mismatch for v5_6_ru.pt")
+        path.replace(target)
+    return target
+
+
+def failure(stage: str, exc: Exception) -> dict:
+    """Describe the underlying failure without copying a traceback or local paths."""
+    if isinstance(exc, _Stage):
+        stage = str(exc)
+    cause = exc
+    while cause.__cause__ is not None:
+        cause = cause.__cause__
+    lines = [line.strip() for line in str(cause).splitlines() if line.strip()]
+    message = " ".join(dict.fromkeys(lines[:1] + lines[-1:]))
+    message = re.sub(r"(?i)https?://\S+|(?:[a-z]:[\\/]|/|\\\\).*", "<path>", message)
+    message = re.sub(r"(?i)\b(?:github_pat_|ghp_|sk-|bearer\s+|token[=: ]+)\S+", "***", message)
+    frame = cause.__traceback__
+    if frame:
+        while frame.tb_next:
+            frame = frame.tb_next
+        message = f"{frame.tb_frame.f_code.co_name}, L{frame.tb_lineno} — {message}"
+    return dict(error=type(cause).__name__, stage=stage, detail=message[:480])
+
+
 def _render_worker(model: str, folder: Path) -> dict:
-    # Use a fresh, shared Silero catalog for both runs, leaving Friday's cache intact.
-    os.chdir(folder.parent)
-    voice = SileroVoice(loader=lambda: _load_model(model))
-    return render(voice, folder)
+    stage = "импорт библиотек"
+    runtime = f"Python {sys.version.split()[0]}"
+    try:
+        import silero
+        import torch
+
+        runtime += f" | PyTorch {torch.__version__}"
+        if model == MODEL_ID:
+            stage = "загрузка текущей модели"
+            loaded = _load_model(model)
+        else:
+            stage = "проверка или скачивание модели"
+            installed = Path(silero.__file__).parent / "model" / "v5_6_ru.pt"
+            path = candidate_file(installed, ROOT / "data" / "probes" / "silero_cache",
+                                  torch.hub.download_url_to_file)
+            origin = "пакет Silero" if path == installed else "отдельная копия"
+            runtime += f" | SHA-256 OK ({origin})"
+            stage = "открытие архива PyTorch"
+            # Pass a binary stream to avoid native path handling on Windows.
+            with path.open("rb") as stream:
+                importer = torch.package.PackageImporter(stream)
+                stage = "чтение модели из архива"
+                loaded = importer.load_pickle("tts_models", "model")
+            stage = "подготовка CPU"
+            loaded.to(torch.device("cpu"))
+            torch.set_num_threads(CPU_THREADS)
+        stage = "создание WAV и замер памяти"
+        data = render(SileroVoice(loader=lambda: loaded), folder)
+    except Exception as exc:
+        data = failure(stage, exc)
+    return dict(data, runtime=runtime)
 
 
 def main() -> int:
@@ -133,10 +220,7 @@ def main() -> int:
         log.error("Прослушивание доступно в Windows.")
         return 1
     if len(sys.argv) == 4 and sys.argv[1] == "--render" and sys.argv[2] in MODELS:
-        try:
-            data = _render_worker(sys.argv[2], Path(sys.argv[3]).resolve())
-        except Exception as exc:
-            data = {"error": type(exc.__cause__ or exc).__name__}
+        data = _render_worker(sys.argv[2], Path(sys.argv[3]).resolve())
         sys.stdout.write("\n" + json.dumps(data) + "\n")
         return 0
 
