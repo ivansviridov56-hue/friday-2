@@ -1,6 +1,7 @@
 """Live speech recognition. Call from the assistant's serialized STT path."""
 from __future__ import annotations
 
+import io
 import json
 import logging
 import struct
@@ -8,6 +9,8 @@ import subprocess
 import sys
 import threading
 import time
+import wave
+from collections.abc import Callable
 from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Protocol
@@ -109,6 +112,22 @@ class GigaWorker:
         proc.stdout.close()
 
 
+def _speech_clip(engine: Callable[[str], bytes]) -> np.ndarray:
+    """Convert local Silero PCM to 16 kHz for a private, inaudible warm-up."""
+    wav = engine("Проверка голосового управления.")
+    with wave.open(io.BytesIO(wav), "rb") as source:
+        rate = source.getframerate()
+        if (source.getnchannels(), source.getsampwidth()) != (1, 2) or rate not in (16000, 48000):
+            raise ValueError("Unexpected Silero WAV format")
+        samples = np.frombuffer(source.readframes(source.getnframes()), "<i2")
+    stride = rate // SAMPLE_RATE
+    count = samples.size // stride
+    if not count:
+        raise ValueError("Empty warm-up")
+    blocks = samples[:count * stride].reshape(count, stride)
+    return blocks.mean(axis=1, dtype=np.float32) / np.float32(32768)
+
+
 class LiveSTT:
     """Use the cached model when available. Fail over once per session."""
 
@@ -129,11 +148,24 @@ class LiveSTT:
         self.whisper.warm_up()
         log.info("STT ready: Whisper")
 
-    def warm_up(self) -> None:
+    def warm_up(self, engine: Callable[[str], bytes] | None = None) -> None:
         if self.engine == "gigaam" or (self.engine == "auto" and installed()):
             try:
                 self.giga = GigaWorker(self.stop)
                 self.giga.warm_up()
+                if engine is not None and not self.stop.is_set():
+                    try:
+                        clip = _speech_clip(engine)
+                    except Exception as exc:
+                        log.warning("STT speech warm-up skipped (%s)", type(exc).__name__)
+                    else:
+                        if not self.stop.is_set():
+                            started = time.monotonic()
+                            heard = self.giga.transcribe(clip)
+                            log.info("GigaAM speech warm-up: %.0f ms, nonempty=%s",
+                                     (time.monotonic() - started) * 1000, bool(heard))
+                if self.stop.is_set():
+                    return
                 log.info("STT ready: GigaAM v4 RNNT")
             except Exception as exc:
                 self._fallback(exc)

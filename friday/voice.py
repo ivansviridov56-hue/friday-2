@@ -145,10 +145,17 @@ def _start_assistant(
             except Exception:
                 log.exception("voice warm-up failed")
 
-        threading.Thread(target=_warm_up_voice, name="tts-warm-up", daemon=True).start()
+        voice_warm = threading.Thread(target=_warm_up_voice, name="tts-warm-up", daemon=True)
+        voice_warm.start()
         stt = LiveSTT(os.environ.get("STT_ENGINE"), stop)
         log.info("Прогреваю распознавание речи...")
-        stt.warm_up()
+        def speech_sample(text: str) -> bytes:
+            voice_warm.join(timeout=2)
+            if voice_warm.is_alive() or stop.is_set():
+                raise TimeoutError("Voice still loading")
+            return tts_choice.engine(text)
+
+        stt.warm_up(speech_sample if tts_choice.engine is not None else None)
         if stop.is_set():
             return
         shared_stt = SerializedTranscriber(stt)

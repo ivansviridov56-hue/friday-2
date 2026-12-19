@@ -26,8 +26,9 @@ Two Windows listening runs on ee60e85 failed with RuntimeError on v5_6_ru.
 Windows listening on c04f125 succeeded. Keep v5_ru (4 wins, 3 ties,
 1 win for v5_6_ru). No paid voices or repeat Edge test.
 Windows GigaAM probe completed. Live STT now auto-selects cached GigaAM.
-Linux 4085 passed, 2 Windows skips. Next: Windows pytest, python -m friday.voice,
-check STT ready log, X2, optional wake word, shutdown and STT_ENGINE=whisper.
+Windows voice activation worked. Added private speech warm-up after silence.
+Linux 4089 passed, two Windows skips. Next: compare first three live calls
+and startup time on Windows with the GigaAM speech warm-up log.
 Keep data/gigaam-env separate. No change to Silero or Whisper precision.
 The entries below are historical.
 

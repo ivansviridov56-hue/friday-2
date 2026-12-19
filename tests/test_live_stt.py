@@ -125,3 +125,44 @@ def test_cancel_during_startup_does_not_start_whisper(engines):
     live.LiveSTT("gigaam", stop).warm_up()
     giga.return_value.close.assert_called_once()
     whisper.assert_not_called()
+
+
+def test_speech_warmup_uses_local_audio_only(engines, caplog):
+    from friday.tts_silero import samples_to_wav
+    whisper, giga = engines
+    engine = Mock(return_value=samples_to_wav(np.full(48000, .5), 48000))
+    giga.return_value.transcribe.return_value = "private text"
+    with caplog.at_level("INFO"):
+        live.LiveSTT(None, threading.Event()).warm_up(engine)
+    engine.assert_called_once_with("Проверка голосового управления.")
+    samples = giga.return_value.transcribe.call_args.args[0]
+    assert samples.dtype == np.float32 and samples.shape == (16000,)
+    np.testing.assert_allclose(samples, .5, atol=.001)
+    assert "private text" not in caplog.text
+    whisper.assert_not_called()
+
+
+def test_bad_wav_keeps_ready_gigaam(engines):
+    whisper, giga = engines
+    stt = live.LiveSTT(None, threading.Event())
+    stt.warm_up(lambda _: b"bad")
+    giga.return_value.transcribe.assert_not_called()
+    stt.transcribe(AUDIO)
+    giga.return_value.transcribe.assert_called_once()
+    whisper.assert_not_called()
+
+
+def test_whisper_ignores_speech_warmup(engines):
+    engine = Mock()
+    live.LiveSTT("whisper", threading.Event()).warm_up(engine)
+    engine.assert_not_called()
+
+
+def test_failed_speech_exchange_replaces_worker(engines, monkeypatch):
+    whisper, giga = engines
+    monkeypatch.setattr(live, "_speech_clip", lambda engine: AUDIO)
+    giga.return_value.transcribe.side_effect = TimeoutError
+    stt = live.LiveSTT(None, threading.Event())
+    stt.warm_up(Mock())
+    giga.return_value.close.assert_called_once()
+    whisper.return_value.warm_up.assert_called_once()

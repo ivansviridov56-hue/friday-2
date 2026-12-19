@@ -820,3 +820,13 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   retries the current audio. No transcripts or audio saved by the worker.
 - Linux 4085 passed, 2 Windows skips. Real CPU GigaAM through the pipe
   matched nine synthetic clips after normalization. Check live on Windows.
+
+## Warm the live GigaAM decoder on speech
+
+- Windows voice activation succeeded three times. Recognition took 3422,
+  547 and 63 ms after silence-only startup. Cause unconfirmed.
+- Before ready, feed GigaAM a local Silero phrase in memory when available.
+  No microphone, playback or command dispatch. If synthesis is unavailable
+  keep the silence warm-up. Log elapsed recognition time and nonempty flag.
+- Linux 4089 passed, two Windows skips. Real CPU pipe matched nine generated
+  clips after speech warm-up. Check startup and first three calls on CUDA.
