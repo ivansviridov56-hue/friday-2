@@ -79,7 +79,7 @@ from friday.smtc import list_sessions
 from friday.persona import build_system_prompt
 from friday.push_to_talk import PushToTalk
 from friday.recorder import Recorder
-from friday.stt import SpeechToText
+from friday.live_stt import LiveSTT
 from friday.tts import speak_text
 from friday.tts_stream import speak_stream
 from friday.speech_events import make_chunk_publisher
@@ -134,6 +134,7 @@ def _start_assistant(
     level_publisher = None
     cover_publisher = None
     on_launcher_config = None
+    stt = None
     try:
         bus.publish(StateChanged(State.LOADING))
         tts_choice = choose_tts(os.environ.get("TTS_ENGINE"))
@@ -145,9 +146,11 @@ def _start_assistant(
                 log.exception("voice warm-up failed")
 
         threading.Thread(target=_warm_up_voice, name="tts-warm-up", daemon=True).start()
-        stt = SpeechToText()
+        stt = LiveSTT(os.environ.get("STT_ENGINE"), stop)
         log.info("Прогреваю распознавание речи...")
-        stt.warm_up_async().join()
+        stt.warm_up()
+        if stop.is_set():
+            return
         shared_stt = SerializedTranscriber(stt)
 
         player = PygamePlayer()
@@ -328,6 +331,8 @@ def _start_assistant(
         bus.publish(StateChanged(State.ERROR))
     finally:
         text_input.set_handler(None)
+        if stt is not None:
+            stt.close()
         if on_launcher_config is not None:
             bus.unsubscribe(on_launcher_config)
         if listener is not None:

@@ -1,0 +1,165 @@
+"""Live speech recognition. Call from the assistant's serialized STT path."""
+from __future__ import annotations
+
+import json
+import logging
+import struct
+import subprocess
+import sys
+import threading
+import time
+from contextlib import redirect_stdout
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+
+from friday.stt import SAMPLE_RATE, SpeechToText
+
+log = logging.getLogger(__name__)
+ROOT = Path(__file__).resolve().parents[1]
+PYTHON = ROOT / "data" / "gigaam-env" / "Scripts" / "python.exe"
+COMMAND = [str(PYTHON), "-E", "-m", "friday.live_stt"]
+START_TIMEOUT = 90
+HEADER = struct.Struct("<I")
+
+
+def installed() -> bool:
+    cache = Path.home() / ".cache" / "gigaam"
+    return PYTHON.is_file() and all(
+        (cache / ("v4_rnnt" + suffix)).is_file()
+        for suffix in (".ckpt", "_raw_tokenizer.model", "_e2e_tokenizer.model")
+    )
+
+
+class Decoder(Protocol):
+    def transcribe(self, audio: np.ndarray) -> str: ...
+
+
+def serve(model: Decoder) -> None:
+    """One length-prefixed float32 request, one ASCII JSON line per reply."""
+    source, sink = sys.stdin.buffer, sys.stdout.buffer
+    with redirect_stdout(sys.stderr):
+        model.transcribe(np.zeros(3 * SAMPLE_RATE, dtype=np.float32))
+        sink.write(b'{"ready":true}\n')
+        sink.flush()
+        while header := source.read(HEADER.size):
+            size, = HEADER.unpack(header)
+            raw = source.read(size)
+            if len(raw) != size:
+                return
+            text = model.transcribe(np.frombuffer(raw, np.float32).copy())
+            sink.write(json.dumps({"text": text}).encode("ascii") + b"\n")
+            sink.flush()
+
+
+class GigaWorker:
+    """Keep Torch CUDA in its own Python process, with no audio files."""
+
+    def __init__(self, stop: threading.Event) -> None:
+        self.stop = stop
+        self.process = subprocess.Popen(
+            COMMAND, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+
+    def _exchange(self, payload: bytes, timeout: float) -> dict:
+        # Windows anonymous pipes do not support select. Bound writes as well as reads.
+        proc = self.process
+        done = threading.Event()
+        reply = []
+
+        def transfer() -> None:
+            try:
+                if payload:
+                    proc.stdin.write(HEADER.pack(len(payload)))
+                    proc.stdin.write(payload)
+                    proc.stdin.flush()
+                reply.append(proc.stdout.readline(1024 * 1024))
+            except (OSError, ValueError):
+                pass
+            finally:
+                done.set()
+
+        threading.Thread(target=transfer, daemon=True, name="gigaam-pipe").start()
+        deadline = time.monotonic() + timeout
+        while not done.wait(0.1):
+            if self.stop.is_set() or time.monotonic() >= deadline:
+                raise TimeoutError("GigaAM interrupted")
+        if not reply or not reply[0]:
+            raise RuntimeError("GigaAM worker exited")
+        return json.loads(reply[0])
+
+    def warm_up(self) -> None:
+        if self._exchange(b"", START_TIMEOUT).get("ready") is not True:
+            raise RuntimeError("GigaAM failed to start")
+
+    def transcribe(self, audio: np.ndarray) -> str:
+        text = self._exchange(np.asarray(audio, dtype=np.float32).tobytes(), 10)["text"]
+        if not isinstance(text, str):
+            raise ValueError("Invalid GigaAM response")
+        return text.strip()
+
+    def close(self) -> None:
+        proc = self.process
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait(timeout=3)
+        proc.stdin.close()
+        proc.stdout.close()
+
+
+class LiveSTT:
+    """Use the cached model when available. Fail over once per session."""
+
+    def __init__(self, engine: str | None, stop: threading.Event) -> None:
+        self.engine = (engine or "auto").strip().lower()
+        self.stop = stop
+        self.giga: GigaWorker | None = None
+        self.whisper: SpeechToText | None = None
+
+    def _fallback(self, exc: Exception) -> None:
+        log.warning("GigaAM unavailable (%s)", type(exc).__name__)
+        self.close()
+        if not self.stop.is_set():
+            self._start_whisper()
+
+    def _start_whisper(self) -> None:
+        self.whisper = SpeechToText()
+        self.whisper.warm_up()
+        log.info("STT ready: Whisper")
+
+    def warm_up(self) -> None:
+        if self.engine == "gigaam" or (self.engine == "auto" and installed()):
+            try:
+                self.giga = GigaWorker(self.stop)
+                self.giga.warm_up()
+                log.info("STT ready: GigaAM v4 RNNT")
+            except Exception as exc:
+                self._fallback(exc)
+        else:
+            self._start_whisper()
+
+    def transcribe(self, audio: np.ndarray) -> str:
+        if not audio.size or self.stop.is_set():
+            return ""
+        if self.giga is not None:
+            try:
+                return self.giga.transcribe(audio)
+            except Exception as exc:
+                self._fallback(exc)
+        if self.stop.is_set() or self.whisper is None:
+            return ""
+        return self.whisper.transcribe(audio)
+
+    def close(self) -> None:
+        worker, self.giga = self.giga, None
+        if worker is not None:
+            worker.close()
+
+
+if __name__ == "__main__":
+    with redirect_stdout(sys.stderr):
+        from friday.gigaam_mic import GigaAM
+        decoder = GigaAM()
+    serve(decoder)

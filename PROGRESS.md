@@ -806,3 +806,17 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - Linux: 4074 passed, 2 Windows-only skips. Real v4_rnnt with Torch 2.8
   on CPU returned empty text for silence and matched all ten Silero clips
   after normalization. Windows CUDA and live voice results pending.
+
+## Live GigaAM v4 recognition
+
+- Windows microphone probe on fccd441, eight recordings repeated three times.
+  GigaAM vs FP16 Whisper WER 1.75% vs 3.51%, short medians 49 vs 295 ms,
+  long 97 vs 352 ms. GigaAM warm-up took 17.6 s, working set 2564 MiB.
+- STT_ENGINE=auto uses the isolated interpreter and cached v4 RNNT files
+  when present. Force whisper for the original FP16 path. Force gigaam to
+  try first download (prefer the probe for slow downloads). Startup waits
+  in the assistant thread, with a 90 s deadline. A worker error or 10 s
+  request timeout switches to Whisper for the rest of the session and
+  retries the current audio. No transcripts or audio saved by the worker.
+- Linux 4085 passed, 2 Windows skips. Real CPU GigaAM through the pipe
+  matched nine synthetic clips after normalization. Check live on Windows.
