@@ -26,9 +26,9 @@ Two Windows listening runs on ee60e85 failed with RuntimeError on v5_6_ru.
 Windows listening on c04f125 succeeded. Keep v5_ru (4 wins, 3 ties,
 1 win for v5_6_ru). No paid voices or repeat Edge test.
 Windows GigaAM probe completed. Live STT now auto-selects cached GigaAM.
-Windows speech warm-up confirmed. Three commands at a distance took 531,
-343 and 531 ms. Live E2E-only decoding and timing added. Linux 4092 passed,
-two Windows skips. Next check live CUDA timing at normal distance after idle.
+Windows c0d6919: overhead ~1 ms, model ~45 or ~520 ms. Added isolated
+python -m friday.gigaam_latency (close Friday first). Linux 4096 passed,
+two Windows skips. Next review latency_*.txt. No runtime change.
 Keep data/gigaam-env separate. No change to Silero or Whisper precision.
 The entries below are historical.
 

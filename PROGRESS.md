@@ -844,3 +844,18 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
 - CPU A/B, identical text on ten Silero clips, median over nine post-warm
   clips 409 vs 226 ms in one run. No CUDA speed claim. Linux 4092 passed,
   two Windows skips. Next compare the same commands near and after idle.
+
+## GigaAM latency probe
+
+- Windows c0d6919: seven wake events, model 44.9–532.6 ms, overhead
+  0.8–1.3 ms. First three short lengths were slow, two similar lengths
+  then fast, two more slow. Longest idle preceded a fast call. Exact
+  sample counts unknown. No conclusion about noise or GPU power states.
+- Close Friday, run python -m friday.gigaam_latency from the main venv.
+  Same local synthetic phrase, trailing silence only, native vs prewarmed
+  three seconds, then 10 s, 30 s and immediate repeats. Synchronized
+  wall times separate input, forward pass and decode in the probe only.
+  Compare first vs repeated lengths. Agreement is not word accuracy.
+- Linux 4096 passed, two Windows skips. Real CPU smoke with sleeps and
+  CUDA synchronization stubbed matched 17/17. No live changes. Await
+  data/probes/latency_*.txt from the laptop before choosing any padding.
