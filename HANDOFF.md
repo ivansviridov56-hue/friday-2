@@ -20,8 +20,9 @@ confirmed, restore OK. Windows on 9d982c6: 4024 passed in 13.65 s.
 Windows on 820038a: 4029 passed in 12.62 s. Repeated voice memory stabilized.
 Windows on 4d403d2: 4034 passed in 12.33 s. Keep default Silero settings.
 Windows on cac2fb6: 4045 passed in 13.16 s. Synthetic probe complete.
-Next review python -m friday.whisper_mic with Friday closed. Keep live
-recognition defaults until microphone results have been evaluated.
+Windows on 039ed62: 4054 passed in 12.74 s. Keep Whisper float16 and
+current warm-up. User declined recognition tuning and a precision switch.
+Next review python -m friday.silero_listen with Friday closed. Default voice unchanged.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,

@@ -50,12 +50,12 @@ def samples_to_wav(samples: Iterable[float], sample_rate: int) -> bytes:
     return buffer.getvalue()
 
 
-def _load_model() -> Any:
+def _load_model(model_id: str = MODEL_ID) -> Any:
     """Download (first run only) and load the model on the CPU."""
     import torch
     from silero import silero_tts
 
-    result = silero_tts(language=MODEL_LANGUAGE, speaker=MODEL_ID)
+    result = silero_tts(language=MODEL_LANGUAGE, speaker=model_id)
     model = result[0]
     model.to(torch.device("cpu"))
     torch.set_num_threads(CPU_THREADS)

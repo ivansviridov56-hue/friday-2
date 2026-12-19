@@ -758,3 +758,17 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   clip are not independent utterances. Check paired misses and first command.
 - Linux: 4052 passed, two Windows tests skipped. Simulated microphone and
   model with real child pipes. Await the Windows whisper_mic_*.txt report.
+
+## Blind Silero listening test
+
+- Windows on 039ed62: 4054 passed in 12.74 s. Microphone controls were
+  7/8 vs 6/8 consistently exact. Leave recognition and its UI alone.
+- Run python -m friday.silero_listen with Friday closed. Separate CPU
+  processes use the same text normalization, kseniya and 48 kHz. Use a fresh
+  catalog in the temporary audio folder. Eight pairs, balanced random order,
+  1/2 for preference, 0 for ties and Enter to replay. Report in data/probes.
+  Production remains v5_ru. Evaluate preferences before considering changes.
+- Linux: 4059 passed, two Windows tests skipped. Actual Silero 0.5.5 and
+  PyTorch 2.8 CPU rendered both versions twice in opposite order. Sums of
+  per-phrase median times for v5_ru were 575 and 561 ms, vs 1766 and 664 ms
+  for v5_6_ru. Timings varied. No Windows playback test here.
