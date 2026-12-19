@@ -786,3 +786,23 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   rendered all eight phrases using the existing package and again after
   simulating a truncated cache and downloading a separate verified copy.
   Native Windows reproduction and listening results pending.
+
+## Local GigaAM v4 RNNT vs Whisper microphone probe
+
+- Silero listening succeeded on Windows after c04f125. The user found the
+  differences small. Keep v5_ru (4 wins vs 1, 3 ties). Edge had frequent
+  NoAudioReceived failures at stage 12. Skip paid TTS.
+- Close Friday. From the project root, with the usual venv active, run
+  `python -m venv data/gigaam-env`, then
+  `data\gigaam-env\Scripts\python.exe -m pip install -r requirements-gigaam.txt`.
+  Run `python -m friday.gigaam_mic` from the usual venv. The separate
+  interpreter keeps CUDA Torch out of the CPU Silero environment.
+- Before recording, check GigaAM on silence in a disposable process.
+  Use the same ten in-memory takes for both GPU workers, warm up on
+  speech, score the first command separately and repeat eight recordings
+  three times. Report WER, mismatches, latency and memory under data/probes.
+  Whisper keeps its VAD. GigaAM decodes both heads and scores E2E without
+  external VAD. No recordings or transcripts are written by the probe.
+- Linux: 4074 passed, 2 Windows-only skips. Real v4_rnnt with Torch 2.8
+  on CPU returned empty text for silence and matched all ten Silero clips
+  after normalization. Windows CUDA and live voice results pending.

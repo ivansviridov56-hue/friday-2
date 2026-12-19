@@ -23,8 +23,11 @@ Windows on cac2fb6: 4045 passed in 13.16 s. Synthetic probe complete.
 Windows on 039ed62: 4054 passed in 12.74 s. Keep Whisper float16 and
 current warm-up. User declined recognition tuning and a precision switch.
 Two Windows listening runs on ee60e85 failed with RuntimeError on v5_6_ru.
-Retry python -m friday.silero_listen after the verified loader update.
-Check the stage and cause if it fails. Default voice unchanged.
+Windows listening on c04f125 succeeded. Keep v5_ru (4 wins, 3 ties,
+1 win for v5_6_ru). No paid voices or repeat Edge test.
+Next: Windows pytest and python -m friday.gigaam_mic with Friday closed.
+Use data/gigaam-env for requirements-gigaam.txt only (see PROGRESS.md).
+Linux: 4074 passed, 2 Windows skips. No changes to the running assistant.
 The entries below are historical.
 
 Stages 0-8e done: persona, LLM client with fallback chain, TTS (with retry), STT,

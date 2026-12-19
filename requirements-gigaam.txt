@@ -1,0 +1,5 @@
+# Optional Windows probe only. Install in data/gigaam-env, never in Friday's venv.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+gigaam @ https://github.com/salute-developers/GigaAM/archive/323ca6982c2238f9a7dd728e769dce09e1bcb908.zip
