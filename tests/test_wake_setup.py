@@ -93,3 +93,15 @@ def test_unserialized_stt_would_overlap() -> None:
     for thread in threads:
         thread.join(timeout=5)
     assert inner.max_running > 1
+
+
+def test_queue_log_excludes_transcript(caplog, monkeypatch):
+    from unittest.mock import Mock
+    from friday import wake_setup
+
+    monkeypatch.setattr(wake_setup, "time", Mock(perf_counter=Mock(side_effect=[1., 1.01])))
+    inner = Mock()
+    inner.transcribe.return_value = "private words"
+    with caplog.at_level("INFO", logger="friday.wake_setup"):
+        SerializedTranscriber(inner).transcribe(np.zeros(5, dtype=np.float32))
+    assert "queue_ms=10.0" in caplog.text and "private words" not in caplog.text

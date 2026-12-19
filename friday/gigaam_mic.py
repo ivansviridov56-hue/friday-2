@@ -24,7 +24,10 @@ GIGA = "GigaAM v4 RNN-T, E2E, FP16 encoder, без внешнего VAD"
 class GigaAM:
     """Load Torch only in the isolated interpreter. Accept mono 16 kHz samples."""
 
-    def __init__(self) -> None:
+    live_e2e = False
+
+    def __init__(self, *, live_e2e: bool = False) -> None:
+        self.live_e2e = live_e2e
         import torch
         import gigaam
 
@@ -35,13 +38,27 @@ class GigaAM:
         self.model = gigaam.load_model("v4_rnnt", device=self.device, fp16_encoder=True,
                                        use_flash=False)
 
+    def _text(self, encoded: object, sizes: object) -> str:
+        # The pinned dual-head API runs both decoders. Keep the comparison
+        # probe unchanged and skip the unused raw transcript only in live use.
+        model = self.model
+        if self.live_e2e:
+            try:
+                return model._decode_head(
+                    model.heads["e2e"], model.decodings["e2e"], encoded, sizes
+                )[0][0]
+            except (AttributeError, KeyError, TypeError):
+                # An incompatible revision can still use the public decoder.
+                self.live_e2e = False
+        return model.decode(encoded, sizes)["e2e"][0]
+
     def transcribe(self, audio: np.ndarray) -> str:
         # The file-based transcribe API wraps the same forward and decode calls.
         with self.torch.inference_mode():
             wav = self.torch.from_numpy(audio).unsqueeze(0).to(self.device)
             lengths = self.torch.tensor([audio.size], device=self.device)
             encoded, sizes = self.model(wav, lengths)
-            text = self.model.decode(encoded, sizes)["e2e"][0]
+            text = self._text(encoded, sizes)
             self.torch.cuda.synchronize()
             return text
 

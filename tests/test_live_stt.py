@@ -67,7 +67,8 @@ def test_stop_does_not_load_fallback(engines):
     whisper.assert_not_called()
 
 
-def test_real_pipe(monkeypatch):
+def test_real_pipe(monkeypatch, caplog):
+    caplog.set_level("INFO", logger="friday.live_stt")
     code = """
 from friday import live_stt
 class Model:
@@ -82,6 +83,9 @@ live_stt.serve(Model())
         worker.warm_up()
         assert worker.transcribe(AUDIO) == "Привет"
         assert worker.transcribe(AUDIO * 0) == ""
+        assert caplog.text.count("model_ms=") == 2
+        assert "overhead_ms=" in caplog.text and "idle_ms=" in caplog.text
+        assert "Привет" not in caplog.text
     finally:
         worker.close()
     assert worker.process.poll() is not None

@@ -830,3 +830,17 @@ Candidates (ask the user): Stage 43 is merged into main; ask the user what is ne
   keep the silence warm-up. Log elapsed recognition time and nonempty flag.
 - Linux 4089 passed, two Windows skips. Real CPU pipe matched nine generated
   clips after speech warm-up. Check startup and first three calls on CUDA.
+
+## Live E2E-only recognition and timing
+
+- Windows voice activation at a distance with background noise on d9a700a:
+  three commands detected, 531/343/531 ms, speech warm-up 765 ms. No
+  evidence isolating noise as a cause. Keep segmentation thresholds.
+- The live worker now decodes only the E2E head on the pinned GigaAM,
+  retaining the public dual decoder for compatibility and the original probe.
+  model_ms includes GPU synchronization. overhead_ms covers the rest of
+  the worker request. idle_ms is time since the previous recognition ended,
+  including capture. queue_ms reports waits of at least 1 ms before STT.
+- CPU A/B, identical text on ten Silero clips, median over nine post-warm
+  clips 409 vs 226 ms in one run. No CUDA speed claim. Linux 4092 passed,
+  two Windows skips. Next compare the same commands near and after idle.

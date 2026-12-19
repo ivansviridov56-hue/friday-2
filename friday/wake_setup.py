@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from typing import Protocol
 
 import numpy as np
@@ -55,5 +56,9 @@ class SerializedTranscriber:
         self._lock = threading.Lock()
 
     def transcribe(self, audio: np.ndarray) -> str:
+        start = time.perf_counter()
         with self._lock:
+            wait_ms = (time.perf_counter() - start) * 1000
+            if wait_ms >= 1:
+                log.info("STT queue_ms=%.1f", wait_ms)
             return self._inner.transcribe(audio)

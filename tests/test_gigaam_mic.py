@@ -97,3 +97,23 @@ def test_giga_trial_uses_speech_warmup_and_ordered_clips(monkeypatch):
     recognizer, received, warm = measure.call_args.args
     assert recognizer is model and warm == "speech"
     np.testing.assert_array_equal(received, clips)
+
+
+def test_live_decode_skips_raw_head():
+    adapter = probe.GigaAM.__new__(probe.GigaAM)
+    adapter.live_e2e = True
+    adapter.model = Mock()
+    adapter.model.heads = {"e2e": "head"}
+    adapter.model.decodings = {"e2e": "decoder"}
+    adapter.model._decode_head.return_value = [("Включи музыку.", None)]
+    assert adapter._text("features", "sizes") == "Включи музыку."
+    adapter.model._decode_head.assert_called_once_with("head", "decoder", "features", "sizes")
+    adapter.model.decode.assert_not_called()
+
+
+def test_live_decode_uses_public_api_if_single_head_unavailable():
+    adapter = probe.GigaAM.__new__(probe.GigaAM)
+    adapter.live_e2e = True
+    adapter.model = Mock(spec=["decode"])
+    adapter.model.decode.return_value = {"e2e": ["Привет"]}
+    assert adapter._text("features", "sizes") == "Привет"

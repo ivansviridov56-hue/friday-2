@@ -46,13 +46,20 @@ def serve(model: Decoder) -> None:
         model.transcribe(np.zeros(3 * SAMPLE_RATE, dtype=np.float32))
         sink.write(b'{"ready":true}\n')
         sink.flush()
+        previous = time.perf_counter()
         while header := source.read(HEADER.size):
             size, = HEADER.unpack(header)
             raw = source.read(size)
             if len(raw) != size:
                 return
-            text = model.transcribe(np.frombuffer(raw, np.float32).copy())
-            sink.write(json.dumps({"text": text}).encode("ascii") + b"\n")
+            audio = np.frombuffer(raw, np.float32).copy()
+            start = time.perf_counter()
+            text = model.transcribe(audio)
+            end = time.perf_counter()
+            reply = {"text": text, "model_ms": (end - start) * 1000,
+                     "idle_ms": (start - previous) * 1000}
+            previous = end
+            sink.write(json.dumps(reply).encode("ascii") + b"\n")
             sink.flush()
 
 
@@ -98,7 +105,12 @@ class GigaWorker:
             raise RuntimeError("GigaAM failed to start")
 
     def transcribe(self, audio: np.ndarray) -> str:
-        text = self._exchange(np.asarray(audio, dtype=np.float32).tobytes(), 10)["text"]
+        start = time.perf_counter()
+        reply = self._exchange(np.asarray(audio, dtype=np.float32).tobytes(), 10)
+        total_ms = (time.perf_counter() - start) * 1000
+        text = reply["text"]
+        log.info("GigaAM model_ms=%.1f overhead_ms=%.1f idle_ms=%.0f",
+                 reply["model_ms"], max(0, total_ms - reply["model_ms"]), reply["idle_ms"])
         if not isinstance(text, str):
             raise ValueError("Invalid GigaAM response")
         return text.strip()
@@ -193,5 +205,5 @@ class LiveSTT:
 if __name__ == "__main__":
     with redirect_stdout(sys.stderr):
         from friday.gigaam_mic import GigaAM
-        decoder = GigaAM()
+        decoder = GigaAM(live_e2e=True)
     serve(decoder)
